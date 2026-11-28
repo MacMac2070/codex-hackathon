@@ -1,4 +1,4 @@
-# TangTua AI (ตั้งตัว AI)
+# Ruam (รวม)
 
 A proactive financial assistant that lives in a LINE-style chat. It records a small business's income
 as automatically as possible, checks it against bank deposits, and turns it into a signed Financial

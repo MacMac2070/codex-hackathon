@@ -1,4 +1,4 @@
-/* TangTua AI: /gateway. The demo stage for the simulated payment gateway.
+/* Ruam: /gateway. The demo stage for the simulated payment gateway.
    The two phones are plain iframes; this script draws the middle column: the
    gateway's step log, polled about once a second, and the three demo buttons.
 

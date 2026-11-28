@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 from lib import clock, config, db, gateway_log
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.gateway")
+logger = logging.getLogger("ruam.gateway")
 
 CHARGE_TTL_MINUTES = 15
 MAX_CHARGE_THB = 100_000

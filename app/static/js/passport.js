@@ -1,4 +1,4 @@
-/* TangTua AI: /passport, the owner's view. Keeps itself up to date (no refresh
+/* Ruam: /passport, the owner's view. Keeps itself up to date (no refresh
    button) and opens the source trail for any line. */
 (function () {
   'use strict';

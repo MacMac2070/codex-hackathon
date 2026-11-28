@@ -1,4 +1,4 @@
-/* TangTua AI: /messages. Nudges from the assistant, each with its own buttons. */
+/* Ruam: /messages. Nudges from the assistant, each with its own buttons. */
 (function () {
   'use strict';
 

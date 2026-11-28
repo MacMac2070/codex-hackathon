@@ -32,7 +32,7 @@ from lib import capture, clock, config, db
 from lib import passport as passport_lib
 from lib.types import DEMO_WORKER_ID, VERIFIED_TIERS
 
-logger = logging.getLogger("tangtua.ledger")
+logger = logging.getLogger("ruam.ledger")
 
 MAX_AMOUNT = 10_000_000
 OTHER = "Other expenses"

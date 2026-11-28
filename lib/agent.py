@@ -30,7 +30,7 @@ from lib.messages import B, money
 from lib.summary import unsupported_numbers
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.agent")
+logger = logging.getLogger("ruam.agent")
 
 MAX_ROUNDS = 3  # model calls per message
 MAX_TOOL_CALLS = 5  # actions per message
@@ -107,7 +107,7 @@ TOOLS = [
     ),
 ]
 
-_SYSTEM = """You are TangTua, an assistant inside a chat app used by the owner of a small Thai business (a market stall, a food cart, a delivery rider). You keep their record of money in and money out and help them show it to a lender.
+_SYSTEM = """You are Ruam, an assistant inside a chat app used by the owner of a small Thai business (a market stall, a food cart, a delivery rider). You keep their record of money in and money out and help them show it to a lender.
 
 How you work
 - Read the owner's message and decide what to do. To do anything, call a tool. Saying you did something does not do it.

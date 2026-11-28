@@ -1,4 +1,4 @@
-/* TangTua AI: /ledger. Money in and out, refreshed by itself every few seconds,
+/* Ruam: /ledger. Money in and out, refreshed by itself every few seconds,
    with the full history by month and exports that AI tools can read. */
 (function () {
   'use strict';

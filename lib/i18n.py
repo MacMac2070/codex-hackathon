@@ -16,8 +16,8 @@ DEFAULT_LANG = "th"
 
 S: dict[str, tuple[str, str]] = {
     # --- Shell ---
-    "app_name": ("ตั้งตัว AI", "TangTua AI"),
-    "brand_letter": ("ต", "T"),
+    "app_name": ("รวม", "Ruam"),
+    "brand_letter": ("ร", "R"),
     "brand_sub": ("ผู้ช่วยจดรายได้", "Income assistant"),
     "brand_sub_public": ("หน้าสาธารณะ อ่านได้อย่างเดียว", "Public view, read only"),
     "skip_to_content": ("ข้ามไปที่เนื้อหา", "Skip to content"),
@@ -559,8 +559,8 @@ S: dict[str, tuple[str, str]] = {
     "more_activity": ("ดูสิ่งที่ทำให้เอง หยุดชั่วคราว หรือเลิกรับ", "See what was done for you, pause or stop"),
     "more_admin": ("ข้อมูลตัวอย่าง นาฬิกา และงานตามเวลา (จำลอง)", "Demo data, clock and timed jobs (simulated)"),
     "more_about": (
-        "ตั้งตัว AI เป็นต้นแบบที่ใช้ข้อมูลสังเคราะห์ การเชื่อมต่อกับธนาคาร พร้อมเพย์ และแพลตฟอร์มทั้งหมดเป็นแบบจำลอง",
-        "TangTua AI is a prototype on synthetic data. Every link to a bank, PromptPay or a platform is simulated.",
+        "“รวม” เป็นต้นแบบที่ใช้ข้อมูลสังเคราะห์ การเชื่อมต่อกับธนาคาร พร้อมเพย์ และแพลตฟอร์มทั้งหมดเป็นแบบจำลอง",
+        "Ruam is a prototype on synthetic data. Every link to a bank, PromptPay or a platform is simulated.",
     ),
 }
 
@@ -797,7 +797,7 @@ S.update(
         "gw_steps": ("ขั้นตอน", "Steps"),
         "gw_who_gateway": ("เกตเวย์", "Gateway"),
         "gw_who_customer": ("ลูกค้า", "Customer"),
-        "gw_who_app": ("แอปตั้งตัว", "TangTua app"),
+        "gw_who_app": ("แอปรวม", "Ruam app"),
         "gw_who_outsider": ("คนนอก (จำลอง)", "Outsider (simulated)"),
         "gw_step_created_stall": (
             "เปิดรายการรับเงิน {amount} จากคิวอาร์ประจำร้าน",

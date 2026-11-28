@@ -225,5 +225,5 @@ __marimo__/
 # macOS
 .DS_Store
 
-# TangTua AI local state (database, uploads, signing keys)
+# Ruam local state (database, uploads, signing keys)
 instance/

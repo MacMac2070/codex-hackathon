@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from lib import clock, db, metrics, pipeline, summary
 from lib.types import DEMO_WORKER_ID, DEMO_WORKER_NAME, Passport
 
-logger = logging.getLogger("tangtua.passport")
+logger = logging.getLogger("ruam.passport")
 
 #: Display names for lines that do not come from a document.
 SOURCE_NAMES: dict[str, str] = {

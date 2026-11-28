@@ -1,4 +1,4 @@
-/* TangTua AI: Passport drawing shared by the owner page (/passport) and the
+/* Ruam: Passport drawing shared by the owner page (/passport) and the
    read-only lender page (/share/{token}). The lender never gets a file link. */
 (function () {
   'use strict';

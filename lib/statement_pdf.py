@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from lib import clock, config, db, messages
 from lib.types import DEMO_WORKER_ID, VERIFIED_TIERS
 
-logger = logging.getLogger("tangtua.statement")
+logger = logging.getLogger("ruam.statement")
 
 FOOTER = "Prototype, synthetic data, not a credit decision."
 _fonts: Optional[tuple[str, str]] = None
@@ -119,7 +119,7 @@ def build_statement(session: Session, month: str, worker_id: str = DEMO_WORKER_I
     story = [
         Paragraph("Monthly income statement" + (" · ใบสรุปรายได้รายเดือน" if thai else ""), title_style),
         Paragraph(f"{worker.display_name} · {month_name}" + (" (month in progress)" if in_progress else ""), sub_style),
-        Paragraph(f"Issued {clock.today_bkk(session).isoformat()} by TangTua AI. {FOOTER}", sub_style),
+        Paragraph(f"Issued {clock.today_bkk(session).isoformat()} by Ruam. {FOOTER}", sub_style),
         Spacer(1, 6),
         Paragraph("Summary" + (" · สรุป" if thai else ""), head_style),
         table(
@@ -184,14 +184,14 @@ def build_statement(session: Session, month: str, worker_id: str = DEMO_WORKER_I
         canvas.saveState()
         canvas.setFont(regular, 8)
         canvas.setFillColor(colors.HexColor("#666666"))
-        canvas.drawString(20 * mm, 12 * mm, f"TangTua AI · {FOOTER}")
+        canvas.drawString(20 * mm, 12 * mm, f"Ruam · {FOOTER}")
         canvas.drawRightString(A4[0] - 20 * mm, 12 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
     buffer = io.BytesIO()
     document = SimpleDocTemplate(
         buffer, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,
-        title=f"Income statement {month}", author="TangTua AI (prototype)",
+        title=f"Income statement {month}", author="Ruam (prototype)",
     )
     document.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()

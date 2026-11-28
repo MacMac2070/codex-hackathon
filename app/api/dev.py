@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException
 from lib import config, db
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.api.dev")
+logger = logging.getLogger("ruam.api.dev")
 
 router = APIRouter(prefix="/api/dev", tags=["dev"])
 

@@ -1,4 +1,4 @@
-/* TangTua AI: /upload. One drop zone for any file (the type is detected by the
+/* Ruam: /upload. One drop zone for any file (the type is detected by the
    server), a live evidence list, and an optional self-declared line. */
 (function () {
   'use strict';

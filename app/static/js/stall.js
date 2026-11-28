@@ -1,4 +1,4 @@
-/* TangTua AI: /stall. The customer's screen after scanning the stall's standing
+/* Ruam: /stall. The customer's screen after scanning the stall's standing
    QR (simulated): key in the amount and pay. The owner does nothing; the
    gateway tells the app, which records the income. No money moves. */
 (function () {

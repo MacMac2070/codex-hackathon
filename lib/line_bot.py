@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from lib import chat, config, db, messages, pipeline
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.line")
+logger = logging.getLogger("ruam.line")
 
 MAX_REPLY_MESSAGES = 5
 _PUSH_POINTER = "line_last_pushed_id"
@@ -99,7 +99,7 @@ def _bubble(title: str, subtitle: str, rows: list[dict], total: Optional[dict], 
 def _flex(alt_text: str, bubble: dict):
     from linebot.v3.messaging import FlexContainer, FlexMessage
 
-    return FlexMessage(alt_text=(alt_text or "TangTua AI")[:400], contents=FlexContainer.from_dict(bubble))
+    return FlexMessage(alt_text=(alt_text or "Ruam")[:400], contents=FlexContainer.from_dict(bubble))
 
 
 def to_line_messages(items: list[dict], lang: str = "th") -> list:

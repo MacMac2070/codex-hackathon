@@ -1,7 +1,7 @@
-"""Shared contracts for TangTua AI.
+"""Shared contracts for Ruam.
 
 These mirror the Income Passport plan's `lib/types.ts`. Field names, tier names and
-flag names are a contract: do not rename them. TangTua additions are marked
+flag names are a contract: do not rename them. Ruam additions are marked
 "addition" and are strictly additive.
 
 Conventions: money is whole Thai baht (int) in `amount_thb`; dates are `YYYY-MM-DD`

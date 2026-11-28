@@ -1,4 +1,4 @@
-/* TangTua AI: the chat front door. Polls for new messages, draws every message
+/* Ruam: the chat front door. Polls for new messages, draws every message
    kind in docs/API.md section 2, and runs the simulated demo controls. */
 (function () {
   'use strict';

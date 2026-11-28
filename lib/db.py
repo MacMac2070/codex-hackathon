@@ -1,7 +1,7 @@
 """Database models and session helpers (SQLite via SQLAlchemy 2).
 
 Tables follow the Income Passport plan: worker, evidence, credit, income_line,
-share_grant, share_view. Tables below the "additions" marker support TangTua
+share_grant, share_view. Tables below the "additions" marker support Ruam
 features and are additive.
 
 Money is whole baht (int). Dates are `YYYY-MM-DD` strings. Timestamps are ISO 8601
@@ -149,7 +149,7 @@ class ShareView(Base):
     viewed_at: Mapped[str] = mapped_column(String)
 
 
-# --- TangTua additions ------------------------------------------------------
+# --- Ruam additions ------------------------------------------------------
 
 
 class Nudge(Base):

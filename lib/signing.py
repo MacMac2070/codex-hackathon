@@ -4,7 +4,7 @@ The Passport is turned into canonical JSON (RFC 8785, the JSON Canonicalization
 Scheme), hashed with SHA-256 and signed with an Ed25519 key that is created on
 first use and kept in the git-ignored `instance/keys/` folder.
 
-This shows that a Passport has not been altered since TangTua issued it. It is a
+This shows that a Passport has not been altered since Ruam issued it. It is a
 prototype: there is no key rotation, hardware protection or certificate chain,
 and it makes no claim of bank-grade security. Only the `cryptography` library's
 primitives are used; there is no custom cryptography here.
@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 from lib import clock, config, db
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.signing")
+logger = logging.getLogger("ruam.signing")
 
 # Keys that are not part of what is signed: they differ per viewer or per request.
 UNSIGNED_KEYS = ("integrity", "file_url", "generated_at", "share")

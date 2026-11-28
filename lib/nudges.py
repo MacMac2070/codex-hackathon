@@ -29,7 +29,7 @@ from lib import readiness as readiness_lib
 from lib.messages import B, money
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.nudges")
+logger = logging.getLogger("ruam.nudges")
 
 ROUTINES = ("daily_checkin", "weekly_brief")
 ALERTS = ("link_viewed",)

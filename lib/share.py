@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from lib import clock, db
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.share")
+logger = logging.getLogger("ruam.share")
 
 #: Called as `fn(session, grant)` after a view is logged. Failures are logged, never raised.
 view_listeners: list[Callable[[Session, db.ShareGrant], None]] = []

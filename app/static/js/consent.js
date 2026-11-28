@@ -1,4 +1,4 @@
-/* TangTua AI: /consent. One tap creates a share link (30 days by default) and
+/* Ruam: /consent. One tap creates a share link (30 days by default) and
    copies it. Existing links show who looked and can be revoked in one tap. */
 (function () {
   'use strict';

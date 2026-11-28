@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from lib import clock, db
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.gateway_log")
+logger = logging.getLogger("ruam.gateway_log")
 
 # Each kind of step, and who takes it.
 ACTORS: dict[str, str] = {

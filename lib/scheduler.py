@@ -13,7 +13,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from lib import config, db, nudges
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.scheduler")
+logger = logging.getLogger("ruam.scheduler")
 
 TICK_SECONDS = 60
 

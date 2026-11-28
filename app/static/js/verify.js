@@ -1,4 +1,4 @@
-/* TangTua AI: /verify/{passport_id}. A public signature check with one big answer,
+/* Ruam: /verify/{passport_id}. A public signature check with one big answer,
    the hashes behind it, and a simulated tamper demo. */
 (function () {
   'use strict';

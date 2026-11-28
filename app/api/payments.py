@@ -26,7 +26,7 @@ from app.api.dev import require_dev
 from lib import db, gateway, gateway_log, payments
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.api.payments")
+logger = logging.getLogger("ruam.api.payments")
 
 router = APIRouter(tags=["payments"])
 

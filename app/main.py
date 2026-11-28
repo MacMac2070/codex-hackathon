@@ -1,4 +1,4 @@
-"""TangTua AI: FastAPI entry point.
+"""Ruam: FastAPI entry point.
 
 Run with:  uvicorn app.main:app --reload
 
@@ -22,7 +22,7 @@ import app.api as api_pkg
 import app.pages as pages_pkg
 from lib import config, db
 
-logger = logging.getLogger("tangtua")
+logger = logging.getLogger("ruam")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 
@@ -46,7 +46,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="TangTua AI",
+    title="Ruam",
     description="Prototype, synthetic data, not a credit decision.",
     lifespan=lifespan,
 )

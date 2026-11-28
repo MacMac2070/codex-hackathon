@@ -180,7 +180,7 @@ def build() -> dict:
     expected = {k: v for k, v in fixture["summary"].items() if k != "summary_text"}
     return {
         "about": {
-            "what": "All of the mock data behind the TangTua AI demo, in one file.",
+            "what": "All of the mock data behind the Ruam demo, in one file.",
             "synthetic": "Every name, amount and account number here is invented. No real person, bank or platform data.",
             "is_it_used": "Yes. The app reads this file. Each section below has used_by_app (true or false) and says how.",
             "try_it": "Change a number here, tap Load demo data in the app, and the app shows the change.",

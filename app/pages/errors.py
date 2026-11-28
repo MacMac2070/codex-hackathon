@@ -7,7 +7,7 @@ from fastapi import Request
 
 from app import templating
 
-logger = logging.getLogger("tangtua.pages")
+logger = logging.getLogger("ruam.pages")
 
 
 def render(request: Request, status_code: int, message: str):
