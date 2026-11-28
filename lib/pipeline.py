@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from lib import clock, config, db, extraction, matching, tamper
 from lib.types import DEMO_WORKER_ID, ExtractedDocument, ExtractionError, TamperResult
 
-logger = logging.getLogger("tangtua.pipeline")
+logger = logging.getLogger("ruam.pipeline")
 
 #: Called as `fn(session, evidence)` after an evidence row is done or failed.
 #: A failing listener is logged and never breaks the pipeline.

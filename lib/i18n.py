@@ -16,8 +16,8 @@ DEFAULT_LANG = "th"
 
 S: dict[str, tuple[str, str]] = {
     # --- Shell ---
-    "app_name": ("ตั้งตัว AI", "TangTua AI"),
-    "brand_letter": ("ต", "T"),
+    "app_name": ("รวม", "Ruam"),
+    "brand_letter": ("ร", "R"),
     "brand_sub": ("ผู้ช่วยจดรายได้", "Income assistant"),
     "brand_sub_public": ("หน้าสาธารณะ อ่านได้อย่างเดียว", "Public view, read only"),
     "skip_to_content": ("ข้ามไปที่เนื้อหา", "Skip to content"),
@@ -581,8 +581,8 @@ S: dict[str, tuple[str, str]] = {
     "more_verify_title": ("ตรวจลายเซ็นดิจิทัล", "Check the digital signature"),
     "more_verify": ("พิสูจน์ว่าไม่มีใครแก้ตัวเลข อยู่ในหน้า Passport", "Proof nobody changed the figures, on the Passport page"),
     "more_about": (
-        "ตั้งตัว AI เป็นต้นแบบที่ใช้ข้อมูลสังเคราะห์ การเชื่อมต่อกับธนาคาร พร้อมเพย์ และแพลตฟอร์มทั้งหมดเป็นแบบจำลอง",
-        "TangTua AI is a prototype on synthetic data. Every link to a bank, PromptPay or a platform is simulated.",
+        "“รวม” เป็นต้นแบบที่ใช้ข้อมูลสังเคราะห์ การเชื่อมต่อกับธนาคาร พร้อมเพย์ และแพลตฟอร์มทั้งหมดเป็นแบบจำลอง",
+        "Ruam is a prototype on synthetic data. Every link to a bank, PromptPay or a platform is simulated.",
     ),
 }
 

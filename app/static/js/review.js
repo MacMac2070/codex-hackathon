@@ -1,4 +1,4 @@
-/* TangTua AI: /review. Lines the reader was unsure about (confidence below 0.92)
+/* Ruam: /review. Lines the reader was unsure about (confidence below 0.92)
    and lines with a possible issue. The owner can correct the label or amount. */
 (function () {
   'use strict';

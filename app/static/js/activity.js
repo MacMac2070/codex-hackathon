@@ -1,4 +1,4 @@
-/* TangTua AI: /activity. Every automatic action in one list, plus the owner's
+/* Ruam: /activity. Every automatic action in one list, plus the owner's
    controls over proactive messages: pause, resume, stop, and less or more often. */
 (function () {
   'use strict';

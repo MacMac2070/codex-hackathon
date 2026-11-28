@@ -1,4 +1,4 @@
-/* TangTua AI: /share/{token} (alias /lender/{token}), the read-only lender view.
+/* Ruam: /share/{token} (alias /lender/{token}), the read-only lender view.
    Shows the Passport with source trails but never a link to an original file. */
 (function () {
   'use strict';

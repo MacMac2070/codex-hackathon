@@ -1,4 +1,4 @@
-# TangTua AI: API and page contract
+# Ruam: API and page contract
 
 This is the contract every part of the app builds against. Do not rename fields or paths.
 Additions must be additive. Errors always return `{ "error": "message" }`.

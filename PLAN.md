@@ -1,4 +1,4 @@
-# TangTua AI: build plan
+# Ruam: build plan
 
 A proactive financial assistant that lives in a LINE-style chat for Thai micro and small
 businesses. It records income as automatically as possible, checks it against bank deposits,
@@ -19,7 +19,7 @@ Prototype, synthetic data, not a credit decision.
 ## Shape
 
 The build follows the Income Passport team plan (contracts, tables, pipeline, matching rules,
-metrics, tests) written in Python, with the TangTua ideas added on top.
+metrics, tests) written in Python, with the Ruam ideas added on top.
 
 ```
 app/main.py            FastAPI entry point; mounts every router in app/api and app/pages

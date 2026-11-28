@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from lib import db, matching, pipeline
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.api.evidence")
+logger = logging.getLogger("ruam.api.evidence")
 
 router = APIRouter(prefix="/api", tags=["evidence"])
 

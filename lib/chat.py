@@ -22,7 +22,7 @@ from lib import readiness as readiness_lib
 from lib.messages import B, money, quick
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.chat")
+logger = logging.getLogger("ruam.chat")
 
 APPROVAL_TTL_MINUTES = 10
 CONFIRM_BELOW = 0.7  # below this the bot asks before recording
@@ -82,11 +82,11 @@ def main_quick_replies() -> list[dict]:
 def send_consent_request(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
     messages.text(
         session,
-        "สวัสดี ฉันคือ ตั้งตัว AI ผู้ช่วยบันทึกรายได้ของคุณ\n\n"
+        "สวัสดี ฉันคือ “รวม” ผู้ช่วยบันทึกรายได้ของคุณ\n\n"
         "ก่อนเริ่ม ขอความยินยอมจากคุณ: ฉันจะเก็บรายได้ที่คุณบันทึกและเอกสารที่คุณส่งมา "
         "เพื่อจัดทำ Financial Passport ของคุณเท่านั้น จะแชร์ให้ผู้อื่นก็ต่อเมื่อคุณกดยืนยันทุกครั้ง "
         "และคุณถอนความยินยอมได้ตลอดเวลา\n\n(ต้นแบบ ใช้ข้อมูลสมมติ ไม่ใช่การตัดสินใจให้สินเชื่อ)",
-        "Hello, I am TangTua AI, your income assistant.\n\n"
+        "Hello, I am Ruam, your income assistant.\n\n"
         "Before we start, I need your consent: I will keep the income you record and the documents "
         "you send, only to build your Financial Passport. Nothing is shared with anyone unless you "
         "tap Yes each time, and you can withdraw consent at any time.\n\n"

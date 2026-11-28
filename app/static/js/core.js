@@ -1,4 +1,4 @@
-/* TangTua AI: helpers shared by every page. Vanilla JS, no build step.
+/* Ruam: helpers shared by every page. Vanilla JS, no build step.
    Data from the API is always written with textContent, never as HTML. */
 (function () {
   'use strict';

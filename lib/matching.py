@@ -26,7 +26,7 @@ from lib.types import (
     TAMPER_THRESHOLD,
 )
 
-logger = logging.getLogger("tangtua.matching")
+logger = logging.getLogger("ruam.matching")
 
 #: Flags are always listed in this order (shared contract).
 FLAG_ORDER: tuple[str, ...] = (

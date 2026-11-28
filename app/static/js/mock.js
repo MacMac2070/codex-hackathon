@@ -1,4 +1,4 @@
-/* TangTua AI: sample-data layer for visual checks. OFF by default.
+/* Ruam: sample-data layer for visual checks. OFF by default.
    It is only loaded when the page address carries ?mock=1, and it answers the
    API calls below with made-up data in the shapes of docs/API.md. GET /api/passport
    still comes from the real server (an integrity block is added if it has none).
@@ -543,5 +543,5 @@
     });
   };
 
-  console.info('TangTua mock layer is ON (sample data, simulated).');
+  console.info('Ruam mock layer is ON (sample data, simulated).');
 })();

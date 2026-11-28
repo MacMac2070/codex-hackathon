@@ -27,7 +27,7 @@ from lib import capture, clock, db, gateway, messages
 from lib.messages import B
 from lib.types import DEMO_WORKER_ID
 
-logger = logging.getLogger("tangtua.payments")
+logger = logging.getLogger("ruam.payments")
 
 
 class PaymentError(Exception):

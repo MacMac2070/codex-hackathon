@@ -1,4 +1,4 @@
-/* TangTua AI: /pay/{charge_id}. The customer's screen for the simulated payment
+/* Ruam: /pay/{charge_id}. The customer's screen for the simulated payment
    gateway: who is asking, how much, and one button to pay. No money moves. */
 (function () {
   'use strict';

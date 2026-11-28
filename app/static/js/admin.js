@@ -1,4 +1,4 @@
-/* TangTua AI: /admin. Demo controls: seed, reset, the demo clock and jobs.
+/* Ruam: /admin. Demo controls: seed, reset, the demo clock and jobs.
    Everything here drives simulated integrations. /admin/seed loads the demo data
    by itself and then opens the chat. */
 (function () {

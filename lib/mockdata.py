@@ -14,7 +14,7 @@ from typing import Optional
 
 from lib import config
 
-logger = logging.getLogger("tangtua.mockdata")
+logger = logging.getLogger("ruam.mockdata")
 
 _lock = threading.Lock()
 _cache: dict[str, tuple[float, dict]] = {}
