@@ -127,7 +127,9 @@ def polish_with_model(template: dict, data, prompt_name: str, *, banned: Iterabl
     or when its text fails the number check twice. Results are cached, so a page
     that asks for the same text again does not call the model again.
     """
-    if not config.llm_enabled():
+    # Off unless asked for: the fixed templates are instant and identical every
+    # time, while a model call here would run while a database transaction is open.
+    if not config.llm_enabled() or not config.LLM_POLISH_TEXT:
         return template
     payload = {**(extra or {}), "data": data, "draft": template}
     request = json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)

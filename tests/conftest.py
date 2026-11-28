@@ -11,6 +11,13 @@ import pytest  # noqa: E402
 from lib import config, db  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _polish_switch(monkeypatch):
+    """Model polishing is opt-in in the app. Tests that mock a model need it on;
+    with no key set (the default in tests) it changes nothing."""
+    monkeypatch.setattr(config, "LLM_POLISH_TEXT", True)
+
+
 @pytest.fixture()
 def temp_app(tmp_path, monkeypatch):
     """Point the app at a throwaway instance folder with no keys set."""

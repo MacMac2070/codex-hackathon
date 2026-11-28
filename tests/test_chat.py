@@ -237,3 +237,46 @@ def test_empty_text_is_rejected(agreed):
 def test_voice_without_a_key_explains_itself(agreed):
     chat.handle_audio(agreed, data=b"abc", mime="audio/m4a")
     assert "optional AI key" in bot_messages(agreed)[-1].payload["text"]["en"]
+
+
+# --- Regressions from code review -------------------------------------------
+
+
+def test_typed_figure_replaces_the_estimate_for_the_same_day(agreed):
+    chat.handle_action(agreed, "checkin_good")  # a 650 estimate
+    chat.handle_text(agreed, "ขายได้ 1200")
+    (line,) = lines(agreed)
+    assert (line.amount_thb, line.tier) == (1200, "self_declared")
+    assert "replaces the ฿650 estimate" in bot_messages(agreed)[-1].payload["text"]["en"]
+
+
+def test_the_same_message_twice_in_a_moment_is_recorded_once(agreed):
+    chat.handle_text(agreed, "ขายได้ 1200")
+    chat.handle_text(agreed, "ขายได้ 1200")
+    assert [line.amount_thb for line in lines(agreed)] == [1200]
+    assert "not added it twice" in bot_messages(agreed)[-1].payload["text"]["en"]
+    clock.advance(agreed, hours=1)
+    chat.handle_text(agreed, "ขายได้ 1200")  # later on, it is a second sale
+    assert [line.amount_thb for line in lines(agreed)] == [1200, 1200]
+
+
+def test_double_tap_on_confirm_records_once(agreed):
+    chat.handle_text(agreed, "450")
+    action = bot_messages(agreed)[-1].payload["quick_replies"][0]["action"]
+    chat.handle_action(agreed, action)
+    chat.handle_action(agreed, action)
+    assert [line.amount_thb for line in lines(agreed)] == [450]
+
+
+@pytest.mark.parametrize("text", ["วันนี้ร้านหยุด", "ปิดร้านพักผ่อน", "the shop will stop early today"])
+def test_ordinary_shop_talk_does_not_switch_messages_off(agreed, text):
+    before = agreed.get(db.Worker, DEMO_WORKER_ID).contact_consent_at
+    chat.handle_text(agreed, text)
+    worker = agreed.get(db.Worker, DEMO_WORKER_ID)
+    assert worker.contact_consent_at == before and worker.paused_until is None
+
+
+def test_not_agreeing_is_not_consent(s):
+    chat.handle_text(s, "ไม่ตกลง")
+    chat.handle_text(s, "I do not agree")
+    assert s.get(db.Worker, DEMO_WORKER_ID).consented_at is None

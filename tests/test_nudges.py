@@ -275,3 +275,67 @@ def test_list_and_dismiss(loaded):
     assert nudges.dismiss(loaded, items[0]["id"]) == "dismissed"
     with pytest.raises(nudges.NudgeError):
         nudges.dismiss(loaded, "ng_missing")
+
+
+# --- Regressions from code review -------------------------------------------
+
+
+def test_a_pause_date_without_a_time_zone_does_not_break_the_guardrails(loaded):
+    allow(loaded)
+    result = nudges.set_contact(loaded, True, "2026-11-05")
+    assert result["paused_until"] == "2026-11-04T17:00:00Z"  # midnight in Thailand, stored in UTC
+    assert nudges.tick(loaded) == 0  # paused, and no crash
+    clock.advance(loaded, days=3)
+    assert nudges.tick(loaded) == 1
+
+
+def test_later_does_not_free_up_the_daily_slot(loaded):
+    allow(loaded)
+    assert nudges.tick(loaded) == 1
+    (first,) = sent(loaded)
+    loaded.query(db.Nudge).filter_by(id=first.id).one().buttons = [{"label": "Later", "action": "later"}]
+    assert nudges.act(loaded, first.id, "later") == "pending"
+    assert nudges.tick(loaded) == 0  # the snoozed nudge still used today's slot
+
+
+def test_a_nudge_is_dropped_once_its_reason_has_gone(loaded):
+    allow(loaded)
+    nudges.sync(loaded)
+    line_row = loaded.query(db.IncomeLine).filter_by(tier="platform_reported").one()
+    pending = loaded.query(db.Nudge).filter_by(type="missing_evidence").one()
+    line_row.tier = "bank_verified"  # as if the missing statement had arrived and matched
+    loaded.flush()
+    nudges.sync(loaded)
+    assert loaded.get(db.Nudge, pending.id).status == "dismissed"
+    assert nudges.deliver_due(loaded, force=True, only_types=("missing_evidence",))[0] == 0
+
+
+def test_an_alert_held_back_for_over_a_day_is_not_sent_late(loaded):
+    grant, token = share.create_grant(loaded, "Lender A", 30)
+    share.record_view(loaded, share.resolve(loaded, token))  # no contact consent yet: held back
+    alert = loaded.query(db.Nudge).filter_by(type="link_viewed").one()
+    assert alert.status == "pending"
+    clock.advance(loaded, days=2)
+    allow(loaded)
+    nudges.tick(loaded)
+    assert loaded.get(db.Nudge, alert.id).status == "dismissed"
+
+
+def test_the_same_nudge_cannot_be_stored_twice(loaded):
+    from sqlalchemy.exc import IntegrityError
+
+    nudges.sync(loaded)
+    existing = loaded.query(db.Nudge).first()
+    loaded.add(db.Nudge(id="ng_dup", worker_id=existing.worker_id, type=existing.type, item_ref=existing.item_ref, created_at=existing.created_at))
+    with pytest.raises(IntegrityError):
+        loaded.flush()
+    loaded.rollback()
+
+
+def test_a_monthly_cash_entry_is_not_mistaken_for_a_usual_day(session):
+    from lib import capture
+
+    clock.set_now(session, MORNING)
+    pipeline.add_self_declared(session, label="Cash sales", amount_thb=18000, month="2026-10")
+    assert capture.usual_daily(session) == capture.DEFAULT_USUAL_THB
+    assert all(not line["is_cash"] for line in nudges.build_state(session)["lines"])

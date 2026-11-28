@@ -79,6 +79,22 @@ _COMMANDS = [
 ]
 
 
+# Commands that change consent or switch messages off must BE the message, not
+# merely appear in it: "วันนี้ร้านหยุด" (the shop is closed today) is not "stop",
+# and "ไม่ตกลง" (I do not agree) is not consent.
+_STRICT_COMMANDS = {"consent", "stop", "pause", "resume"}
+_SHORT_COMMANDS = {"less", "more"}  # only as a short message
+_SHORT_COMMAND_MAX = 30
+_FILLER_RE = re.compile(
+    r"ครับผม|ครับ|ค่ะ|คะ|จ้า|จ้ะ|นะ|หน่อย|ด้วย|เลย|please|pls|thanks|thank you|[\s.!?,…]+"
+)
+
+
+def _is_whole_message(text: str, keywords: list[str]) -> bool:
+    core = _FILLER_RE.sub("", text.lower())
+    return core in {keyword.replace(" ", "") for keyword in keywords}
+
+
 @dataclass
 class ParsedMessage:
     intent: str  # income | expense | <command name> | unknown
@@ -256,6 +272,12 @@ def parse_message(text: str, today: date) -> ParsedMessage:
 
     if not amounts:
         for intent, keywords in _COMMANDS:
+            if intent in _STRICT_COMMANDS:
+                if _is_whole_message(normalised, keywords):
+                    return ParsedMessage(intent=intent, confidence=0.95, raw_text=raw)
+                continue
+            if intent in _SHORT_COMMANDS and len(normalised) > _SHORT_COMMAND_MAX:
+                continue
             if _first_position(normalised.lower(), keywords) >= 0:
                 return ParsedMessage(intent=intent, confidence=0.9, raw_text=raw)
         return ParsedMessage(intent="unknown", raw_text=raw)

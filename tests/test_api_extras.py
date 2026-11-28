@@ -281,3 +281,80 @@ def test_every_message_kind_converts_to_a_line_message(client):
         converted = line_bot.to_line_messages(items, lang)
         assert len(converted) == sum(1 for m in items if m["sender"] == "bot")
         assert {type(m).__name__ for m in converted} == {"TextMessage", "FlexMessage"}
+
+
+# --- Regressions from code review -------------------------------------------
+
+
+def test_passport_contents_need_a_live_share_token(client):
+    client.post("/api/dev/seed")
+    token = client.post("/api/share", json={"recipient_name": "Lender", "expires_in_days": 30}).json()["token"]
+    passport_id = client.get(f"/api/share/{token}").json()["integrity"]["passport_id"]
+    assert len(passport_id) == len("pp_") + 32  # not guessable
+
+    public = client.get(f"/api/verify/{passport_id}").json()
+    assert public["valid"] is True and public["payload"] is None and public["payload_included"] is False
+    with_token = client.get(f"/api/verify/{passport_id}?token={token}").json()
+    assert with_token["payload"]["summary"]["months_covered"] == 3
+    assert client.get(f"/api/verify/{passport_id}?token=wrong").json()["payload"] is None
+
+    client.post(f"/api/share/{token}/revoke")
+    revoked = client.get(f"/api/verify/{passport_id}?token={token}").json()
+    assert revoked["valid"] is True and revoked["payload"] is None  # revoking cuts off the data
+
+
+def test_security_headers_are_set(client):
+    response = client.get("/healthz")
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_sample_data_fallback_is_demo_only(client, monkeypatch):
+    agree(client)
+    monkeypatch.setattr(config, "ALLOW_DEV_ENDPOINTS", False)
+    name = "ridehail_2026-08.png"
+    client.post("/api/chat/upload", files={"file": (name, png(name), "image/png")})
+    (item,) = client.get("/api/evidence").json()["items"]
+    assert item["status"] == "failed" and item["used_fallback"] is False
+    assert client.get("/api/passport").json()["lines"] == []
+
+
+def test_ten_files_at_once_all_report_back_in_chat(client):
+    agree(client)
+    names = [p.name for p in sorted(config.SYNTHETIC_DIR.iterdir()) if p.suffix in (".png", ".pdf")]
+    assert len(names) == 10
+    for name in names:
+        assert client.post("/api/chat/upload", files={"file": (name, png(name), "application/octet-stream")}).status_code == 202
+    statuses = [m["payload"]["text"]["en"] for m in messages(client) if m["kind"] == "status"]
+    for name in names:
+        assert any(name in status for status in statuses), name
+
+
+def test_line_events_only_from_the_first_user_and_never_twice(client, monkeypatch):
+    from lib import db
+
+    monkeypatch.setattr(config, "LINE_CHANNEL_SECRET", "test-secret")
+    monkeypatch.setattr(config, "LINE_CHANNEL_ACCESS_TOKEN", "test-token")
+    replies = []
+    monkeypatch.setattr("linebot.v3.messaging.MessagingApi.reply_message", lambda self, request, **kw: replies.append(request))
+
+    def event(user, event_id, text):
+        return {
+            "type": "message", "mode": "active", "timestamp": 1790000000000, "webhookEventId": event_id,
+            "deliveryContext": {"isRedelivery": False}, "replyToken": "token-" + event_id,
+            "source": {"type": "user", "userId": user},
+            "message": {"type": "text", "id": "1" + event_id[-3:], "quoteToken": "q", "text": text},
+        }
+
+    def post(*events):
+        body = json.dumps({"destination": "U0", "events": list(events)}).encode()
+        return client.post("/webhook/line", content=body, headers={"X-Line-Signature": _sign(body, "test-secret")})
+
+    assert post(event("Uowner", "01HEVENT001", "ตกลง")).status_code == 200
+    assert post(event("Uowner", "01HEVENT002", "ขายได้ 500")).status_code == 200
+    assert post(event("Uowner", "01HEVENT002", "ขายได้ 500")).status_code == 200  # delivered twice
+    assert post(event("Ustranger", "01HEVENT003", "ขายได้ 9999")).status_code == 200  # not the owner
+    assert [l["amount_thb"] for l in client.get("/api/passport").json()["lines"]] == [500]
+    with db.session_scope() as session:
+        assert session.get(db.Worker, "demo-worker-1").line_user_id == "Uowner"
+    assert len(replies) == 2 and all(len(r.messages) <= 5 for r in replies)

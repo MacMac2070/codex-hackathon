@@ -157,12 +157,19 @@ def to_line_messages(items: list[dict], lang: str = "th") -> list:
     return out
 
 
-def _limit(line_messages: list) -> list:
-    """LINE accepts at most five messages per call: keep the last five."""
-    return line_messages[-MAX_REPLY_MESSAGES:]
+def _convert(items: list[dict], lang: str) -> list[tuple[int, object]]:
+    """One LINE message per bot message, paired with our message id."""
+    pairs = []
+    for item in items:
+        for line_message in to_line_messages([item], lang):
+            pairs.append((item["id"], line_message))
+    return pairs
 
 
 # --- Sending ----------------------------------------------------------------
+#
+# No database transaction is ever open during a call to LINE: sessions are
+# opened to read what to send, closed, and opened again to record what was sent.
 
 
 def _api_client():
@@ -190,34 +197,44 @@ def _set_pointer(session: Session, value: int) -> None:
     row = session.get(db.Setting, _PUSH_POINTER)
     if row is None:
         session.add(db.Setting(key=_PUSH_POINTER, value=str(value)))
-    else:
+    elif int(row.value) < value:
         row.value = str(value)
     session.flush()
 
 
-def push_unsent(session: Session, worker_id: str = DEMO_WORKER_ID) -> int:
-    """Push bot messages the LINE user has not received yet (proactive messages)."""
+def push_unsent(worker_id: str = DEMO_WORKER_ID) -> int:
+    """Push bot messages the LINE user has not received yet, five at a time.
+
+    Used for proactive messages and for results that arrive after a reply was
+    already sent (a file that finished processing). Raises if LINE refuses a
+    push; nothing is marked as sent in that case, so it is retried later.
+    """
     if not config.line_enabled():
         return 0
-    worker = session.get(db.Worker, worker_id)
-    if worker is None or not worker.line_user_id:
+    with db.session_scope() as session:
+        worker = session.get(db.Worker, worker_id)
+        if worker is None or not worker.line_user_id:
+            return 0
+        pointer = session.get(db.Setting, _PUSH_POINTER)
+        if pointer is None:
+            _set_pointer(session, _last_id(session, worker_id))  # start from now, never replay history
+            return 0
+        to_user = worker.line_user_id
+        pairs = _convert(_new_bot_messages(session, worker_id, int(pointer.value)), worker.language or "th")
+    if not pairs:
         return 0
-    pointer = session.get(db.Setting, _PUSH_POINTER)
-    after = int(pointer.value) if pointer else _last_id(session, worker_id)
-    if pointer is None:
-        _set_pointer(session, after)
-        return 0
-    pending = _new_bot_messages(session, worker_id, after)
-    if not pending:
-        return 0
+
     from linebot.v3.messaging import MessagingApi, PushMessageRequest
 
-    line_messages = _limit(to_line_messages(pending, worker.language or "th"))
-    if line_messages:
+    sent = 0
+    for start in range(0, len(pairs), MAX_REPLY_MESSAGES):
+        chunk = pairs[start : start + MAX_REPLY_MESSAGES]
         with _api_client() as client:
-            MessagingApi(client).push_message(PushMessageRequest(to=worker.line_user_id, messages=line_messages))
-    _set_pointer(session, pending[-1]["id"])
-    return len(line_messages)
+            MessagingApi(client).push_message(PushMessageRequest(to=to_user, messages=[m for _, m in chunk]))
+        with db.session_scope() as session:
+            _set_pointer(session, chunk[-1][0])
+        sent += len(chunk)
+    return sent
 
 
 # --- Receiving --------------------------------------------------------------
@@ -230,16 +247,22 @@ def _download(message_id: str) -> bytes:
         return bytes(MessagingApiBlob(client).get_message_content(message_id=message_id))
 
 
-def _handle_event(session: Session, event, worker_id: str, background: list[str]) -> None:
-    from linebot.v3.webhooks import (
-        AudioMessageContent,
-        FileMessageContent,
-        FollowEvent,
-        ImageMessageContent,
-        MessageEvent,
-        PostbackEvent,
-        TextMessageContent,
-    )
+def _fetch_content(event) -> Optional[tuple[str, bytes]]:
+    """Download an attached file before any database work. Returns (kind, bytes)."""
+    from linebot.v3.webhooks import AudioMessageContent, FileMessageContent, ImageMessageContent, MessageEvent
+
+    if not isinstance(event, MessageEvent):
+        return None
+    content = event.message
+    if isinstance(content, AudioMessageContent):
+        return "audio", _download(content.id)
+    if isinstance(content, (ImageMessageContent, FileMessageContent)):
+        return "file", _download(content.id)
+    return None
+
+
+def _handle_event(session: Session, event, worker_id: str, attachment: Optional[tuple[str, bytes]], background: list[str]) -> None:
+    from linebot.v3.webhooks import FollowEvent, MessageEvent, PostbackEvent, TextMessageContent
 
     if isinstance(event, FollowEvent):
         if not chat.is_consented(session, worker_id):
@@ -258,14 +281,60 @@ def _handle_event(session: Session, event, worker_id: str, background: list[str]
     content = event.message
     if isinstance(content, TextMessageContent):
         chat.handle_text(session, content.text, worker_id)
-    elif isinstance(content, AudioMessageContent):
-        chat.handle_audio(session, data=_download(content.id), mime="audio/m4a", worker_id=worker_id)
-    elif isinstance(content, (ImageMessageContent, FileMessageContent)):
-        data = _download(content.id)
-        filename = getattr(content, "file_name", None) or f"line-{content.id}.jpg"
-        mime = pipeline.sniff_mime(filename, data[:16])
+    elif attachment and attachment[0] == "audio":
+        chat.handle_audio(session, data=attachment[1], mime="audio/m4a", worker_id=worker_id)
+    elif attachment and attachment[0] == "file":
+        # The same checks as an upload through the web page: size and real content type.
+        from app.api.evidence import MAX_UPLOAD_BYTES, allowed_mime
+
+        data = attachment[1]
+        filename = pipeline.display_filename(getattr(content, "file_name", None) or f"line-{content.id}.jpg")
+        mime = allowed_mime(filename, None, data) if 0 < len(data) <= MAX_UPLOAD_BYTES else None
+        if mime is None:
+            messages.text(
+                session,
+                "ไฟล์นี้ใช้ไม่ได้ กรุณาส่งไฟล์ PDF, PNG, JPEG, WebP หรือ CSV ขนาดไม่เกิน 10 MB",
+                "I cannot use this file. Please send a PDF, PNG, JPEG, WebP or CSV file of at most 10 MB.",
+                None,
+                worker_id,
+            )
+            return
         evidence = chat.handle_file(session, filename=filename, data=data, mime=mime, worker_id=worker_id)
         background.append(evidence.id)
+
+
+def _process_event(event, attachment: Optional[tuple[str, bytes]], background: list[str]) -> Optional[tuple[str, list[tuple[int, object]]]]:
+    """Handle one event in its own transaction. Returns (reply_token, messages) to send."""
+    event_id = getattr(event, "webhook_event_id", None)
+    user_id = getattr(getattr(event, "source", None), "user_id", None)
+    with db.session_scope() as session:
+        worker = db.ensure_demo_worker(session)
+        if event_id:
+            key = f"line_event:{event_id}"
+            if session.get(db.Setting, key) is not None:
+                logger.info("Ignored a LINE event that was delivered twice")
+                return None
+            session.add(db.Setting(key=key, value="1"))
+        if not user_id:
+            return None
+        if worker.line_user_id is None:
+            worker.line_user_id = user_id  # the first LINE user to arrive owns this demo
+            messages.log(session, "line_linked", "เชื่อมบัญชี LINE กับผู้ช่วยนี้แล้ว", "Linked a LINE account to this assistant", worker.id)
+        elif worker.line_user_id != user_id:
+            logger.warning("Ignored a LINE event from a user who is not the owner of this demo")
+            return None
+        before = _last_id(session, worker.id)
+        try:
+            _handle_event(session, event, worker.id, attachment, background)
+        except chat.ChatError as exc:
+            logger.info("LINE event declined: %s", exc.message)
+            if exc.status_code != 403:  # for 403 the consent prompt was already posted
+                messages.text(session, exc.message, exc.message, None, worker.id)
+        pairs = _convert(_new_bot_messages(session, worker.id, before), worker.language or "th")
+        if session.get(db.Setting, _PUSH_POINTER) is None:
+            _set_pointer(session, before)
+        reply_token = getattr(event, "reply_token", None)
+        return (reply_token, pairs) if reply_token and pairs else None
 
 
 def handle_webhook(body: bytes, signature: Optional[str]) -> list[str]:
@@ -273,6 +342,8 @@ def handle_webhook(body: bytes, signature: Optional[str]) -> list[str]:
 
     Raises LineError(503) when LINE is not configured and LineError(400) on a bad
     signature. The signature is checked against the raw body before anything else.
+    Each event is handled on its own: one failing event is logged and the rest
+    still run, so LINE is answered 200 and does not resend events already handled.
     """
     if not config.line_enabled():
         raise LineError(503, "The LINE bot is not configured. Use the /chat simulator instead.")
@@ -284,22 +355,17 @@ def handle_webhook(body: bytes, signature: Optional[str]) -> list[str]:
     events = WebhookParser(config.LINE_CHANNEL_SECRET).parse(body.decode("utf-8"), signature)
     background: list[str] = []
     for event in events:
-        with db.session_scope() as session:
-            worker = db.ensure_demo_worker(session)
-            user_id = getattr(getattr(event, "source", None), "user_id", None)
-            if user_id and worker.line_user_id != user_id:
-                worker.line_user_id = user_id  # the single demo worker follows the latest LINE user
-            before = _last_id(session, worker.id)
-            try:
-                _handle_event(session, event, worker.id, background)
-            except chat.ChatError as exc:
-                logger.info("LINE event declined: %s", exc.message)
-                if exc.status_code != 403:  # the consent prompt was already posted for 403
-                    messages.text(session, exc.message, exc.message, None, worker.id)
-            replies = _limit(to_line_messages(_new_bot_messages(session, worker.id, before), worker.language or "th"))
-            reply_token = getattr(event, "reply_token", None)
-            if replies and reply_token:
-                with _api_client() as client:
-                    MessagingApi(client).reply_message(ReplyMessageRequest(reply_token=reply_token, messages=replies))
-            _set_pointer(session, _last_id(session, worker.id))
+        try:
+            attachment = _fetch_content(event)
+            result = _process_event(event, attachment, background)
+            if result is None:
+                continue
+            reply_token, pairs = result
+            first = pairs[:MAX_REPLY_MESSAGES]  # a reply carries at most five; the rest are pushed
+            with _api_client() as client:
+                MessagingApi(client).reply_message(ReplyMessageRequest(reply_token=reply_token, messages=[m for _, m in first]))
+            with db.session_scope() as session:
+                _set_pointer(session, first[-1][0])
+        except Exception:  # noqa: BLE001 - never let one event fail the whole call
+            logger.exception("A LINE event could not be handled")
     return background

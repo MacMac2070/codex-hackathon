@@ -80,8 +80,18 @@ def simulate_payment(
     return line
 
 
-def _cash_lines(session: Session, worker_id: str):
+def is_daily_cash(line) -> bool:
+    """A cash line for one day. A self-declared line entered for a whole month
+    carries a period, and must not be mistaken for a single day's sales."""
     return (
+        line.label == CASH_LABEL
+        and line.source_type in ("checkin", "self_declared")
+        and not line.period_start
+    )
+
+
+def _cash_lines(session: Session, worker_id: str):
+    rows = (
         session.query(db.IncomeLine)
         .filter(
             db.IncomeLine.worker_id == worker_id,
@@ -90,6 +100,7 @@ def _cash_lines(session: Session, worker_id: str):
         )
         .all()
     )
+    return [row for row in rows if is_daily_cash(row)]
 
 
 def usual_daily(session: Session, worker_id: str = DEMO_WORKER_ID, today: Optional[date] = None) -> int:

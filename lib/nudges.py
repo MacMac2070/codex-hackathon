@@ -43,6 +43,8 @@ PRIORITY = (
     "loan_readiness",
 )
 LESS_LEVEL_TYPES = ("flagged_line", "missing_evidence", "link_expiring")
+# Nudges about a condition that can be fixed: once it is fixed they close by themselves.
+RESOLVABLE = ("flagged_line", "missing_evidence", "link_expiring")
 EXTEND_DAYS = 30
 
 
@@ -240,7 +242,7 @@ def build_state(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
             "counted": bool(row.counted),
             "period_end": row.period_end,
             "flags": list(row.flags or []),
-            "is_cash": row.label == capture.CASH_LABEL and row.source_type in ("checkin", "self_declared"),
+            "is_cash": capture.is_daily_cash(row),
         }
         for row in rows
     ]
@@ -306,11 +308,35 @@ def _text_for(nudge_type: str, data: dict) -> dict:
 
 
 def sync(session: Session, worker_id: str = DEMO_WORKER_ID) -> list[db.Nudge]:
-    """Store nudges that should exist and do not yet. One per (type, item_ref), ever."""
+    """Store nudges that should exist and do not yet. One per (type, item_ref), ever.
+
+    Also closes nudges whose reason has gone away, so a message about an
+    unmatched payout is never sent after the owner has already sent the statement.
+    """
     now = clock.now(session)
-    existing = {(n.type, n.item_ref) for n in session.query(db.Nudge).filter_by(worker_id=worker_id)}
+    state = build_state(session, worker_id)
+    specs = evaluate_nudges(state, now)
+    wanted = {(spec.type, spec.item_ref) for spec in specs}
+    cash_days = {line["earned_on"] for line in state["lines"] if line["is_cash"]}
+    oldest_missing_day = (now.astimezone(clock.BANGKOK).date() - timedelta(days=3)).isoformat()
+    rows = session.query(db.Nudge).filter_by(worker_id=worker_id).all()
+    for nudge in rows:
+        if nudge.status == "pending" and nudge.type in ALERTS:
+            if now - clock.parse_iso(nudge.created_at) > timedelta(days=1):
+                nudge.status = "dismissed"  # an alert held back for a day is old news
+        elif nudge.type == "missing_day":
+            # Worth asking for a few days, unless the day has been filled in since.
+            day = nudge.item_ref.split(":", 1)[-1]
+            if nudge.status in ("pending", "sent") and (day in cash_days or day < oldest_missing_day):
+                nudge.status = "dismissed"
+        elif (nudge.type, nudge.item_ref) not in wanted and (
+            (nudge.status == "pending" and not _snoozed(nudge, now))
+            or (nudge.status == "sent" and nudge.type in RESOLVABLE)
+        ):
+            nudge.status = "dismissed"
+    existing = {(n.type, n.item_ref) for n in rows}
     created = []
-    for spec in evaluate_nudges(build_state(session, worker_id), now):
+    for spec in specs:
         if (spec.type, spec.item_ref) in existing:
             continue
         text = _text_for(spec.type, spec.data)
@@ -531,9 +557,9 @@ def list_nudges(session: Session, worker_id: str = DEMO_WORKER_ID) -> list[dict]
 
 
 def _snooze(session: Session, nudge: db.Nudge) -> None:
+    # `sent_at` is kept on purpose: the nudge still used up today's single slot.
     nudge.data = {**(nudge.data or {}), "snooze_until": clock.iso(clock.now(session) + timedelta(days=1))}
     nudge.status = "pending"
-    nudge.sent_at = None
 
 
 def act(session: Session, nudge_id: str, action: str, worker_id: str = DEMO_WORKER_ID) -> str:
@@ -635,7 +661,9 @@ def set_contact(session: Session, consent: bool, paused_until: Optional[str] = N
     """POST /api/contact: allow or stop proactive messages, or pause them."""
     worker = session.get(db.Worker, worker_id)
     if paused_until:
-        clock.parse_iso(paused_until)  # raises ValueError on a bad timestamp
+        # Raises ValueError on a bad timestamp. A value with no time zone ("2026-12-01")
+        # is read as Thailand time, and it is always stored in the one standard form.
+        paused_until = clock.iso(clock.parse_iso(paused_until, naive_as=clock.BANGKOK))
     worker.contact_consent_at = (worker.contact_consent_at or clock.now_iso(session)) if consent else None
     worker.paused_until = paused_until if consent else None
     session.flush()

@@ -20,20 +20,26 @@ TICK_SECONDS = 60
 
 def tick() -> int:
     """One pass. Never raises: a failed pass is logged and the next one runs as normal."""
+    sent = 0
     try:
         with db.session_scope() as session:
             worker = session.get(db.Worker, DEMO_WORKER_ID)
-            if worker is None or not worker.contact_consent_at:
-                return 0  # nothing proactive before the owner allows it
-            sent = nudges.tick(session, DEMO_WORKER_ID)
-            if config.line_enabled():
-                from lib import line_bot
-
-                line_bot.push_unsent(session, DEMO_WORKER_ID)
-            return sent
+            # Nothing proactive before the owner allows it.
+            if worker is not None and worker.contact_consent_at:
+                sent = nudges.tick(session, DEMO_WORKER_ID)
     except Exception:  # noqa: BLE001 - keep the scheduler alive
         logger.exception("Scheduler pass failed")
-        return 0
+    if config.line_enabled():
+        # Separate from the nudges on purpose: a failing LINE push must never undo
+        # them, and replies to the owner's own uploads are delivered even when
+        # proactive messages are off. No database transaction is open during the call.
+        try:
+            from lib import line_bot
+
+            line_bot.push_unsent(DEMO_WORKER_ID)
+        except Exception:  # noqa: BLE001
+            logger.exception("LINE push failed; it will be retried on the next pass")
+    return sent
 
 
 def start() -> BackgroundScheduler:

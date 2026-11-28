@@ -31,6 +31,10 @@ LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 
+# Let the model smooth the wording of the summary and nudges (off by default:
+# the fixed templates are instant and the same every time).
+LLM_POLISH_TEXT = _flag("LLM_POLISH_TEXT", "0")
+
 # Optional real LINE bot. Without these the /chat simulator is the front door.
 LINE_CHANNEL_SECRET = os.getenv("LINE_CHANNEL_SECRET", "")
 LINE_CHANNEL_ACCESS_TOKEN = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "")

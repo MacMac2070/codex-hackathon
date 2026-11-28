@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.api.dev import require_dev
-from lib import db, signing
+from lib import db, share, signing
 
 router = APIRouter(prefix="/api", tags=["verify"])
 
@@ -20,11 +20,28 @@ class TamperBody(BaseModel):
 
 
 @router.get("/verify/{passport_id}")
-def verify(passport_id: str):
+def verify(passport_id: str, token: Optional[str] = None):
+    """Public signature check.
+
+    Anyone may check that a Passport id is valid, but the Passport's contents
+    (`payload`) are returned only with a share token that is still live. Without
+    that, a lender could keep reading a Passport after the owner revoked the link.
+    """
     with db.session_scope() as session:
         result = signing.verify_snapshot(session, passport_id)
-    if result is None:
-        raise HTTPException(404, NOT_FOUND)
+        if result is None:
+            raise HTTPException(404, NOT_FOUND)
+        allowed = False
+        if token:
+            try:
+                grant = share.resolve(session, token)
+                snapshot = session.get(db.PassportSnapshot, passport_id)
+                allowed = snapshot is not None and snapshot.worker_id == grant.worker_id
+            except (share.ShareNotFound, share.ShareGone):
+                allowed = False
+        if not allowed:
+            result["payload"] = None
+        result["payload_included"] = allowed
     return result
 
 

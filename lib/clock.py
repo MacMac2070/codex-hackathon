@@ -25,8 +25,11 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def parse_iso(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+def parse_iso(value: str, naive_as=timezone.utc) -> datetime:
+    """Parse an ISO 8601 timestamp. The result is always timezone-aware: a value
+    with no zone is read as `naive_as` (UTC by default), so it can always be compared."""
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=naive_as)
 
 
 def _offset(session: Optional[Session]) -> float:

@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from lib import capture, clock, db, matching, messages, pipeline
+from lib import capture, clock, config, db, matching, messages, pipeline
 from lib.messages import B
 from lib.types import DEMO_WORKER_ID
 
@@ -51,7 +51,13 @@ def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
     worker.contact_consent_at = now_iso
     session.flush()
 
-    counts = pipeline.load_synthetic_set(session, worker_id=worker_id, notify=False)
+    # The demo set is always read from its sample outputs, even when an AI key is
+    # set, so loading it is fast, costs nothing and gives the same result every time.
+    saved_key, config.LLM_API_KEY = config.LLM_API_KEY, ""
+    try:
+        counts = pipeline.load_synthetic_set(session, worker_id=worker_id, notify=False)
+    finally:
+        config.LLM_API_KEY = saved_key
 
     rng = random.Random(2026)
     day = FIRST_DAY

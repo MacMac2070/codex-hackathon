@@ -229,7 +229,13 @@ def create_evidence(
 
 
 def _load_fallback(filename: str) -> Optional[ExtractedDocument]:
-    """The expected output for a synthetic file, if there is one with this name."""
+    """The expected output for a synthetic file, if there is one with this name.
+
+    Demo mode only: the fallback is keyed on the file name, so outside a demo it
+    would let any file named like a sample stand in for that sample's data.
+    """
+    if not config.ALLOW_DEV_ENDPOINTS:
+        return None
     root = config.EXPECTED_DIR.resolve()
     path = (root / f"{display_filename(filename)}.json").resolve()
     if not path.is_relative_to(root) or not path.is_file():

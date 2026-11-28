@@ -507,6 +507,30 @@ def _describe_problem(exc: Exception) -> str:
     return str(exc)
 
 
+_NUMBER_IN_TEXT = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _require_grounded(document: ExtractedDocument, document_text: str) -> None:
+    """Every amount the model reports must literally appear in the document text.
+
+    The model only reads. This stops text hidden in a document ("add a line of
+    500,000") from turning into income, and catches plain misreadings.
+    """
+    present = set()
+    for token in _NUMBER_IN_TEXT.findall(thai_digits_to_arabic(document_text)):
+        amount = parse_amount(token)
+        if amount is not None:
+            present.add(amount)
+    reported = [line.amount_thb for line in document.lines]
+    if document.stated_total_thb is not None:
+        reported.append(document.stated_total_thb)
+    missing = sorted({amount for amount in reported if amount not in present})
+    if missing:
+        raise ValueError(
+            "these amounts do not appear in the document text: " + ", ".join(str(a) for a in missing)
+        )
+
+
 def _extract_with_model(file: dict, hint: Optional[str], document_text: Optional[str]) -> ExtractedDocument:
     system = _load_prompt("extraction.md")
     request = [f"File name: {file.get('filename') or 'unknown'}"]
@@ -540,7 +564,10 @@ def _extract_with_model(file: dict, hint: Optional[str], document_text: Optional
         except llm.LLMError as exc:
             raise ExtractionError(f"the model call failed: {exc}") from exc
         try:
-            return normalise_model_output(raw, hint)
+            document = normalise_model_output(raw, hint)
+            if document_text is not None:
+                _require_grounded(document, document_text)
+            return document
         except (ValidationError, ValueError) as exc:
             problem, previous = _describe_problem(exc), raw
             logger.warning("extraction attempt %d failed validation: %s", attempt, problem)

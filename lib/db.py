@@ -22,6 +22,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     create_engine,
     delete,
     event,
@@ -36,9 +37,10 @@ class Base(DeclarativeBase):
     pass
 
 
-def new_id(prefix: str) -> str:
-    """Short readable id such as `ln_3f9a1c2b7d`."""
-    return f"{prefix}_{secrets.token_hex(5)}"
+def new_id(prefix: str, nbytes: int = 5) -> str:
+    """Short readable id such as `ln_3f9a1c2b7d`. Ids that act as public
+    addresses (signed Passport snapshots) ask for more bytes so they cannot be guessed."""
+    return f"{prefix}_{secrets.token_hex(nbytes)}"
 
 
 # --- Income Passport tables -------------------------------------------------
@@ -152,6 +154,8 @@ class ShareView(Base):
 
 class Nudge(Base):
     __tablename__ = "nudge"
+    # One trigger never fires twice for the same item, even if two threads try at once.
+    __table_args__ = (UniqueConstraint("worker_id", "type", "item_ref", name="uq_nudge_item"),)
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
@@ -244,11 +248,21 @@ def configure(url: Optional[str] = None) -> None:
 
     @event.listens_for(_engine, "connect")
     def _sqlite_pragmas(dbapi_conn, _record):  # pragma: no cover - driver hook
+        # Take over transaction control from the driver (see _begin_immediate).
+        dbapi_conn.isolation_level = None
         cur = dbapi_conn.cursor()
         cur.execute("PRAGMA journal_mode=WAL")
         cur.execute("PRAGMA foreign_keys=ON")
-        cur.execute("PRAGMA busy_timeout=5000")
+        cur.execute("PRAGMA busy_timeout=15000")
         cur.close()
+
+    @event.listens_for(_engine, "begin")
+    def _begin_immediate(conn):  # pragma: no cover - driver hook
+        # Several threads write at once (uploads being processed, the scheduler,
+        # chat requests). A transaction that starts as a read and later writes
+        # fails at once with "database is locked" if another writer got in first.
+        # Starting every transaction as a writer makes them queue instead.
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
 
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False, future=True)
 

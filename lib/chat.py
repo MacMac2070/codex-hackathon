@@ -294,9 +294,50 @@ def help_message(session: Session, worker_id: str = DEMO_WORKER_ID, unknown: boo
 # --- Recording income -------------------------------------------------------
 
 
+DUPLICATE_WINDOW_SECONDS = 120
+
+
+def _same_message_just_recorded(
+    session: Session, worker_id: str, amount: int, day: str, raw_text: Optional[str]
+) -> Optional[db.IncomeLine]:
+    """The same figure for the same day, recorded moments ago: a double tap or a
+    message delivered twice, not a second sale."""
+    cutoff = clock.iso(clock.now(session) - timedelta(seconds=DUPLICATE_WINDOW_SECONDS))
+    return (
+        session.query(db.IncomeLine)
+        .filter(
+            db.IncomeLine.worker_id == worker_id,
+            db.IncomeLine.source_type == "self_declared",
+            db.IncomeLine.earned_on == day,
+            db.IncomeLine.amount_thb == amount,
+            db.IncomeLine.raw_text == raw_text,
+            db.IncomeLine.created_at >= cutoff,
+        )
+        .first()
+    )
+
+
 def _record_income(
     session: Session, worker_id: str, amount: int, day: str, label: str, raw_text: Optional[str]
-) -> db.IncomeLine:
+) -> Optional[db.IncomeLine]:
+    if _same_message_just_recorded(session, worker_id, amount, day, raw_text):
+        messages.text(
+            session,
+            f"รายการ {money(amount)} นี้เพิ่งบันทึกไปแล้ว ฉันจึงไม่บันทึกซ้ำ ถ้าเป็นยอดขายอีกรอบ พิมพ์บอกอีกครั้งได้ในอีกสักครู่",
+            f"I recorded this {money(amount)} a moment ago, so I have not added it twice. If it is a second sale, tell me again in a minute.",
+            main_quick_replies(),
+            worker_id,
+        )
+        return None
+    replaced = 0
+    if label == capture.CASH_LABEL:
+        # A typed figure is better than the one-tap estimate for the same day: it
+        # replaces the estimate instead of being added on top of it.
+        for estimate in capture.cash_recorded_on(session, date.fromisoformat(day), worker_id):
+            if estimate.source_type == "checkin":
+                replaced += estimate.amount_thb
+                session.delete(estimate)
+        session.flush()
     line = pipeline.add_income_line(
         session,
         label=label,
@@ -310,10 +351,12 @@ def _record_income(
     today = clock.today_bkk(session)
     when = _day_phrase(day, today)
     name = messages.label_b(label)
+    note_th = f" ใช้แทนยอดประมาณการ {money(replaced)} ของวันเดียวกัน" if replaced else ""
+    note_en = f" It replaces the {money(replaced)} estimate for the same day." if replaced else ""
     messages.text(
         session,
-        f"บันทึกแล้ว {money(amount)} · {name['th']} · {when['th']} (แจ้งเอง)",
-        f"Recorded {money(amount)} · {name['en']} · {when['en']} (self-declared)",
+        f"บันทึกแล้ว {money(amount)} · {name['th']} · {when['th']} (แจ้งเอง){note_th}",
+        f"Recorded {money(amount)} · {name['en']} · {when['en']} (self-declared){note_en}",
         [quick("ยกเลิกรายการนี้", "Undo", f"undo:{line.id}"), quick("สรุปยอด", "Summary", "summary")],
         worker_id,
     )
@@ -611,7 +654,8 @@ _LLM_SYSTEM = (
 def _llm_parse(text: str, today: date) -> Optional[parser.ParsedMessage]:
     from lib import llm  # optional module; only used when a key is set
 
-    data = llm.complete_json(text, system=_LLM_SYSTEM.replace("{today}", today.isoformat()))
+    # A short timeout: this runs inside the request, and the rule-based result is the fallback.
+    data = llm.complete_json(text, system=_LLM_SYSTEM.replace("{today}", today.isoformat()), timeout=8)
     intent = data.get("intent")
     if intent not in _LLM_INTENTS or intent == "unknown":
         return None
@@ -769,7 +813,7 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
             raise ChatError(422, "Malformed income_confirm action.") from exc
         if not (0 < amount_int <= parser.MAX_AMOUNT) or day > clock.today_bkk(session).isoformat():
             raise ChatError(422, "Malformed income_confirm action.")
-        _record_income(session, worker_id, amount_int, day, capture.CASH_LABEL, None)
+        _record_income(session, worker_id, amount_int, day, capture.CASH_LABEL, f"confirmed in chat: {amount_int}")
     elif action.startswith("undo:"):
         _undo(session, worker_id, action.split(":", 1)[1])
     elif action.startswith("missing_day:") or action.startswith("nudge:"):

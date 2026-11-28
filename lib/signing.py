@@ -147,7 +147,7 @@ def attach_integrity(session: Session, worker_id: str, passport: dict) -> dict:
     )
     if snapshot is None:
         snapshot = db.PassportSnapshot(
-            id=db.new_id("pp"),
+            id=db.new_id("pp", 16),  # a public address, so it must not be guessable
             worker_id=worker_id,
             payload=data.decode("utf-8"),
             sha256=digest,
