@@ -1,0 +1,480 @@
+/* Ruam: the Muse-style layer. Loaded after app.css and only overrides it.
+
+   The idea, borrowed from Meta's Muse agent: almost no interface. One calm
+   conversation on off-white, white and pale-blue bubbles, one accent colour for
+   the single main action, a live status under the assistant's name, a composer of
+   just "+ | Message | mic", and big Allow / Deny cards for anything hard to undo.
+   Ruam keeps its own mark (ร) and colour; nothing of Meta's brand is used. */
+
+:root {
+  --paper: #f5f6f8;
+  --paper-deep: #f5f6f8;
+  --sheet: #ffffff;
+  --sheet-2: #f0f2f5;
+  --rule: #e4e7ec;
+  --rule-strong: #cdd2da;
+  --ink: #15171c;
+  --ink-2: #3d424d;
+  --muted: #646b78;
+
+  /* Ruam blue: the one accent. Everything else is neutral. */
+  --navy: #2f56e0;
+  --navy-strong: #2244c2;
+  --navy-soft: #e9eefd;
+  --on-navy: #ffffff;
+
+  --chat-bg: var(--paper);
+  --bubble-bot: #ffffff;
+  --bubble-user: var(--navy-soft);
+
+  /* Figures in the interface face with even-width digits, not a printer's mono */
+  --font-figure: var(--font-ui);
+
+  --r-md: 14px;
+  --r-lg: 20px;
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-2: 0 16px 40px rgba(16, 24, 40, 0.18);
+  --live: #12a150;
+}
+
+html,
+body,
+.shell {
+  background: var(--paper);
+}
+
+/* ---------- Header: the assistant, with what it is doing right now ---------- */
+
+.appbar {
+  background: var(--paper);
+  border-bottom: 1px solid transparent;
+}
+.page-chat .appbar {
+  border-bottom-color: var(--rule);
+}
+.brand-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  box-shadow: none;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: 1.2rem;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.brand-sub {
+  font-family: var(--font-ui);
+  font-weight: 500;
+}
+.live-status {
+  display: flex; /* its own line under the name */
+  align-items: center;
+  gap: 0.4em;
+}
+.live-status::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--live);
+}
+.live-status[data-state="busy"] {
+  color: var(--navy);
+}
+.live-status[data-state="busy"]::before {
+  background: var(--navy);
+  animation: ruam-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ruam-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- The conversation ---------- */
+
+.thread {
+  background: var(--chat-bg);
+  gap: var(--s2);
+  padding-top: var(--s5);
+}
+/* The header carries who is talking, so messages do not repeat the mark */
+.msg .avatar {
+  display: none;
+}
+.msg + .msg-bot,
+.msg + .msg-user {
+  margin-top: 2px;
+}
+.msg-bot + .msg-user,
+.msg-user + .msg-bot {
+  margin-top: var(--s3);
+}
+.msg .body {
+  max-width: min(84%, 30rem);
+}
+.bubble {
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  border-radius: 20px;
+  border-bottom-left-radius: 6px;
+  background: var(--bubble-bot);
+  box-shadow: var(--shadow-1);
+  line-height: 1.55;
+}
+.msg-user .bubble {
+  border-radius: 20px;
+  border-bottom-right-radius: 6px;
+  background: var(--bubble-user);
+  color: var(--ink);
+  box-shadow: none;
+}
+.msg-user .bubble-file .icon {
+  color: var(--navy);
+}
+.msg time {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+}
+.statusline {
+  align-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-weight: 500;
+}
+
+/* Cards: plain white panels, no torn receipt edge */
+.receipt,
+.approval,
+.payreq,
+.pay {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  box-shadow: var(--shadow-1);
+  filter: none;
+}
+.receipt {
+  margin-bottom: 0;
+}
+.receipt::after {
+  display: none;
+}
+.receipt .rows,
+.receipt .total {
+  border-top: 1px solid var(--rule);
+}
+.receipt .rows dd,
+.receipt .total strong,
+.payreq-amount,
+.pay .amount {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons: pills, one filled accent per card ---------- */
+
+.btn {
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui);
+}
+.btn-2 {
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+}
+.btn-2:hover {
+  background: var(--sheet-2);
+  border-color: var(--rule-strong);
+}
+
+/* Approval: "Ruam wants to share your Passport", then big Allow and Deny */
+.approval .btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.approval .btns .btn {
+  min-height: 52px;
+  font-size: var(--fs-md);
+}
+.approval .promise {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.approval .promise .icon {
+  flex: none;
+  margin-top: 0.1em;
+}
+
+/* Suggested replies: only the ones the assistant just offered, wrapping, no menu */
+.quick {
+  flex-wrap: wrap;
+  padding: var(--s2) var(--s3) 0;
+  background: var(--chat-bg);
+  border-top: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.chip {
+  min-height: 40px;
+  border: 1px solid var(--rule-strong);
+  background: var(--sheet);
+  font-weight: 500;
+}
+.chip.is-main {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--on-navy);
+}
+
+/* ---------- Composer: + | Message | mic ---------- */
+
+.composer {
+  align-items: flex-end;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3) var(--s3);
+  background: var(--chat-bg);
+  border-top: 0;
+}
+.composer textarea {
+  min-height: 46px;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 23px;
+  background: var(--sheet);
+}
+.composer textarea:focus {
+  border-color: var(--navy);
+  outline: 2px solid var(--navy-soft);
+  outline-offset: 0;
+}
+.composer .icon-btn {
+  width: 46px;
+  height: 46px;
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+}
+.composer .icon-btn:hover {
+  background: var(--sheet-2);
+}
+.composer .icon-btn.send,
+.composer .icon-btn.mic {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--on-navy);
+}
+.composer .icon-btn.send:hover,
+.composer .icon-btn.mic:hover {
+  background: var(--navy-strong);
+}
+.composer .icon-btn.mic.is-recording {
+  border-color: var(--red);
+  background: var(--red);
+  animation: ruam-pulse 1.2s ease-in-out infinite;
+}
+.composer.is-recording textarea {
+  border-color: var(--red);
+  color: var(--red);
+}
+.composer [hidden] {
+  display: none;
+}
+
+/* First-visit pointer to the + button */
+.plus-hint {
+  position: relative;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 var(--s3) var(--s1);
+  padding: 0.45rem 0.5rem 0.45rem 0.85rem;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.plus-hint::after {
+  content: "";
+  position: absolute;
+  left: 1.1rem;
+  bottom: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+}
+.plus-hint button {
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- The + sheet: everything Ruam can do, labelled ---------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 18, 25, 0.45);
+  animation: ruam-fade 0.18s ease-out;
+}
+.sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 91;
+  width: min(100%, 46rem);
+  max-height: 85dvh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  padding: var(--s2) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--sheet);
+  box-shadow: var(--shadow-2);
+  animation: ruam-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet[hidden],
+.sheet-backdrop[hidden] {
+  display: none;
+}
+.sheet-grip {
+  width: 2.5rem;
+  height: 4px;
+  margin: 0 auto var(--s3);
+  border-radius: 2px;
+  background: var(--rule-strong);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--s2) var(--s1);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-list button:hover,
+.sheet-list button:focus-visible {
+  background: var(--sheet-2);
+}
+.sheet-list .ico {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+.sheet-list li:first-child .ico {
+  background: var(--navy);
+  color: var(--on-navy);
+}
+.sheet-list strong {
+  display: block;
+  font-family: var(--font-ui);
+  font-weight: 600;
+}
+.sheet-list .d {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+@keyframes ruam-rise {
+  from {
+    transform: translate(-50%, 100%);
+  }
+  to {
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes ruam-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Frame ---------- */
+
+.disclaimer {
+  background: transparent;
+  border-top: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.tabbar {
+  background: var(--sheet);
+  border-top: 1px solid var(--rule);
+}
+.tabbar a {
+  font-weight: 500;
+}
+.tabbar a[aria-current="page"] {
+  color: var(--navy);
+  font-weight: 700;
+}
+.tabbar a[aria-current="page"]::before {
+  display: none;
+}
+.demo {
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-status[data-state="busy"]::before,
+  .composer .icon-btn.mic.is-recording,
+  .sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+}

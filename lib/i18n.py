@@ -30,7 +30,9 @@ S: dict[str, tuple[str, str]] = {
     "nav_chat": ("แชต", "Chat"),
     "nav_passport": ("พาสปอร์ต", "Passport"),
     "nav_share": ("แชร์", "Share"),
-    "nav_more": ("เพิ่มเติม", "More"),
+    "nav_summary": ("สรุป", "Summary"),
+    # The fourth tab holds sharing, the loan tools, your records and the demo.
+    "nav_more": ("ตั้งค่า", "Settings"),
     "loading": ("กำลังโหลด", "Loading"),
     "retry": ("ลองอีกครั้ง", "Try again"),
     "close": ("ปิด", "Close"),
@@ -559,6 +561,26 @@ S: dict[str, tuple[str, str]] = {
     "more_messages": ("เรื่องที่ผู้ช่วยอยากให้ดู", "Things the assistant would like you to see"),
     "more_activity": ("ดูสิ่งที่ทำให้เอง หยุดชั่วคราว หรือเลิกรับ", "See what was done for you, pause or stop"),
     "more_admin": ("ข้อมูลตัวอย่าง นาฬิกา และงานตามเวลา (จำลอง)", "Demo data, clock and timed jobs (simulated)"),
+    "more_group_tools": ("เครื่องมือสำหรับขอสินเชื่อ", "Tools for getting a loan"),
+    "more_group_share": ("แชร์และขอสินเชื่อ", "Share and get a loan"),
+    "more_share_title": ("แชร์ Passport ให้ผู้ให้กู้", "Share your Passport with a lender"),
+    "more_share": (
+        "สร้างลิงก์ ดูว่าผู้ให้กู้เห็นอะไร และปิดลิงก์ได้ทุกเมื่อ",
+        "Create a link, see what the lender sees, turn it off any time",
+    ),
+    "more_group_records": ("บันทึกของคุณ", "Your records"),
+    "more_group_demo": ("สาธิต", "Demo"),
+    "more_readiness_title": ("ความพร้อมขอสินเชื่อ", "Loan readiness"),
+    "more_readiness": ("บันทึกของคุณครบแค่ไหน และควรทำอะไรต่อ", "How complete your record is, and the next step"),
+    "more_statements_title": ("ใบสรุปรายได้รายเดือน (PDF)", "Monthly income statements (PDF)"),
+    "more_statements": ("รายงานรายเดือนพร้อมพิมพ์หรือส่งต่อ", "A report for each month, ready to print or send"),
+    "more_lender_title": ("ดูแบบที่ผู้ให้กู้เห็น", "See what a lender sees"),
+    "more_lender": (
+        "สินเชื่อที่เหมาะกับคุณและเครื่องคิดดอกเบี้ยที่แท้จริง สร้างลิงก์ก่อน แล้วกด “ดูแบบที่ผู้ให้กู้เห็น”",
+        "Matching loans and a true-cost calculator. Create a link, then tap “See what the lender sees”",
+    ),
+    "more_verify_title": ("ตรวจลายเซ็นดิจิทัล", "Check the digital signature"),
+    "more_verify": ("พิสูจน์ว่าไม่มีใครแก้ตัวเลข อยู่ในหน้า Passport", "Proof nobody changed the figures, on the Passport page"),
     "more_about": (
         "“รวม” เป็นต้นแบบที่ใช้ข้อมูลสังเคราะห์ การเชื่อมต่อกับธนาคาร พร้อมเพย์ และแพลตฟอร์มทั้งหมดเป็นแบบจำลอง",
         "Ruam is a prototype on synthetic data. Every link to a bank, PromptPay or a platform is simulated.",
@@ -638,6 +660,8 @@ S.update(
         "demo_probe_failed": ("เชื่อมต่อโมเดลไม่ได้:", "The model could not be reached:"),
         "menu_summary": ("สรุปยอด", "Summary"),
         "menu_passport": ("ดูพาสปอร์ต", "Passport"),
+        "menu_readiness": ("ความพร้อม", "Readiness"),
+        "menu_statements": ("ใบสรุปรายได้", "Statements"),
         "menu_share": ("แชร์ให้ผู้ให้กู้", "Share with a lender"),
         "payreq_eyebrow": ("คำขอรับเงิน", "Payment request"),
         "payreq_qr_alt": ("คิวอาร์สำหรับจ่าย {amount}", "QR code to pay {amount}"),
@@ -874,6 +898,40 @@ S.update(
         "gw_step_refused": (
             "ลายเซ็นถูกต้อง แต่เกตเวย์ไม่ยืนยันการจ่ายนี้ จึงไม่รับ ({code}) ไม่มีการจดรายได้",
             "The signature is genuine, but the gateway does not confirm this payment. Refused ({code}). Nothing is recorded",
+        ),
+    }
+)
+
+
+# --- Muse-style chat: live status, the + sheet, the mic, approval promise ---
+S.update(
+    {
+        "status_online": ("ออนไลน์", "Online"),
+        "status_listening": ("กำลังฟัง…", "Listening…"),
+        "status_reading": ("กำลังอ่านไฟล์…", "Reading your file…"),
+        "activity_open": ("ดูสิ่งที่ “รวม” ทำให้", "See what Ruam has done"),
+        "composer_plus": ("ทุกอย่างที่ “รวม” ทำได้", "Everything Ruam can do"),
+        "composer_mic": ("อัดข้อความเสียง", "Record a voice note"),
+        "composer_mic_stop": ("หยุดอัดและส่ง", "Stop and send"),
+        "composer_recording": ("กำลังอัดเสียง แตะอีกครั้งเพื่อส่ง", "Recording. Tap again to send"),
+        "mic_denied": ("เปิดไมโครโฟนไม่ได้ พิมพ์แทนได้เลย", "The microphone could not be opened. You can type instead."),
+        "mic_failed": ("อัดเสียงไม่ได้ในเบราว์เซอร์นี้ พิมพ์แทนได้เลย", "This browser could not record the voice note. You can type instead."),
+        "voice_note_name": ("ข้อความเสียง", "Voice note"),
+        "hint_plus": ("แตะ + เพื่อรับเงิน ดูสรุป และอื่น ๆ", "Tap + to take a payment, see your summary and more"),
+        "hint_dismiss": ("รับทราบ", "Got it"),
+        "sheet_title": ("อยากให้ช่วยอะไร", "What would you like to do?"),
+        "sheet_close": ("ปิด", "Close"),
+        "sheet_attach": ("ส่งไฟล์", "Add a file"),
+        "sheet_d_charge_start": ("สร้างคิวอาร์ให้ลูกค้าสแกนจ่าย", "A QR code your customer scans to pay"),
+        "sheet_d_summary": ("เงินเข้า เงินออก และยอดสุทธิ", "Money in, money out and what is left"),
+        "sheet_d_open_passport": ("หลักฐานรายได้ที่ลงลายเซ็นแล้ว", "Your signed proof of income"),
+        "sheet_d_readiness": ("บันทึกของคุณพร้อมขอสินเชื่อแค่ไหน", "How ready your record is for a loan"),
+        "sheet_d_statement": ("รายงานรายได้รายเดือนแบบ PDF", "A PDF report for each month"),
+        "sheet_d_share_start": ("ส่งพาสปอร์ตให้ผู้ให้กู้ เมื่อคุณอนุญาตเท่านั้น", "Send your Passport to a lender, only when you allow it"),
+        "sheet_d_attach": ("สลิป รายการเดินบัญชี หรือภาพหน้าจอ", "A slip, bank statement or screenshot"),
+        "approval_promise": (
+            "ไม่มีอะไรถูกแชร์ถ้าคุณไม่แตะอนุญาต และถอนได้ทุกเมื่อ",
+            "Nothing is shared without your tap, and you can withdraw it any time.",
         ),
     }
 )

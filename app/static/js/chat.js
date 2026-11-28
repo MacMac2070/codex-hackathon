@@ -14,6 +14,11 @@
   var input = document.getElementById('composer-text');
   var fileInput = document.getElementById('composer-file');
   var clockNode = document.getElementById('demo-clock');
+  var plusBtn = document.getElementById('composer-plus');
+  var micBtn = document.getElementById('composer-mic');
+  var sendBtn = document.getElementById('composer-send');
+  var liveStatus = document.getElementById('live-status');
+  var recording = null; // { recorder, stream, chunks } while a voice note is being recorded
 
   var POLL_MS = 1500;
   var lastId = 0;
@@ -23,6 +28,20 @@
   var emptyNode = null;
   var pollCount = 0;
   var clockOffsetMs = 0; // demo clock minus this device's clock
+
+  // A link such as /chat?do=readiness (from the More page) opens that card once.
+  // Only actions that show something are allowed: a link can never share or move money.
+  var DEEP_LINK_ACTIONS = ['charge_start', 'summary', 'open_passport', 'readiness', 'statement'];
+  var deepLink = (function () {
+    var params = new URLSearchParams(window.location.search);
+    var action = params.get('do');
+    if (!action) return null;
+    params.delete('do');
+    var query = params.toString();
+    // Drop it from the address so a reload does not ask again.
+    window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    return DEEP_LINK_ACTIONS.indexOf(action) === -1 ? null : action;
+  })();
 
   function serverNow() {
     return Date.now() + clockOffsetMs;
@@ -137,6 +156,13 @@
     );
   }
 
+  // Amounts, counts and percentages are printed in the figure face; words are not.
+  function figureSpan(value) {
+    var text = String(value == null ? '' : value);
+    var isFigure = /^[\s฿+\-−]*[\d,.]+\s*(%|฿)?\s*$/.test(text);
+    return el('span', { class: isFigure ? 'num' : null, text: text });
+  }
+
   function drawCard(msg) {
     var p = msg.payload;
     return wrap(
@@ -148,7 +174,7 @@
           ? el('dl', { class: 'rows' }, p.rows.map(function (row) {
               return el('div', {}, [
                 el('dt', { text: TT.pick(row.label) }),
-                el('dd', {}, [el('span', { text: TT.pickField(row, 'value') }), row.tier ? TT.tierBadge(row.tier) : null]),
+                el('dd', {}, [figureSpan(TT.pickField(row, 'value')), row.tier ? TT.tierBadge(row.tier) : null]),
               ]);
             }))
           : null,
@@ -258,6 +284,8 @@
         : null,
       entry.foot,
       el('div', { class: 'btns' }, entry.buttons),
+      // The one-line trust promise, under the buttons, as Muse does.
+      el('p', { class: 'promise' }, [TT.icon('lock', 'icon-sm'), el('span', { text: t('approval_promise') })]),
     ]);
     approvals[p.action_id] = entry;
     paintApproval(entry);
@@ -347,30 +375,47 @@
 
   // ---------- Quick replies ----------
 
-  // Once the owner has agreed, the main actions are always one tap away (like a
-  // LINE rich menu), so the next sale never needs typing.
+  // The main actions live behind the + in the composer (as in Muse), not in a row of
+  // buttons. Only replies to the question just asked (Agree, an amount, Undo) show here.
   var consented = false;
+  // Keep in step with main_quick_replies() in lib/chat.py.
   var MENU = [
     { label: t('menu_take_payment'), action: 'charge_start' },
     { label: t('menu_summary'), action: 'summary' },
     { label: t('menu_passport'), action: 'open_passport' },
-    { label: t('menu_share'), action: 'share_start' },
+    { label: t('menu_readiness'), action: 'readiness' },
+    { label: t('menu_statements'), action: 'statement' },
   ];
 
-  // On /line the rich menu already holds the main actions, so they are not repeated as chips.
-  var richMenu = !!document.getElementById('richmenu');
+  // The tray's main actions carry an icon so they can be found without reading.
+  var QUICK_ICON = {
+    charge_start: 'coin',
+    summary: 'summary',
+    open_passport: 'passport',
+    readiness: 'check',
+    statement: 'file',
+    share_start: 'share',
+    attach: 'attach',
+  };
+
+  // Everything in the + sheet: the main menu, then sharing and adding a file.
+  var SHEET = MENU.concat([
+    { label: t('menu_share'), action: 'share_start' },
+    { label: t('sheet_attach'), action: 'attach' },
+  ]);
+  var SHEET_ACTIONS = {};
+  SHEET.forEach(function (item) {
+    SHEET_ACTIONS[item.action] = true;
+  });
 
   function setQuick(msg) {
     var replies = msg && msg.sender === 'bot' && msg.kind === 'text' && msg.payload ? msg.payload.quick_replies : null;
-    if (consented && !richMenu) {
-      if (!replies || !replies.length) {
-        replies = MENU;
-      } else if (!replies.some(function (reply) { return reply.action === 'charge_start' || String(reply.action).indexOf('charge:') === 0; })) {
-        // Whatever the bot last asked, taking the next payment stays one tap away.
-        replies = replies.concat([MENU[0]]);
-      }
-    }
-    if (!replies || !replies.length) {
+    // The server often attaches the main menu to a reply; those actions are in the +
+    // sheet (or the rich menu on /line), so only this message's own answers stay as chips.
+    replies = (replies || []).filter(function (reply) {
+      return !SHEET_ACTIONS.hasOwnProperty(reply.action);
+    });
+    if (!replies.length) {
       quick.hidden = true;
       TT.clear(quick);
       return;
@@ -378,19 +423,154 @@
     TT.fill(
       quick,
       replies.map(function (reply) {
-        return el('button', {
-          class: 'chip',
-          type: 'button',
-          text: TT.pickField(reply, 'label'),
-          onclick: function () {
-            quick.hidden = true;
-            sendAction(reply.action, msg ? msg.id : null);
+        var iconName = QUICK_ICON[reply.action];
+        return el(
+          'button',
+          {
+            class: 'chip' + (reply.action === 'charge_start' ? ' is-main' : ''),
+            type: 'button',
+            onclick: function () {
+              quick.hidden = true;
+              sendAction(reply.action, msg ? msg.id : null);
+            },
           },
-        });
+          [iconName ? TT.icon(iconName, 'icon-sm') : null, el('span', { text: TT.pickField(reply, 'label') })]
+        );
       })
     );
     quick.hidden = false;
   }
+
+  // ---------- The + sheet ----------
+
+  var sheet = document.getElementById('sheet');
+  var sheetBackdrop = document.getElementById('sheet-backdrop');
+  var sheetList = document.getElementById('sheet-list');
+
+  // /line uses this script too, with LINE's own composer and rich menu instead.
+  if (sheet && plusBtn) {
+  TT.fill(
+    sheetList,
+    SHEET.map(function (item) {
+      return el(
+        'li',
+        {},
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick: function () {
+              closeSheet(false);
+              if (item.action === 'attach') fileInput.click();
+              else sendAction(item.action);
+            },
+          },
+          [
+            el('span', { class: 'ico', 'aria-hidden': 'true' }, TT.icon(QUICK_ICON[item.action] || 'chevron')),
+            el('span', {}, [el('strong', { text: item.label }), el('span', { class: 'd', text: t('sheet_d_' + item.action) })]),
+          ]
+        )
+      );
+    })
+  );
+
+  function openSheet() {
+    sheet.hidden = false;
+    sheetBackdrop.hidden = false;
+    plusBtn.setAttribute('aria-expanded', 'true');
+    hideHint();
+    var first = sheetList.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function closeSheet(returnFocus) {
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    sheetBackdrop.hidden = true;
+    plusBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus !== false) plusBtn.focus();
+  }
+
+  plusBtn.addEventListener('click', function () {
+    if (sheet.hidden) openSheet();
+    else closeSheet();
+  });
+  sheetBackdrop.addEventListener('click', function () {
+    closeSheet();
+  });
+  document.getElementById('sheet-close').addEventListener('click', function () {
+    closeSheet();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (sheet.hidden) return;
+    if (event.key === 'Escape') {
+      closeSheet();
+      return;
+    }
+    // Keep Tab inside the open sheet (it is a modal dialog).
+    if (event.key === 'Tab') {
+      var stops = sheet.querySelectorAll('button');
+      var first = stops[0];
+      var last = stops[stops.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  } // end of the + sheet (chat page only)
+
+  // ---------- First-visit hint for the + ----------
+
+  var hint = document.getElementById('plus-hint');
+  var HINT_KEY = 'ruam-plus-hint-seen';
+
+  function hintSeen() {
+    try {
+      return window.localStorage.getItem(HINT_KEY) === '1';
+    } catch (e) {
+      return false; // storage blocked: the hint simply shows again next visit
+    }
+  }
+
+  function hideHint() {
+    if (!hint || hint.hidden) return;
+    hint.hidden = true;
+    try {
+      window.localStorage.setItem(HINT_KEY, '1');
+    } catch (e) {
+      /* storage blocked: nothing to remember, the page still works */
+    }
+  }
+
+  function maybeShowHint() {
+    if (hint && consented && hint.hidden && !hintSeen()) hint.hidden = false;
+  }
+
+  if (hint) document.getElementById('plus-hint-ok').addEventListener('click', hideHint);
+
+  // ---------- Live status under the assistant's name ----------
+
+  // What Ruam is doing right now, read from the conversation: listening, thinking,
+  // reading a file, or waiting for a customer to pay. Otherwise "Online".
+  function updateLiveStatus() {
+    if (!liveStatus) return;
+    var text = t('status_online');
+    var busy = true;
+    var last = thread.lastElementChild;
+    if (recording) text = t('status_listening');
+    else if (thinking) text = t('chat_thinking') + '…';
+    else if (last && last.classList.contains('statusline') && last.querySelector('.spinner')) text = last.textContent.trim();
+    else if (thread.querySelector('.payreq[data-status="waiting"]')) text = t('payreq_waiting');
+    else busy = false;
+    if (liveStatus.textContent !== text) liveStatus.textContent = text;
+    liveStatus.setAttribute('data-state', busy ? 'busy' : 'idle');
+  }
+
+  setInterval(updateLiveStatus, 700);
 
   // ---------- Polling ----------
 
@@ -486,12 +666,17 @@
         alertBar.hidden = true;
         var wasConsented = consented;
         consented = !!(data.worker && data.worker.consented);
+        maybeShowHint();
         addMessages(data.items || []);
         if (wasConsented !== consented) setQuick(latest);
         if (!loadedOnce) {
           loadedOnce = true;
           showEmpty();
           scrollDown();
+          if (deepLink) {
+            sendAction(deepLink);
+            deepLink = null;
+          }
         }
         if (pollCount % 10 === 0 && Object.keys(approvals).length) return reconcile();
       })
@@ -576,6 +761,119 @@
   function autosize() {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight + 4, 120) + 'px';
+    syncComposerButtons();
+  }
+
+  // ---------- Mic: a voice note, sent like a file and transcribed on the server ----------
+
+  // Only the chat page has the mic (/line keeps LINE's own composer).
+  var canRecord = !!(micBtn && sendBtn && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+
+  // The mic shows while the box is empty; once there is text it becomes send.
+  function syncComposerButtons() {
+    if (!micBtn || !sendBtn) return;
+    var showMic = canRecord && (!!recording || !input.value.trim());
+    micBtn.hidden = !showMic;
+    sendBtn.hidden = showMic;
+  }
+
+  function setRecordingUi(on) {
+    form.classList.toggle('is-recording', on);
+    micBtn.classList.toggle('is-recording', on);
+    var label = t(on ? 'composer_mic_stop' : 'composer_mic');
+    micBtn.setAttribute('aria-label', label);
+    micBtn.title = label;
+    input.disabled = on;
+    input.placeholder = on ? t('composer_recording') : t('chat_placeholder');
+    syncComposerButtons();
+    updateLiveStatus();
+  }
+
+  function audioType() {
+    var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < types.length; i++) {
+      if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(types[i])) return types[i];
+    }
+    return '';
+  }
+
+  var micStarting = false; // true while the browser asks for the microphone
+
+  function releaseStream(stream) {
+    stream.getTracks().forEach(function (track) {
+      track.stop();
+    });
+  }
+
+  function startRecording() {
+    if (micStarting || recording) return; // a second tap during the permission prompt
+    micStarting = true;
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then(
+        function (stream) {
+          micStarting = false;
+          var type = audioType();
+          var recorder;
+          var chunks = [];
+          try {
+            recorder = type ? new window.MediaRecorder(stream, { mimeType: type }) : new window.MediaRecorder(stream);
+            recorder.addEventListener('dataavailable', function (event) {
+              if (event.data && event.data.size) chunks.push(event.data);
+            });
+            recorder.addEventListener('error', function () {
+              releaseStream(stream);
+              recording = null;
+              setRecordingUi(false);
+              TT.toast(t('mic_failed'), 'error');
+            });
+            recorder.addEventListener('stop', function () {
+              releaseStream(stream);
+              recording = null;
+              setRecordingUi(false);
+              var mime = (recorder.mimeType || type || 'audio/webm').split(';')[0];
+              var blob = new Blob(chunks, { type: mime });
+              if (!blob.size) return;
+              var ext = mime.indexOf('mp4') !== -1 ? 'm4a' : mime.indexOf('ogg') !== -1 ? 'ogg' : 'webm';
+              uploadFile(new File([blob], t('voice_note_name') + '.' + ext, { type: mime }));
+            });
+            recorder.start();
+          } catch (err) {
+            // The microphone opened but this browser could not record: let it go.
+            releaseStream(stream);
+            recording = null;
+            setRecordingUi(false);
+            TT.toast(t('mic_failed'), 'error');
+            return;
+          }
+          recording = { recorder: recorder };
+          setRecordingUi(true);
+        },
+        function () {
+          micStarting = false;
+          TT.toast(t('mic_denied'), 'error');
+        }
+      );
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener('click', function () {
+      if (!recording) {
+        startRecording();
+        return;
+      }
+      // A second tap between stop() and the stop event finds it already inactive.
+      if (recording.recorder.state === 'recording') recording.recorder.stop();
+    });
+  }
+  syncComposerButtons();
+
+  // /line keeps a plain attach button; on the chat page, adding a file is in the + sheet.
+  var attachBtn = document.getElementById('composer-attach');
+  if (attachBtn) {
+    attachBtn.addEventListener('click', function () {
+      fileInput.click();
+    });
   }
 
   form.addEventListener('submit', function (event) {
@@ -588,9 +886,6 @@
       event.preventDefault();
       sendText();
     }
-  });
-  document.getElementById('composer-attach').addEventListener('click', function () {
-    fileInput.click();
   });
   fileInput.addEventListener('change', function () {
     uploadAll(fileInput.files);

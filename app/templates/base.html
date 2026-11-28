@@ -16,6 +16,7 @@
   <link rel="preload" href="/static/fonts/PlexThaiLooped-400-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/muse.css') }}">
 </head>
 <body class="page-{{ page }}{% if public %} is-public{% endif %}">
   <a class="skip" href="#main">{{ t('skip_to_content') }}</a>
@@ -26,6 +27,13 @@
         <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
         <span>{{ t('app_name') }}<span class="brand-sub">{{ t('brand_sub_public') }}</span></span>
       </span>
+      {% elif page == 'chat' %}
+      {# In the chat, the assistant's name says what it is doing now, and tapping it
+         shows everything it has done (its activity log), as in Muse. #}
+      <a class="brand" href="{{ url('/activity') }}" title="{{ t('activity_open') }}">
+        <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
+        <span>{{ t('app_name') }}<span class="brand-sub live-status" id="live-status" data-state="idle" aria-live="polite">{{ t('status_online') }}</span></span>
+      </a>
       {% else %}
       <a class="brand" href="{{ url('/chat') }}">
         <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
@@ -48,10 +56,12 @@
 
     {% if not public %}
     <nav class="tabbar" aria-label="{{ t('nav_label') }}">
+      {# One tab per job: talk and record, see the money, show the proof, everything else.
+         Sharing sits inside Settings, at the top of that page. #}
       <a href="{{ url('/chat') }}" {% if tab == 'chat' %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ t('nav_chat') }}</span></a>
+      <a href="{{ url('/ledger') }}" {% if tab == 'summary' %}aria-current="page"{% endif %}>{{ icon('summary') }}<span>{{ t('nav_summary') }}</span></a>
       <a href="{{ url('/passport') }}" {% if tab == 'passport' %}aria-current="page"{% endif %}>{{ icon('passport') }}<span>{{ t('nav_passport') }}</span></a>
-      <a href="{{ url('/consent') }}" {% if tab == 'share' %}aria-current="page"{% endif %}>{{ icon('share') }}<span>{{ t('nav_share') }}</span></a>
-      <a href="{{ url('/more') }}" {% if tab == 'more' %}aria-current="page"{% endif %}>{{ icon('more') }}<span>{{ t('nav_more') }}</span></a>
+      <a href="{{ url('/more') }}" {% if tab == 'more' %}aria-current="page"{% endif %}>{{ icon('settings') }}<span>{{ t('nav_more') }}</span></a>
     </nav>
     {% endif %}
   </div>

@@ -52,7 +52,7 @@ def review(request: Request):
 
 @router.get("/consent")
 def consent(request: Request):
-    return render(request, "consent.html", page="consent", tab="share", title_key="consent_title")
+    return render(request, "consent.html", page="consent", tab="more", title_key="consent_title")
 
 
 @router.get("/share/{token}")
