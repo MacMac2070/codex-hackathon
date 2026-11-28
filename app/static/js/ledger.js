@@ -145,6 +145,11 @@
     return Math.round(Math.max(260, Math.min(960, rootW - 48)));
   }
 
+  // The value chart sits in the right half of the top row once there is room (44rem).
+  function halfRow() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 44rem)').matches);
+  }
+
   // ---------- Money kept: the business's own "portfolio value" ----------
 
   // Running total of money in minus money out, one point per day since records began.
@@ -169,8 +174,8 @@
   }
 
   function valueChart(points) {
-    var W = plotWidth();
-    var H = Math.round(Math.max(180, Math.min(280, W * 0.5)));
+    var W = halfRow() ? Math.round(Math.max(220, ((root.clientWidth || 360) - 16) / 2 - 48)) : plotWidth();
+    var H = Math.round(Math.max(170, Math.min(260, W * (halfRow() ? 0.62 : 0.5))));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var values = points.map(function (p) { return p.value; });
     var lo = Math.min.apply(null, values);

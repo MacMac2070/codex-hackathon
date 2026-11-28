@@ -481,6 +481,15 @@ body,
   gap: var(--s4);
   align-items: stretch;
 }
+/* The top two cards share a row, half each: the value left, its chart right */
+@media (min-width: 44rem) {
+  .dash-row-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-row-1 .dash-figure {
+    font-size: clamp(2.25rem, 4.6vw, 3.1rem);
+  }
+}
 .dash-side {
   display: flex;
   flex-direction: column;
