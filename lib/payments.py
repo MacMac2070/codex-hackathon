@@ -23,7 +23,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from lib import capture, clock, db, gateway, gateway_log, messages
+from lib import capture, clock, config, db, gateway, gateway_log, messages
 from lib.messages import B
 from lib.types import DEMO_WORKER_ID
 
@@ -140,7 +140,7 @@ def handle_webhook(body: bytes, signature: Optional[str]) -> dict:
         if event_type != "charge.complete":
             return {"ok": True, "ignored": event_type}
         with db.session_scope() as session:
-            return _record_paid_charge(session, charge_id, claimed_amount, shown)
+            result = _record_paid_charge(session, charge_id, claimed_amount, shown)
     except PaymentError as exc:
         # Whatever the transaction above wrote has been rolled back, so the
         # refusal is logged in a transaction of its own.
@@ -152,6 +152,24 @@ def handle_webhook(body: bytes, signature: Optional[str]) -> dict:
             reason=exc.message,
         )
         raise
+    _tell_line_now()
+    return result
+
+
+def _tell_line_now() -> None:
+    """Push "payment received" to the owner's LINE at once, not on the next scheduler pass.
+
+    Runs after the transaction has committed. If LINE refuses, nothing is marked as
+    sent and the scheduler retries, so the payment itself is never affected.
+    """
+    if not config.line_enabled():
+        return
+    try:
+        from lib import line_bot
+
+        line_bot.push_unsent(DEMO_WORKER_ID)
+    except Exception:  # noqa: BLE001 - the income is recorded; the push is retried later
+        logger.exception("Could not push the payment to LINE now; the scheduler will retry")
 
 
 def _record_paid_charge(session: Session, charge_id: str, claimed_amount, shown_signature: str) -> dict:

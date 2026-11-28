@@ -153,8 +153,8 @@ Assumptions made while building:
 - **The model has not been run against a live OpenAI key.** The tool-calling chat is tested against
   a scripted model (`tests/test_agent.py`) and a local stand-in server. The request shape follows
   OpenAI's Chat Completions function calling, and `gpt-6-luna` and `gpt-transcribe` were taken from
-  OpenAI's model list on 28 November 2026. Use "Test the connection" once a key is set. The LINE
-  webhook still answers with the built-in rules.
+  OpenAI's model list on 28 November 2026. Use "Test the connection" once a key is set. LINE messages
+  go through the same model as the web chat, but the bot is untested against a live LINE channel.
 - **Simulated integrations.** PromptPay payments, the bank feed and (without a key) the reading of
   images and PDFs are simulated. Real LINE is optional and untested against a live channel.
 - **The payment gateway is simulated.** `lib/gateway.py` plays the part of a payment provider: it

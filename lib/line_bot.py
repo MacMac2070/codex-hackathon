@@ -16,7 +16,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from lib import chat, config, db, messages, pipeline
+from lib import agent, chat, config, db, messages, pipeline
 from lib.types import DEMO_WORKER_ID
 
 logger = logging.getLogger("ruam.line")
@@ -111,7 +111,17 @@ def to_line_messages(items: list[dict], lang: str = "th") -> list:
         if item.get("sender") != "bot":
             continue
         kind, payload = item.get("kind"), item.get("payload") or {}
-        if kind in ("text", "status"):
+        if kind == "status" and payload.get("state") == "ai":
+            # "AI chose: ..." lines help on the web; in LINE they would use up the
+            # five messages a reply may carry, so the result is sent on its own.
+            continue
+        if kind == "payment_request":
+            amount = messages.money(payload.get("amount_thb", 0))
+            label = "เปิดหน้าจ่ายเงินของลูกค้า" if lang == "th" else "Open the customer's pay screen"
+            button = {"type": "button", "style": "primary", "height": "sm", "action": {"type": "uri", "label": label[:40], "uri": _absolute(f"/pay/{payload.get('charge_id', '')}")}}
+            title = _t(payload.get("title"), lang)
+            out.append(_flex(f"{title} {amount}", _bubble(title, amount, [], None, _t(payload.get("note"), lang), [button])))
+        elif kind in ("text", "status"):
             out.append(TextMessage(text=_t(payload.get("text"), lang)[:5000] or " ", quick_reply=_quick_reply(payload.get("quick_replies") or [], lang)))
         elif kind == "payment":
             recorded = "บันทึกให้อัตโนมัติ" if lang == "th" else "recorded automatically"
@@ -262,7 +272,7 @@ def _fetch_content(event) -> Optional[tuple[str, bytes]]:
 
 
 def _handle_event(session: Session, event, worker_id: str, attachment: Optional[tuple[str, bytes]], background: list[str]) -> None:
-    from linebot.v3.webhooks import FollowEvent, MessageEvent, PostbackEvent, TextMessageContent
+    from linebot.v3.webhooks import FollowEvent, MessageEvent, PostbackEvent
 
     if isinstance(event, FollowEvent):
         if not chat.is_consented(session, worker_id):
@@ -278,10 +288,8 @@ def _handle_event(session: Session, event, worker_id: str, attachment: Optional[
         return
     if not isinstance(event, MessageEvent):
         return
-    content = event.message
-    if isinstance(content, TextMessageContent):
-        chat.handle_text(session, content.text, worker_id)
-    elif attachment and attachment[0] == "audio":
+    content = event.message  # typed text never reaches here: see _process_event
+    if attachment and attachment[0] == "audio":
         chat.handle_audio(session, data=attachment[1], mime="audio/m4a", worker_id=worker_id)
     elif attachment and attachment[0] == "file":
         # The same checks as an upload through the web page: size and real content type.
@@ -324,17 +332,61 @@ def _process_event(event, attachment: Optional[tuple[str, bytes]], background: l
             logger.warning("Ignored a LINE event from a user who is not the owner of this demo")
             return None
         before = _last_id(session, worker.id)
-        try:
-            _handle_event(session, event, worker.id, attachment, background)
-        except chat.ChatError as exc:
-            logger.info("LINE event declined: %s", exc.message)
-            if exc.status_code != 403:  # for 403 the consent prompt was already posted
-                messages.text(session, exc.message, exc.message, None, worker.id)
-        pairs = _convert(_new_bot_messages(session, worker.id, before), worker.language or "th")
-        if session.get(db.Setting, _PUSH_POINTER) is None:
-            _set_pointer(session, before)
-        reply_token = getattr(event, "reply_token", None)
-        return (reply_token, pairs) if reply_token and pairs else None
+        worker_id, lang = worker.id, worker.language or "th"
+        typed = _typed_text(event)
+        if typed is None:
+            try:
+                _handle_event(session, event, worker_id, attachment, background)
+            except chat.ChatError as exc:
+                _declined(session, exc, worker_id)
+            return _reply(session, event, worker_id, lang, before)
+
+    # Typed text goes to the same engine as the web chat, so the model drives LINE
+    # too. A model call must never happen inside a transaction, so this runs
+    # between them.
+    _show_typing(user_id)
+    try:
+        agent.handle_message(typed, worker_id)
+    except chat.ChatError as exc:
+        with db.session_scope() as session:
+            _declined(session, exc, worker_id)
+    with db.session_scope() as session:
+        return _reply(session, event, worker_id, lang, before)
+
+
+def _typed_text(event) -> Optional[str]:
+    from linebot.v3.webhooks import MessageEvent, TextMessageContent
+
+    if isinstance(event, MessageEvent) and isinstance(event.message, TextMessageContent):
+        return event.message.text
+    return None
+
+
+def _declined(session: Session, exc: "chat.ChatError", worker_id: str) -> None:
+    logger.info("LINE event declined: %s", exc.message)
+    if exc.status_code != 403:  # for 403 the consent prompt was already posted
+        messages.text(session, exc.message, exc.message, None, worker_id)
+
+
+def _reply(session: Session, event, worker_id: str, lang: str, before: int) -> Optional[tuple[str, list[tuple[int, object]]]]:
+    pairs = _convert(_new_bot_messages(session, worker_id, before), lang)
+    if session.get(db.Setting, _PUSH_POINTER) is None:
+        _set_pointer(session, before)
+    reply_token = getattr(event, "reply_token", None)
+    return (reply_token, pairs) if reply_token and pairs else None
+
+
+def _show_typing(user_id: Optional[str]) -> None:
+    """LINE's typing dots while the model thinks. Cosmetic: a failure is logged and ignored."""
+    if not user_id or not config.llm_enabled():
+        return
+    try:
+        from linebot.v3.messaging import MessagingApi, ShowLoadingAnimationRequest
+
+        with _api_client() as client:
+            MessagingApi(client).show_loading_animation(ShowLoadingAnimationRequest(chat_id=user_id, loading_seconds=20))
+    except Exception as exc:  # noqa: BLE001 - the reply matters, the dots do not
+        logger.warning("Could not show the LINE typing indicator: %s", exc)
 
 
 def handle_webhook(body: bytes, signature: Optional[str]) -> list[str]:
