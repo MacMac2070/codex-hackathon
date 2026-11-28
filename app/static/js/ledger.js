@@ -139,15 +139,10 @@
   }
 
   // Draw at the size it will show, so the labels stay a readable size on every screen.
-  function twoColumns() {
-    return !!(window.matchMedia && window.matchMedia('(min-width: 52rem)').matches);
-  }
-
-  // `share` is the chart's column share of the row when the page has two columns.
-  function plotWidth(share) {
+  // The page is one column at every size, so a chart is as wide as its card's inside.
+  function plotWidth() {
     var rootW = root.clientWidth || 360;
-    var inner = twoColumns() ? (rootW - 16) * share - 48 : rootW - 48;
-    return Math.round(Math.max(260, Math.min(960, inner)));
+    return Math.round(Math.max(260, Math.min(960, rootW - 48)));
   }
 
   // ---------- Money kept: the business's own "portfolio value" ----------
@@ -174,8 +169,8 @@
   }
 
   function valueChart(points) {
-    var W = plotWidth(1.8 / 2.8);
-    var H = Math.round(Math.max(180, Math.min(300, W * (twoColumns() ? 0.46 : 0.5))));
+    var W = plotWidth();
+    var H = Math.round(Math.max(180, Math.min(280, W * 0.5)));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var values = points.map(function (p) { return p.value; });
     var lo = Math.min.apply(null, values);
@@ -280,8 +275,8 @@
   }
 
   function lineChart(series) {
-    var W = plotWidth(1.4 / 2.4);
-    var H = Math.round(Math.max(170, W * (twoColumns() ? 0.34 : 0.46)));
+    var W = plotWidth();
+    var H = Math.round(Math.max(170, Math.min(260, W * 0.46)));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var max = Math.max.apply(null, series.map(function (d) { return Math.max(d.in, d.out); })) || 1;
     max = Math.ceil((max * 1.15) / 100) * 100;

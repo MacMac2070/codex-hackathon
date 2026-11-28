@@ -475,29 +475,11 @@ body,
    period pills, a value line with the high and low marked, month-by-month bars.
    Kept: Ruam's light surfaces and its one blue. */
 
-/* Rows, as on the dashboard: one column on a phone, two from 52rem */
+/* Rows stack in one column, the same width as every other tab */
 .dash-row {
   display: grid;
   gap: var(--s4);
   align-items: stretch;
-}
-@media (min-width: 52rem) {
-  .dash-row-1 {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
-  }
-  .dash-row-3 {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-  .dash-row-4 {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-/* On a wide screen the Summary uses the room, like the dashboard does */
-@media (min-width: 64rem) {
-  .page-ledger .shell {
-    max-width: 72rem;
-  }
 }
 .dash-side {
   display: flex;
