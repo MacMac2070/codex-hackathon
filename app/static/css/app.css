@@ -2026,7 +2026,9 @@ details.month-group > .fold-body {
 }
 .receipt .rows > div {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* The label keeps at least 45%: a long value (the readiness details) once
+     squeezed it to one letter per line. */
+  grid-template-columns: minmax(45%, 1fr) auto;
   align-items: baseline;
   gap: 2px var(--s3);
   padding: 4px 0;
@@ -2038,9 +2040,12 @@ details.month-group > .fold-body {
 }
 .receipt .rows dd {
   display: contents;
-  font-family: var(--font-figure);
+  font-family: var(--font-ui);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.receipt .rows dd .num {
+  font-family: var(--font-figure);
 }
 .receipt .rows dd > span:first-child {
   text-align: right;
@@ -2142,25 +2147,64 @@ details.month-group > .fold-body {
   color: var(--ink-2);
 }
 
+/* Quick actions: one slim row of rounded buttons sitting on the message box, the way
+   LINE shows quick replies. It belongs to the composer (same sheet, no rule between
+   them), so the conversation above stays the only thing on the chat background. The
+   row scrolls sideways; the right edge fades so it is plain there is more. */
 .quick {
   flex: none;
   display: flex;
   gap: var(--s2);
-  padding: var(--s2) var(--s3);
+  padding: var(--s2) 2rem var(--s1) var(--s3);
   overflow-x: auto;
-  background: var(--chat-bg);
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  background: var(--sheet);
+  border-top: 1px solid var(--rule);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
 }
 .quick::-webkit-scrollbar {
   display: none;
 }
+.quick + .composer {
+  border-top: 0;
+}
 .quick .chip {
   flex: none;
-  border-color: var(--rule-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--s4) 0 var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-pill);
   background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  white-space: nowrap;
+}
+.quick .chip .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--navy);
 }
 .quick .chip:hover {
   border-color: var(--ink);
+  background: var(--sheet-2);
+}
+/* Taking the next payment is the job done most, so it is the one filled button */
+.quick .chip.is-main {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--on-navy);
+}
+.quick .chip.is-main .icon {
+  color: var(--on-navy);
+}
+.quick .chip.is-main:hover {
+  background: var(--navy-strong);
 }
 
 .composer {
@@ -2726,6 +2770,19 @@ details.month-group > .fold-body {
   margin-left: auto;
   color: var(--rule-strong);
 }
+/* Settings: each group is labelled quietly, so the rows stay the thing you read */
+.page-more .main {
+  gap: var(--s5);
+}
+.page-more .main > .stack {
+  gap: var(--s2);
+}
+.page-more .main > .stack > h2 {
+  padding: 0 var(--s1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
 
 .control-grid {
   display: grid;
@@ -2916,6 +2973,14 @@ details.month-group > .fold-body {
     overflow: visible;
     margin: 0;
     padding: 0;
+  }
+  /* Wide screens have room for every quick action, so none hides past the edge */
+  .quick {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-right: var(--s3);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 

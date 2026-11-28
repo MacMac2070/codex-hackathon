@@ -44,10 +44,12 @@
 
     {% if not public %}
     <nav class="tabbar" aria-label="{{ t('nav_label') }}">
+      {# One tab per job: talk and record, see the money, show the proof, everything else.
+         Sharing sits inside Settings, at the top of that page. #}
       <a href="{{ url('/chat') }}" {% if tab == 'chat' %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ t('nav_chat') }}</span></a>
+      <a href="{{ url('/ledger') }}" {% if tab == 'summary' %}aria-current="page"{% endif %}>{{ icon('summary') }}<span>{{ t('nav_summary') }}</span></a>
       <a href="{{ url('/passport') }}" {% if tab == 'passport' %}aria-current="page"{% endif %}>{{ icon('passport') }}<span>{{ t('nav_passport') }}</span></a>
-      <a href="{{ url('/consent') }}" {% if tab == 'share' %}aria-current="page"{% endif %}>{{ icon('share') }}<span>{{ t('nav_share') }}</span></a>
-      <a href="{{ url('/more') }}" {% if tab == 'more' %}aria-current="page"{% endif %}>{{ icon('more') }}<span>{{ t('nav_more') }}</span></a>
+      <a href="{{ url('/more') }}" {% if tab == 'more' %}aria-current="page"{% endif %}>{{ icon('settings') }}<span>{{ t('nav_more') }}</span></a>
     </nav>
     {% endif %}
   </div>

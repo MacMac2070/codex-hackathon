@@ -117,7 +117,36 @@ def test_unknown_text_gets_help_not_an_error(agreed):
     chat.handle_text(agreed, "อากาศร้อนจัง")
     reply = bot_messages(agreed)[-1].payload
     assert "did not understand" in reply["text"]["en"]
-    assert {r["action"] for r in reply["quick_replies"]} == {"charge_start", "summary", "open_passport", "share_start"}
+    # Sharing lives in Settings and on the Passport page, not in the quick actions.
+    assert {r["action"] for r in reply["quick_replies"]} == {
+        "charge_start", "summary", "open_passport", "readiness", "statement",
+    }
+
+
+def test_help_names_the_features_that_have_no_screen_of_their_own(agreed):
+    chat.handle_text(agreed, "อากาศร้อนจัง")
+    text = bot_messages(agreed)[-1].payload["text"]
+    for word in ("Readiness", "Statements", "See what the lender sees"):
+        assert word in text["en"]
+    for word in ("ความพร้อม", "ใบสรุปรายได้", "ดูแบบที่ผู้ให้กู้เห็น"):
+        assert word in text["th"]
+    assert "voice note" not in text["en"]  # offered only when the AI key is set
+
+
+@pytest.mark.parametrize("action", [r["action"] for r in chat.main_quick_replies()])
+def test_every_menu_tile_answers(agreed, action):
+    before = len(bot_messages(agreed))
+    chat.handle_action(agreed, action)
+    assert len(bot_messages(agreed)) > before
+
+
+def test_chat_page_menu_matches_the_server_menu():
+    from pathlib import Path
+    import re
+
+    source = (Path(__file__).resolve().parents[1] / "app/static/js/chat.js").read_text()
+    menu = source.split("var MENU = [", 1)[1].split("];", 1)[0]
+    assert re.findall(r"action: '([a-z_]+)'", menu) == [r["action"] for r in chat.main_quick_replies()]
 
 
 # --- Cards ------------------------------------------------------------------
