@@ -1,0 +1,330 @@
+"""Database models and session helpers (SQLite via SQLAlchemy 2).
+
+Tables follow the Income Passport plan: worker, evidence, credit, income_line,
+share_grant, share_view. Tables below the "additions" marker support TangTua
+features and are additive.
+
+Money is whole baht (int). Dates are `YYYY-MM-DD` strings. Timestamps are ISO 8601
+UTC strings ending in `Z` (see `lib.clock.iso`).
+"""
+from __future__ import annotations
+
+import secrets
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Iterator, Optional
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    delete,
+    event,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+from lib import config
+from lib.types import DEMO_WORKER_ID, DEMO_WORKER_NAME
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def new_id(prefix: str) -> str:
+    """Short readable id such as `ln_3f9a1c2b7d`."""
+    return f"{prefix}_{secrets.token_hex(5)}"
+
+
+# --- Income Passport tables -------------------------------------------------
+
+
+class Worker(Base):
+    __tablename__ = "worker"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    display_name: Mapped[str] = mapped_column(String)
+    line_user_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    language: Mapped[str] = mapped_column(String, default="th")
+    consented_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    # additions: permission to be contacted first, pause, and how chatty to be
+    contact_consent_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    paused_until: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    nudge_level: Mapped[str] = mapped_column(String, default="normal")  # less|normal|more
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    source_type: Mapped[str] = mapped_column(String)  # SourceType
+    source_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    filename: Mapped[str] = mapped_column(String)
+    file_ref: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # path under UPLOAD_DIR
+    status: Mapped[str] = mapped_column(String, default="processing")  # EvidenceStatus
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    period_start: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    period_end: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    document_kind: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    stated_total_thb: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    tamper_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    tamper_notes: Mapped[list] = mapped_column(JSON, default=list)  # plain-language signals
+    uploaded_at: Mapped[str] = mapped_column(String)
+    # additions
+    tamper_flags: Mapped[list] = mapped_column(JSON, default=list)  # Flag values from checkTamper
+    extracted: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)  # ExtractedDocument dict
+    used_fallback: Mapped[bool] = mapped_column(Boolean, default=False)  # fixture fallback was used
+
+
+class Credit(Base):
+    """Bank credits. Verification only: a credit never becomes an income line."""
+
+    __tablename__ = "credit"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    evidence_id: Mapped[str] = mapped_column(ForeignKey("evidence.id"), index=True)
+    date: Mapped[str] = mapped_column(String)
+    amount_thb: Mapped[int] = mapped_column(Integer)
+    account_name: Mapped[str] = mapped_column(String)
+    page_ref: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    line_ref: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # addition
+
+
+class IncomeLine(Base):
+    __tablename__ = "income_line"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    evidence_id: Mapped[Optional[str]] = mapped_column(ForeignKey("evidence.id"), nullable=True)
+    label: Mapped[str] = mapped_column(String)
+    amount_thb: Mapped[int] = mapped_column(Integer)
+    earned_on: Mapped[str] = mapped_column(String, index=True)
+    page_ref: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    line_ref: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    extraction_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    tier: Mapped[str] = mapped_column(String)  # Tier
+    counted: Mapped[bool] = mapped_column(Boolean, default=True)
+    matched_credit_id: Mapped[Optional[str]] = mapped_column(ForeignKey("credit.id"), nullable=True)
+    match_reason: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    flags: Mapped[list] = mapped_column(JSON, default=list)
+    edited_by_worker: Mapped[bool] = mapped_column(Boolean, default=False)
+    # additions
+    source_type: Mapped[str] = mapped_column(String)  # SourceType
+    source_name: Mapped[str] = mapped_column(String)
+    period_start: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    period_end: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    raw_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # what the owner typed or said
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class ShareGrant(Base):
+    __tablename__ = "share_grant"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    recipient_name: Mapped[str] = mapped_column(String)
+    token_hash: Mapped[str] = mapped_column(String, unique=True, index=True)  # SHA-256 hex; raw token never stored
+    expires_at: Mapped[str] = mapped_column(String)
+    revoked_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    # additions
+    token_hint: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # last 4 characters, for display
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class ShareView(Base):
+    __tablename__ = "share_view"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    share_grant_id: Mapped[str] = mapped_column(ForeignKey("share_grant.id"), index=True)
+    viewed_at: Mapped[str] = mapped_column(String)
+
+
+# --- TangTua additions ------------------------------------------------------
+
+
+class Nudge(Base):
+    __tablename__ = "nudge"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    type: Mapped[str] = mapped_column(String)  # NudgeType
+    item_ref: Mapped[str] = mapped_column(String)
+    text_th: Mapped[str] = mapped_column(Text, default="")
+    text_en: Mapped[str] = mapped_column(Text, default="")
+    buttons: Mapped[list] = mapped_column(JSON, default=list)  # [{label, action}]
+    data: Mapped[dict] = mapped_column(JSON, default=dict)  # structured facts behind the text
+    status: Mapped[str] = mapped_column(String, default="pending")  # NudgeStatus
+    created_at: Mapped[str] = mapped_column(String)
+    sent_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
+class ChatMessage(Base):
+    """One bubble in the LINE-style chat (simulator and real LINE share this log)."""
+
+    __tablename__ = "chat_message"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    sender: Mapped[str] = mapped_column(String)  # 'bot' | 'user'
+    kind: Mapped[str] = mapped_column(String, default="text")  # text|card|file|status|approval
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class ActivityLog(Base):
+    """Plain record of every automatic action, shown on /activity."""
+
+    __tablename__ = "activity_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)  # {th, en, ...}
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class PassportSnapshot(Base):
+    """A signed copy of the Passport, addressable at /verify/{id}."""
+
+    __tablename__ = "passport_snapshot"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    payload: Mapped[str] = mapped_column(Text)  # canonical JSON (RFC 8785) that was signed
+    sha256: Mapped[str] = mapped_column(String)
+    signature: Mapped[str] = mapped_column(String)  # base64
+    key_id: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class PendingAction(Base):
+    """An approval card. Only a tap on its button (this id) can run the action."""
+
+    __tablename__ = "pending_action"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    action: Mapped[str] = mapped_column(String)  # e.g. 'share_create', 'share_extend'
+    params: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending|approved|declined|expired
+    expires_at: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class Setting(Base):
+    __tablename__ = "setting"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+
+
+# --- Engine and sessions ----------------------------------------------------
+
+_engine = None
+_SessionLocal: Optional[sessionmaker] = None
+
+
+def configure(url: Optional[str] = None) -> None:
+    """(Re)build the engine. Tests call this with a temporary database URL."""
+    global _engine, _SessionLocal
+    url = url or config.DATABASE_URL
+    if url.startswith("sqlite:///"):
+        Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    if _engine is not None:
+        _engine.dispose()
+    _engine = create_engine(url, connect_args={"check_same_thread": False}, future=True)
+
+    @event.listens_for(_engine, "connect")
+    def _sqlite_pragmas(dbapi_conn, _record):  # pragma: no cover - driver hook
+        cur = dbapi_conn.cursor()
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.execute("PRAGMA busy_timeout=5000")
+        cur.close()
+
+    _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False, future=True)
+
+
+def engine():
+    if _engine is None:
+        configure()
+    return _engine
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    """Open a session, commit on success, roll back on error."""
+    if _SessionLocal is None:
+        configure()
+    session = _SessionLocal()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+def get_db() -> Iterator[Session]:
+    """FastAPI dependency."""
+    with session_scope() as session:
+        yield session
+
+
+def ensure_demo_worker(session: Session) -> Worker:
+    from lib import clock
+
+    worker = session.get(Worker, DEMO_WORKER_ID)
+    if worker is None:
+        worker = Worker(
+            id=DEMO_WORKER_ID,
+            display_name=DEMO_WORKER_NAME,
+            language="th",
+            created_at=clock.iso(clock.real_now()),
+        )
+        session.add(worker)
+        session.flush()
+    return worker
+
+
+def init_db() -> None:
+    """Create tables and the single demo worker. Safe to call repeatedly."""
+    config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    Base.metadata.create_all(engine())
+    with session_scope() as session:
+        ensure_demo_worker(session)
+
+
+def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
+    """Clear everything the demo worker owns, then recreate a clean worker row."""
+    grant_ids = [g.id for g in session.query(ShareGrant).filter_by(worker_id=worker_id)]
+    if grant_ids:
+        session.execute(delete(ShareView).where(ShareView.share_grant_id.in_(grant_ids)))
+    session.execute(delete(IncomeLine).where(IncomeLine.worker_id == worker_id))
+    evidence_ids = [e.id for e in session.query(Evidence).filter_by(worker_id=worker_id)]
+    if evidence_ids:
+        session.execute(delete(Credit).where(Credit.evidence_id.in_(evidence_ids)))
+    for model in (
+        Evidence,
+        ShareGrant,
+        Nudge,
+        ChatMessage,
+        ActivityLog,
+        PassportSnapshot,
+        PendingAction,
+    ):
+        session.execute(delete(model).where(model.worker_id == worker_id))
+    session.execute(delete(Setting))
+    session.execute(delete(Worker).where(Worker.id == worker_id))
+    session.flush()
+    ensure_demo_worker(session)

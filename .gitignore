@@ -14,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+# lib/ is this project's source package, so it is NOT ignored here.
 lib64/
 parts/
 sdist/
