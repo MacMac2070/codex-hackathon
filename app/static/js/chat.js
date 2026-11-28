@@ -49,8 +49,10 @@
 
   // ---------- Message kinds ----------
 
+  // A reply the model wrote names the model next to its time.
   function timeOf(msg) {
-    return el('time', { datetime: msg.created_at || '', text: TT.fmtTime(msg.created_at) });
+    var by = msg.payload && msg.payload.ai ? ' · ' + msg.payload.ai : '';
+    return el('time', { datetime: msg.created_at || '', text: TT.fmtTime(msg.created_at) + by });
   }
 
   function wrap(msg, bodyKids) {
@@ -95,7 +97,10 @@
 
   function drawStatus(msg) {
     var state = msg.payload.state || 'done';
-    var mark = state === 'working' ? el('span', { class: 'spinner', 'aria-hidden': 'true' }) : TT.icon(state === 'warn' ? 'alert' : 'check');
+    var mark =
+      state === 'working'
+        ? el('span', { class: 'spinner', 'aria-hidden': 'true' })
+        : TT.icon(state === 'warn' ? 'alert' : state === 'ai' ? 'spark' : 'check');
     return el('div', { class: 'statusline', 'data-state': state }, [mark, el('span', { text: TT.pick(msg.payload.text) })]);
   }
 
@@ -387,6 +392,8 @@
   // ---------- Polling ----------
 
   var latest = null;
+  var latestNode = null;
+  var thinking = null; // the "Thinking" line shown while a model is answering
 
   function showAlert(err) {
     TT.fill(alertBar, [
@@ -437,7 +444,13 @@
       }
       var node = draw(msg);
       drawn[msg.id] = node;
-      thread.appendChild(node);
+      // One time per run: messages from the same side in the same minute share the last one's time.
+      if (latest && latestNode && latest.sender === msg.sender && String(latest.created_at).slice(0, 16) === String(msg.created_at).slice(0, 16)) {
+        latestNode.classList.add('is-run');
+      }
+      latestNode = node;
+      if (thinking && thinking.parentNode === thread) thread.insertBefore(node, thinking);
+      else thread.appendChild(node);
       if (Number(msg.id) > lastId) lastId = Number(msg.id);
       latest = msg;
       added += 1;
@@ -503,11 +516,23 @@
     if (!text) return;
     input.value = '';
     autosize();
+    // The server stores the message before any model is asked, so it can be shown at once.
+    var early = setTimeout(function () {
+      poller.now();
+      if (!thinking) thinking = localLine(t('chat_thinking'));
+    }, 350);
+    function settle() {
+      clearTimeout(early);
+      if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+      thinking = null;
+    }
     TT.post('/api/chat/send', { text: text })
       .then(function () {
+        settle();
         poller.now();
       })
       .catch(function (err) {
+        settle();
         // Put the words back so nothing the owner typed is lost.
         if (!input.value) input.value = text;
         autosize();
@@ -588,6 +613,48 @@
 
   // ---------- Demo controls (simulated) ----------
 
+  var demoPanel = document.getElementById('demo');
+  var demoToggle = document.getElementById('demo-toggle');
+  var driverNode = document.getElementById('demo-driver');
+
+  function setDemoOpen(open) {
+    demoPanel.hidden = !open;
+    demoToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) refreshDriver();
+  }
+  demoToggle.addEventListener('click', function () {
+    setDemoOpen(demoPanel.hidden);
+  });
+
+  // Who is answering in this chat: an OpenAI model, or the built-in rules.
+  function refreshDriver() {
+    return TT.get('/api/ai/status')
+      .then(function (status) {
+        var model = status.driver === 'model';
+        TT.fill(driverNode, [
+          TT.icon('spark', 'icon-sm'),
+          el('span', { text: model ? t('demo_driver_model', { model: status.model }) : t('demo_driver_rules') }),
+          model ? el('button', { class: 'demo-link', type: 'button', text: t('demo_probe'), onclick: probeModel }) : null,
+          model && status.last_error ? el('span', { class: 'demo-driver-error', text: t('demo_driver_error', { error: status.last_error }) }) : null,
+        ]);
+      })
+      .catch(function (err) {
+        driverNode.textContent = err.message;
+      });
+  }
+
+  function probeModel(event) {
+    TT.busy(event.currentTarget, TT.post('/api/ai/probe'))
+      .then(function (res) {
+        if (res.ok) TT.toast(t('demo_probe_ok', { model: res.model }), 'ok');
+        else TT.toast(t('demo_probe_failed') + ' ' + res.error, 'error');
+        refreshDriver();
+      })
+      .catch(function (err) {
+        TT.toast(err.message, 'error');
+      });
+  }
+
   function refreshClock() {
     return TT.get('/api/dev/clock')
       .then(function (clock) {
@@ -627,6 +694,7 @@
     },
     seed: function () {
       return TT.post('/api/dev/seed').then(function () {
+        setDemoOpen(false); // back to the conversation, where the data now shows
         return t('demo_seed_done');
       });
     },

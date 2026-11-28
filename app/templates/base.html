@@ -29,6 +29,7 @@
       </a>
       {% endif %}
       <span class="appbar-space"></span>
+      {% block appbar_actions %}{% endblock %}
       <nav class="langs" aria-label="{{ t('language') }}">
         <a href="{{ lang_url('th') }}" lang="th" {% if lang == 'th' %}aria-current="true"{% endif %}>ไทย</a>
         <a href="{{ lang_url('en') }}" lang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>

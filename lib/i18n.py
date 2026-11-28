@@ -625,6 +625,16 @@ S.update(
         "ledger_ai_jsonl": ("รายการทั้งหมด (JSON Lines)", "Every entry (JSON Lines)"),
         "ledger_ai_csv": ("รายการทั้งหมด (CSV)", "Every entry (CSV)"),
         "menu_take_payment": ("รับเงิน", "Take payment"),
+        "chat_thinking": ("กำลังคิด", "Thinking"),
+        "demo_driver_model": ("แชตนี้ขับเคลื่อนด้วยโมเดล {model} ของ OpenAI", "This chat is driven by OpenAI {model}"),
+        "demo_driver_rules": (
+            "ยังไม่ได้ตั้งค่า OPENAI_API_KEY แชตจึงตอบด้วยกฎพื้นฐานในตัว",
+            "No OPENAI_API_KEY is set, so the built-in rules are answering",
+        ),
+        "demo_driver_error": ("ข้อผิดพลาดล่าสุด: {error}", "Last error: {error}"),
+        "demo_probe": ("ทดสอบการเชื่อมต่อ", "Test the connection"),
+        "demo_probe_ok": ("{model} ตอบกลับและเรียกใช้เครื่องมือได้", "{model} answered and can call tools"),
+        "demo_probe_failed": ("เชื่อมต่อโมเดลไม่ได้:", "The model could not be reached:"),
         "menu_summary": ("สรุปยอด", "Summary"),
         "menu_passport": ("ดูพาสปอร์ต", "Passport"),
         "menu_share": ("แชร์ให้ผู้ให้กู้", "Share with a lender"),
@@ -688,3 +698,144 @@ def pick(value: Any, lang: str = DEFAULT_LANG) -> str:
     if isinstance(value, dict):
         return str(value.get(normalise(lang)) or value.get("en") or value.get("th") or "")
     return str(value)
+
+
+# --- The stall's standing QR and the gateway stage page (both simulated) ---
+S.update(
+    {
+        # The customer's screen after scanning the stall's QR
+        "stall_title": ("จ่ายเงินให้ร้าน (จำลอง)", "Pay the stall (simulated)"),
+        "stall_amount_label": ("จำนวนเงิน (บาท)", "Amount (baht)"),
+        "stall_presets_label": ("จำนวนเงินที่แตะครั้งเดียว", "One-tap amounts"),
+        "stall_amount_error": ("ใส่จำนวนเต็มบาท ตั้งแต่ 1 ถึง {max}", "Enter a whole number of baht from 1 to {max}."),
+        "stall_pay": ("จ่าย", "Pay"),
+        "stall_again": ("จ่ายอีกรายการ", "Pay again"),
+        "stall_closed_title": ("ร้านนี้ยังไม่เปิดรับเงินผ่านคิวอาร์", "This stall is not taking QR payments yet"),
+        "stall_closed_body": (
+            "เจ้าของร้านต้องกดยอมรับข้อความขอความยินยอมในแชตก่อน หน้านี้จะเปิดให้จ่ายเองเมื่อพร้อม",
+            "The owner needs to agree to the consent message in the chat first. This screen opens by itself once that is done.",
+        ),
+        # The stage page
+        "more_gateway_title": ("เกตเวย์ชำระเงิน ดูสด (จำลอง)", "Payment gateway, live (simulated)"),
+        "more_gateway": (
+            "คิวอาร์ประจำร้านและทุกขั้นของการรับเงินอัตโนมัติ สำหรับฉายขึ้นจอ",
+            "The stall's QR and every step of an automatic payment, for a big screen",
+        ),
+        "gw_title": ("เกตเวย์ชำระเงิน ดูสด (จำลอง)", "Payment gateway, live (simulated)"),
+        "gw_intro": (
+            "ลูกค้าจ่ายที่คิวอาร์ของร้านทางซ้าย เกตเวย์แจ้งแอปตรงกลาง แล้วรายได้ขึ้นในมือถือเจ้าของร้านทางขวา เจ้าของร้านไม่ต้องทำอะไรเลย",
+            "A customer pays the stall's QR on the left, the gateway tells the app in the middle, and the income appears on the owner's phone on the right. The owner does nothing.",
+        ),
+        "gw_customer_title": ("มือถือลูกค้า", "Customer's phone"),
+        "gw_customer_sub": ("แอปธนาคารจำลอง หลังสแกนคิวอาร์ของร้าน", "Simulated banking app, after scanning the stall's QR"),
+        "gw_standee_title": ("คิวอาร์ประจำร้าน (จำลอง)", "The stall's QR (simulated)"),
+        "gw_standee_body": (
+            "ใช้อันเดียวตลอด เหมือนป้ายคิวอาร์ที่ตั้งหน้าร้าน สแกนด้วยมือถือ หรือใช้หน้าจอด้านล่าง",
+            "One code for good, like the printed sign on a market stall. Scan it with a phone, or use the screen below.",
+        ),
+        "gw_standee_alt": ("คิวอาร์ประจำร้านสำหรับจ่ายเงิน (จำลอง)", "The stall's QR code for paying (simulated)"),
+        "gw_gateway_title": ("เกตเวย์ชำระเงิน (จำลอง)", "Payment gateway (simulated)"),
+        "gw_gateway_sub": ("ทุกขั้นของการจ่ายแต่ละครั้ง รายการล่าสุดอยู่บนสุด", "Every step of each payment. The newest is at the top."),
+        "gw_owner_title": ("มือถือเจ้าของร้าน", "Owner's phone"),
+        "gw_owner_sub": ("ไม่ต้องแตะอะไร ข้อความรับเงินขึ้นมาเอง", "Nothing to tap. The payment message appears by itself."),
+        "gw_actions_title": ("ปุ่มสาธิต (จำลอง)", "Demo actions (simulated)"),
+        "gw_busy": ("มื้อเที่ยงลูกค้าแน่น: 5 รายการ", "Busy lunch: 5 payments"),
+        "gw_replay": ("ส่งเว็บฮุกเดิมซ้ำอีกครั้ง", "Send the same webhook again"),
+        "gw_forge": ("ส่งเว็บฮุกปลอม", "Send a forged webhook"),
+        "gw_busy_started": (
+            "ลูกค้า {n} คนกำลังทยอยจ่าย รวม {total} ห่างกันราว 2 วินาที ไม่มีใครต้องแตะอะไร",
+            "{n} customers are paying, {total} in all, about two seconds apart. Nobody needs to tap anything.",
+        ),
+        "gw_busy_running": ("มื้อเที่ยงรอบก่อนยังไม่จบ รอสักครู่", "The last busy lunch is still under way. Wait a moment."),
+        "gw_replay_done": (
+            "ส่งการแจ้งเตือนของรายการ {amount} ซ้ำแล้ว แอปรับไว้แต่ไม่จดซ้ำ ไม่มีรายได้เพิ่ม",
+            "The notification for {amount} was sent again. The app ignored it as a duplicate, so nothing new was recorded.",
+        ),
+        "gw_replay_recorded": (
+            "ส่งการแจ้งเตือนของรายการ {amount} แล้ว ครั้งก่อนยังไปไม่ถึงแอป รอบนี้จึงจดรายได้ให้",
+            "The notification for {amount} was sent. It had not reached the app before, so the income is recorded now.",
+        ),
+        "gw_replay_none": ("ยังไม่มีการจ่าย ลองจ่ายสักรายการก่อน", "No payment has been made yet. Make one first."),
+        "gw_forge_done": (
+            "ส่งการแจ้งเตือนปลอมที่อ้างยอด {amount} แล้ว แอปตอบ {code} และไม่จดอะไรเลย",
+            "A forged notification claiming {amount} was sent. The app answered {code} and recorded nothing.",
+        ),
+        "gw_forge_unexpected": (
+            "แอปตอบ {code} ซึ่งไม่ใช่ผลที่คาดไว้ กรุณาตรวจสอบ",
+            "The app answered {code}, which is not what was expected. Please check.",
+        ),
+        "gw_need_consent": (
+            "ให้เจ้าของร้านกดยอมรับข้อความขอความยินยอมในมือถือทางขวาก่อน",
+            "On the owner's phone, agree to the consent message first.",
+        ),
+        "gw_poll_failed": ("อ่านรายการของเกตเวย์ไม่ได้ กำลังลองใหม่", "The gateway's log could not be read. Trying again."),
+        "gw_tally_recorded": ("จดรายได้ให้เอง {n} รายการ", "{n} payment(s) recorded by itself"),
+        "gw_tally_other": (
+            "ไม่จดซ้ำ {dup} · ปฏิเสธลายเซ็นผิด {bad}",
+            "Duplicates ignored: {dup} · Bad signatures rejected: {bad}",
+        ),
+        "gw_empty_title": ("ยังไม่มีการจ่าย", "No payments yet"),
+        "gw_empty_body": (
+            "แตะจำนวนเงินในมือถือลูกค้าแล้วกดจ่าย หรือกดปุ่มมื้อเที่ยงลูกค้าแน่น",
+            "Tap an amount on the customer's phone and press Pay, or press Busy lunch.",
+        ),
+        "gw_slip_stall": ("ลูกค้าจ่ายที่คิวอาร์ประจำร้าน", "Paid at the stall's QR"),
+        "gw_slip_request": ("ลูกค้าจ่ายคิวอาร์ที่เจ้าของร้านขอ", "Paid on a QR the owner asked for"),
+        "gw_slip_paid": ("รับเงินผ่านคิวอาร์", "QR payment"),
+        "gw_slip_duplicate": ("การแจ้งเตือนเดิม ส่งมาซ้ำ", "The same notification, sent again"),
+        "gw_slip_forged": ("การแจ้งเตือนปลอม", "Forged notification"),
+        "gw_slip_bad_signature": ("การแจ้งเตือนที่ลายเซ็นไม่ถูกต้อง", "Notification with a bad signature"),
+        "gw_slip_refused": ("การแจ้งเตือนที่ไม่ผ่านการตรวจ", "Notification that failed the checks"),
+        "gw_slip_waiting": ("ออกคิวอาร์แล้ว รอลูกค้าจ่าย", "QR issued, waiting for the customer"),
+        "gw_slip_progress": ("กำลังดำเนินการ", "In progress"),
+        "gw_meta_charge": ("รายการ {id}", "charge {id}"),
+        "gw_meta_forged": ("อ้างรายการที่เกตเวย์ไม่เคยออก", "Claims a charge the gateway never made"),
+        "gw_badge_duplicate": ("ไม่จดซ้ำ", "Ignored: already recorded"),
+        "gw_badge_rejected": ("ปฏิเสธ {code}", "Rejected {code}"),
+        "gw_badge_refused": ("ไม่รับ {code}", "Refused {code}"),
+        "gw_badge_waiting": ("รอจ่าย", "Waiting"),
+        "gw_steps": ("ขั้นตอน", "Steps"),
+        "gw_who_gateway": ("เกตเวย์", "Gateway"),
+        "gw_who_customer": ("ลูกค้า", "Customer"),
+        "gw_who_app": ("แอปตั้งตัว", "TangTua app"),
+        "gw_who_outsider": ("คนนอก (จำลอง)", "Outsider (simulated)"),
+        "gw_step_created_stall": (
+            "เปิดรายการรับเงิน {amount} จากคิวอาร์ประจำร้าน",
+            "Opened a charge of {amount} from the stall's QR",
+        ),
+        "gw_step_created_request": (
+            "เปิดรายการรับเงิน {amount} ตามที่เจ้าของร้านขอในแชต และออกคิวอาร์ให้",
+            "Opened a charge of {amount} that the owner asked for in chat, and issued its QR",
+        ),
+        "gw_step_paid": ("{name} จ่าย {amount} ผ่านคิวอาร์", "{name} paid {amount} by QR"),
+        "gw_step_sent": ("ส่งการแจ้งเตือนพร้อมลายเซ็นไปที่แอปของร้าน", "Sent the stall's app a signed notification"),
+        "gw_step_resent": ("ส่งการแจ้งเตือนเดิมไปซ้ำอีกครั้ง", "Sent the very same notification again"),
+        "gw_step_forged": (
+            "ส่งการแจ้งเตือนปลอม อ้างว่ามีคนจ่าย {amount}",
+            "Sent a made-up notification claiming {amount} was paid",
+        ),
+        "gw_step_signature": ("ลายเซ็น {signature}", "signature {signature}"),
+        "gw_step_no_signature": ("ไม่มีลายเซ็น", "no signature"),
+        "gw_step_verified": (
+            "ตรวจลายเซ็นแล้ว เป็นของจริง และยืนยันรายการกับเกตเวย์แล้ว",
+            "Checked the signature: genuine. Confirmed the charge with the gateway",
+        ),
+        "gw_step_recorded": (
+            "จดรายได้ {amount} ให้เอง เจ้าของร้านไม่ต้องพิมพ์อะไร",
+            "Recorded {amount} of income by itself. The owner typed nothing",
+        ),
+        "gw_step_line": ("รายการรายได้ {id}", "income line {id}"),
+        "gw_step_duplicate": (
+            "รายการนี้จดไปแล้ว จึงไม่จดซ้ำ ไม่มีรายได้เพิ่ม",
+            "Already recorded once, so this copy is ignored. Nothing new is recorded",
+        ),
+        "gw_step_rejected": (
+            "ลายเซ็นไม่ตรง จึงปฏิเสธด้วยรหัส {code} ไม่มีการจดรายได้",
+            "The signature does not match. Rejected with {code}. Nothing is recorded",
+        ),
+        "gw_step_refused": (
+            "ลายเซ็นถูกต้อง แต่เกตเวย์ไม่ยืนยันการจ่ายนี้ จึงไม่รับ ({code}) ไม่มีการจดรายได้",
+            "The signature is genuine, but the gateway does not confirm this payment. Refused ({code}). Nothing is recorded",
+        ),
+    }
+)

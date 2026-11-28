@@ -1646,23 +1646,70 @@ details.month-group > .fold-body {
 .demo :focus-visible {
   outline-color: var(--marker);
 }
-.demo > summary {
+/* The demo panel is closed by default and opens from the button in the app bar. */
+.demo[hidden] {
+  display: none;
+}
+.demo-head {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  min-height: 44px;
+  min-height: 40px;
   padding: var(--s1) var(--s4);
-  cursor: pointer;
-  list-style: none;
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
-.demo > summary::-webkit-details-marker {
-  display: none;
-}
-.demo > summary .icon {
+.demo-head .icon {
   color: var(--marker);
+}
+.appbar-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.appbar-btn:hover,
+.appbar-btn[aria-expanded="true"] {
+  background: rgba(24, 33, 58, 0.08);
+  color: var(--ink);
+}
+.demo-driver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff !important;
+  font-weight: 600;
+}
+.demo-driver .icon {
+  color: var(--marker);
+}
+.demo-driver-error {
+  flex-basis: 100%;
+  color: #ffd2ce;
+  font-weight: 500;
+}
+.demo-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--marker);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.demo-link.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
 }
 .demo .clock {
   margin-left: auto;
@@ -1673,18 +1720,6 @@ details.month-group > .fold-body {
   text-align: right;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
-}
-.demo .caret {
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: none;
-  border-right: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: rotate(45deg) translate(-2px, -2px);
-  transition: transform 0.15s var(--ease);
-}
-.demo[open] .caret {
-  transform: rotate(-135deg) translate(-2px, -2px);
 }
 .demo-body {
   display: grid;
@@ -1809,6 +1844,9 @@ details.month-group > .fold-body {
 .msg-user .body {
   align-items: flex-end;
 }
+.msg.is-run time {
+  display: none;
+}
 .msg time {
   font-family: var(--font-figure);
   font-size: 0.75rem;
@@ -1872,6 +1910,13 @@ details.month-group > .fold-body {
 }
 .statusline[data-state="done"] .icon {
   color: var(--green);
+}
+/* What the model chose to do: quieter than a message, so the result below it leads. */
+.statusline[data-state="ai"] {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  padding-block: 0;
 }
 .statusline[data-state="warn"] {
   background: var(--marker-soft);
@@ -3037,4 +3082,310 @@ details.month-group > .fold-body {
 .ledger-extra {
   margin: var(--s2) 0 0;
   font-size: var(--fs-xs);
+}
+
+/* ---------- The stall's QR and the gateway stage (simulated payment gateway) ---------- */
+
+/* The customer keys in the amount the way a banking app asks for it: one large figure */
+.stall-amount {
+  min-height: 3.25rem;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+/* Kept tight so the Pay button is in view on the small phone drawn on the stage */
+.page-stall .main {
+  padding-top: var(--s3);
+}
+.page-stall .payscreen {
+  gap: var(--s3);
+  padding-top: var(--s3);
+}
+.page-stall .payscreen-head {
+  padding-bottom: var(--s3);
+}
+.stall-presets {
+  justify-content: center;
+}
+.payscreen .field label {
+  color: var(--ink-2);
+}
+
+/* The stage is three screens side by side, so it uses the whole projector
+   and a slightly smaller type size than a single phone-width page. */
+:root:has(body.page-gateway) {
+  font-size: clamp(15px, 0.55vw + 8px, 19px);
+}
+.page-gateway .shell {
+  max-width: none;
+}
+.page-gateway .tabbar {
+  display: none;
+}
+.stage {
+  display: grid;
+  gap: var(--s5) var(--s4);
+}
+.stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+.stage-cap h2 {
+  font-size: var(--fs-lg);
+}
+
+/* A phone drawn as a plain ink outline around the real page */
+.phone {
+  width: 100%;
+  max-width: 26rem;
+  height: min(44rem, 82dvh);
+  margin: 0 auto;
+  border: 2px solid var(--ink);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  overflow: hidden;
+}
+.phone iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* The printed QR that stands on the stall, shown small beside its caption */
+.standee {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: var(--s2) var(--s3) var(--s2) var(--s2);
+  background: var(--sheet);
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-md);
+}
+.standee .payreq-qr {
+  width: 4.75rem;
+  flex: none;
+  padding: 3px;
+}
+.standee p {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.standee strong {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--navy);
+}
+
+.gw-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+  padding: var(--s3);
+}
+.gw-controls h3,
+.gw-controls .gw-said,
+.gw-controls [data-control="busy"] {
+  grid-column: 1 / -1;
+}
+.gw-controls h3 {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.gw-said {
+  padding-top: var(--s2);
+  border-top: 1px dashed var(--rule-strong);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.gw-said.is-warn {
+  color: var(--marker-ink);
+  background: linear-gradient(transparent 60%, var(--marker-soft) 60%);
+}
+
+/* The running total printed at the head of the log */
+.gw-tally {
+  align-items: center;
+}
+.gw-tally strong {
+  display: block;
+  color: var(--ink);
+}
+.gw-tally-other {
+  display: block;
+  font-family: var(--font-text);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--muted);
+}
+.gw-tally-sum {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.gw-log .state {
+  border: 0;
+  border-radius: 0;
+}
+
+/* One slip per delivery: a passbook row that unfolds into its steps */
+.slip {
+  border-bottom: 1px solid var(--rule);
+}
+.slip:last-child {
+  border-bottom: 0;
+}
+.slip > summary {
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+  border-bottom: 0;
+  list-style: none;
+}
+.slip > summary::-webkit-details-marker {
+  display: none;
+}
+.slip > summary .open .icon {
+  transition: transform 0.15s var(--ease);
+}
+.slip[open] > summary .open .icon {
+  transform: rotate(90deg);
+}
+/* Folded, a slip is a two-line passbook row; the reference shows once it is opened */
+.slip:not([open]) > summary {
+  padding-top: var(--s2);
+  padding-bottom: var(--s2);
+}
+.slip:not([open]) > summary .meta {
+  display: none;
+}
+.slip[data-outcome="rejected"] > summary,
+.slip[data-outcome="refused"] > summary {
+  background: #fff8f6;
+}
+.slip-steps {
+  display: grid;
+  gap: var(--s2);
+  margin: 0 var(--s4) var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px dashed var(--rule-strong);
+}
+.slip-step {
+  display: grid;
+  grid-template-columns: 1.25rem 5.75rem minmax(0, 1fr);
+  column-gap: var(--s2);
+  align-items: baseline;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.slip-step .n {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.slip-step .who {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.slip-step[data-actor="outsider"] .who {
+  color: var(--red);
+}
+.slip-step .ref {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.slip-step .badge {
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The steps of a new slip arrive one after another, in the order they happened */
+  .slip.is-new > summary,
+  .slip-step.is-new {
+    animation: slip-in 0.28s var(--ease) both;
+  }
+  .slip-step.is-new {
+    animation-delay: calc(0.12s + var(--i, 0) * 0.2s);
+  }
+}
+@keyframes slip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Side by side once three columns fit; the page then fills the screen exactly
+   and each column scrolls inside itself. */
+@media (min-width: 74rem) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .stage-head {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--s4);
+  }
+  .stage-head h1 {
+    flex: none;
+  }
+}
+@media (min-width: 74rem) and (min-height: 38rem) {
+  .page-gateway .shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .page-gateway .main {
+    min-height: 0;
+    padding-top: var(--s4);
+    padding-bottom: var(--s4);
+    gap: var(--s4);
+  }
+  .stage {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .stage-col {
+    min-height: 0;
+  }
+  .stage .phone {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .gw-log {
+    flex: 1;
+    min-height: 0;
+  }
+  .gw-log #gw-slips {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+@media (min-width: 74rem) and (max-height: 50rem) {
+  /* A short projector: the caption gives way so the customer's Pay button stays in view */
+  .standee .muted {
+    display: none;
+  }
+  .standee {
+    padding: var(--s1) var(--s3) var(--s1) var(--s1);
+  }
+  .standee .payreq-qr {
+    width: 2.75rem;
+    padding: 2px;
+  }
 }

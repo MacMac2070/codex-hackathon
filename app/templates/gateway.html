@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head stage-head">
+  <h1>{{ t('gw_title') }}</h1>
+  <p>{{ t('gw_intro') }}</p>
+</div>
+
+<div class="stage">
+  <section class="stage-col" aria-labelledby="gw-customer-h">
+    <div class="stage-cap">
+      <h2 id="gw-customer-h">{{ t('gw_customer_title') }}</h2>
+      <p class="muted small">{{ t('gw_customer_sub') }}</p>
+    </div>
+    <div class="standee">
+      <img class="payreq-qr" src="/api/gateway/stall/qr.svg" width="96" height="96" alt="{{ t('gw_standee_alt') }}">
+      <p><strong>{{ t('gw_standee_title') }}</strong><span class="muted">{{ t('gw_standee_body') }}</span></p>
+    </div>
+    <div class="phone"><iframe src="{{ url('/stall') }}" title="{{ t('gw_customer_title') }}"></iframe></div>
+  </section>
+
+  <section class="stage-col stage-mid" aria-labelledby="gw-gateway-h">
+    <div class="stage-cap">
+      <h2 id="gw-gateway-h">{{ t('gw_gateway_title') }}</h2>
+      <p class="muted small">{{ t('gw_gateway_sub') }}</p>
+    </div>
+    <div class="card simulated gw-controls" role="group" aria-labelledby="gw-actions-h">
+      <h3 id="gw-actions-h">{{ t('gw_actions_title') }}</h3>
+      <button class="btn btn-sm" type="button" data-control="busy">{{ t('gw_busy') }}</button>
+      <button class="btn btn-2 btn-sm" type="button" data-control="replay">{{ t('gw_replay') }}</button>
+      <button class="btn btn-2 btn-sm" type="button" data-control="forge">{{ t('gw_forge') }}</button>
+      <p class="gw-said" id="gw-said" role="status" hidden></p>
+    </div>
+    <div class="note note-danger" id="gw-alert" role="alert" hidden></div>
+    <div class="lines gw-log" id="gw-log">
+      <div class="month-label gw-tally" id="gw-tally"></div>
+      <div id="gw-slips" role="log" aria-labelledby="gw-gateway-h"><span class="sr-only">{{ t('loading') }}</span></div>
+    </div>
+  </section>
+
+  <section class="stage-col" aria-labelledby="gw-owner-h">
+    <div class="stage-cap">
+      <h2 id="gw-owner-h">{{ t('gw_owner_title') }}</h2>
+      <p class="muted small">{{ t('gw_owner_sub') }}</p>
+    </div>
+    <div class="phone"><iframe src="{{ url('/chat') }}" title="{{ t('gw_owner_title') }}"></iframe></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/gateway.js') }}"></script>
+{% endblock %}

@@ -259,6 +259,30 @@ class Charge(Base):
     paid_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
 
+class GatewayEvent(Base):
+    """One step of a payment, kept so the demo can show the gateway at work.
+
+    Both sides of the fence write here: the simulated gateway (charge created,
+    charge paid, notification sent) and our app (signature checked, income
+    recorded, duplicate ignored). It is a display log for the page at /gateway
+    and is never a source of truth; charges and income lines are. See
+    `lib.gateway_log`.
+    """
+
+    __tablename__ = "gateway_event"
+    # Ids are never reused, even after a reset, so a page that polls
+    # "after=<id>" cannot miss a step.
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)  # a key of lib.gateway_log.ACTORS
+    charge_id: Mapped[Optional[str]] = mapped_column(String, nullable=True, index=True)
+    amount_thb: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)  # e.g. {signature, line_id, tier}
+    created_at: Mapped[str] = mapped_column(String)
+
+
 class Setting(Base):
     __tablename__ = "setting"
 
@@ -373,6 +397,7 @@ def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
         PassportSnapshot,
         PendingAction,
         Charge,
+        GatewayEvent,
         Expense,
     ):
         session.execute(delete(model).where(model.worker_id == worker_id))

@@ -48,7 +48,8 @@ the unknown, and informal credit fills the gap at a very high cost.
   about what needs the owner. Sharing only happens through a fixed approval button; typed text or a
   model can never trigger it.
 
-AI reads and words things. Plain code decides tiers, totals and flags.
+With an OpenAI key, a model drives the chat: it reads each message and chooses what the app does.
+Plain code still does the work and decides tiers, totals and flags (see "The model behind the chat").
 
 ## Demo
 
@@ -101,7 +102,8 @@ Run the tests with `pytest`.
 
 | Variable | What it adds |
 | --- | --- |
-| `OPENAI_API_KEY` | Vision reading of earnings screenshots and PDFs, parsing of unusual messages, voice notes. Without it the app uses the rule-based Thai/English parser, reads CSV statements with plain code, and reads the sample files from their expected outputs (shown as "simulated") |
+| `OPENAI_API_KEY` | An OpenAI model drives the chat (below), reads earnings screenshots and PDFs, and transcribes voice notes. Without it the app answers with its built-in Thai/English rules, reads CSV statements with plain code, and reads the sample files from their expected outputs (shown as "simulated") |
+| `OPENAI_MODEL` | Which model to use. Default `gpt-6-luna` |
 | `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` | A real LINE bot (below) |
 | `BASE_URL` | The public address used in share links |
 
@@ -148,6 +150,11 @@ Assumptions made while building:
   on the ledger page. Net is money in minus money out: the owner's working figure, not verified
   profit. The Passport stays evidence of income only. Bank statement withdrawals are not read.
 - **One demo owner, no login.** Owner pages are open to anyone who can reach the server.
+- **The model has not been run against a live OpenAI key.** The tool-calling chat is tested against
+  a scripted model (`tests/test_agent.py`) and a local stand-in server. The request shape follows
+  OpenAI's Chat Completions function calling, and `gpt-6-luna` and `gpt-transcribe` were taken from
+  OpenAI's model list on 28 November 2026. Use "Test the connection" once a key is set. The LINE
+  webhook still answers with the built-in rules.
 - **Simulated integrations.** PromptPay payments, the bank feed and (without a key) the reading of
   images and PDFs are simulated. Real LINE is optional and untested against a live channel.
 - **The payment gateway is simulated.** `lib/gateway.py` plays the part of a payment provider: it
@@ -213,9 +220,41 @@ The same data is available to an AI, current and historical:
 | `/api/ledger`, `/api/ledger/summary?by=day\|week\|month` | Entries and totals for any date range |
 | `instance/ledger/` | The same files on disk, refreshed every minute, for tools that read files |
 
-With an `OPENAI_API_KEY`, the chat answers free-form questions from that context. The model only
-words the answer: code checks that every number in it appears in the ledger, and drops the answer
-if not. Without a key, common questions ("how much today", "วันนี้ได้เท่าไร") get the summary card.
+With an `OPENAI_API_KEY`, the model that drives the chat is given that context with every message,
+so it can answer free-form questions about the owner's money. Code checks that every number in its
+answer appears in the ledger, and withholds the answer if not. Without a key, common questions
+("how much today", "วันนี้ได้เท่าไร") get the summary card.
+
+## The model behind the chat
+
+Put `OPENAI_API_KEY=...` in a `.env` file and restart. From then on every typed message goes to an
+OpenAI model (`lib/agent.py`), which decides what the app does by calling one of six tools:
+
+| Tool the model can call | What tested code then does |
+| --- | --- |
+| `record_income` | Adds an income line. If the figure is not written in the owner's message, the owner is asked to tap to confirm it first |
+| `record_expense` | Adds an expense. Refused if the figure is not written in the owner's message |
+| `check_in` | Records today's cash sales as a confirmed estimate ("it was a quiet day") |
+| `take_payment` | Shows a QR code through the payment gateway |
+| `show` | Shows the summary, Passport, readiness or statements card |
+| `start_share` | Shows the approval card. It shares nothing |
+
+One sentence can do several things: "sold 2,000 by transfer and spent 500 on charcoal" records a
+sale and an expense. Each choice appears in the chat as a quiet line ("AI chose: record income ·
+฿2,000") and in the activity log with the model's name.
+
+What the model cannot do, whatever it is told:
+
+- **Share.** Only a tap on the approval card shares. The model can only make the card appear.
+- **Invent a figure.** An amount must be written in the owner's own message, and a reply that
+  contains a number found nowhere in the ledger is withheld.
+- **Decide what counts.** Tiers, totals, matching and flags are computed by code.
+- **Change consent or contact settings.** Typed commands such as "หยุด" (stop) are handled by fixed
+  rules and never reach the model. Nothing reaches the model before the owner has consented.
+
+If the model is unreachable the built-in rules answer instead, and the failure is written to the
+activity log. The demo panel in the chat (the sliders button, top right) shows which is answering
+and has a "Test the connection" link that makes one real call.
 
 ## For developers
 

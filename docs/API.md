@@ -112,7 +112,7 @@ as `payment_verified` with no typing and no statement.
 | Method and path | Body | Response |
 | --- | --- | --- |
 | `POST /api/payments/request` | `{ amount_thb }` | Charge (below). Also posts a `payment_request` message in the chat |
-| `POST /webhook/payment` | The gateway's event, raw; header `X-Gateway-Signature` (HMAC-SHA256 of the raw body, hex) | `{ ok: true, line_id }`, or `{ ok: true, duplicate: true, line_id }` if already handled. `400` bad signature or body, `404` unknown charge, `409` not paid or amount differs |
+| `POST /webhook/payment` | The gateway's event, raw; header `X-Gateway-Signature` (HMAC-SHA256 of the raw body, hex) | `{ ok: true, line_id }`, or `{ ok: true, duplicate: true, line_id }` if already handled. `401` bad or missing signature, `400` body is not a payment event, `404` unknown charge, `409` not paid or amount differs |
 | `GET /api/gateway/charges/{id}` | | Charge. Simulated gateway, demo-only |
 | `GET /api/gateway/charges/{id}/qr.svg` | | QR image of the customer's payment page |
 | `POST /api/gateway/charges/{id}/pay` | `{ payer_name? }` | `{ status: "successful", charge_id }`. The customer pays (simulated); the gateway then calls the webhook. Paying again only resends the notification |
@@ -129,8 +129,49 @@ Chat message kind `payment_request`: `{ charge_id, amount_thb, qr_url, pay_url, 
 status: "waiting" or "paid" or "expired", title: Bilingual, note: Bilingual }`. Chat actions:
 `charge_start` (asks the amount) and `charge:<amount>`. Typing "เก็บเงิน 350" or "qr 350" works too.
 
-The customer's screen is the page `/pay/{charge_id}`. Everything under `/api/gateway` and `/pay` is
-the simulated provider; a real one replaces it and calls the same webhook.
+The customer's screen is the page `/pay/{charge_id}`. Everything under `/api/gateway`, `/pay` and
+`/stall` is the simulated provider; a real one replaces it and calls the same webhook.
+
+### The stall's standing QR, the step log and the demo stage (all simulated)
+
+The stall has one permanent QR, like the printed sign on a market stall. A customer scans it, keys in
+the amount and pays. The gateway opens the charge, takes the payment and sends the same signed
+webhook, so the income is recorded as `payment_verified` and the owner does nothing at all. No
+`payment_request` message is posted; only the `payment` message appears in the chat.
+
+All of these return `403` when `ALLOW_DEV_ENDPOINTS` is off.
+
+| Method and path | Body or query | Response |
+| --- | --- | --- |
+| `GET /api/gateway/stall` | | `{ merchant_name, accepting: bool, currency: "THB", presets_thb: [int], max_amount_thb, qr_url, pay_url, simulated: true }`. `accepting` is true once the owner has agreed to the consent message |
+| `GET /api/gateway/stall/qr.svg` | | QR image of the page `/stall` |
+| `POST /api/gateway/stall/pay` | `{ amount_thb, payer_name? }` | `{ status: "successful", charge_id, amount_thb, line_id }`. `amount_thb` has the same limits as `POST /api/payments/request` (`422` otherwise). `409` before consent. `502` if the payment went through but the webhook could not be told |
+| `GET /api/gateway/events` | `after` (step id), `limit` (1 to 200, default 100) | `{ items: [Step], oldest_id, latest_id, summary: { recorded, recorded_thb, duplicates_ignored, rejected } }`. Steps are oldest first. With `after`, only steps with a greater id; without it, the most recent `limit` steps. `oldest_id` is null when the log is empty |
+| `POST /api/gateway/demo/replay` | `{ charge_id? }` (default: the most recently paid charge) | `{ charge_id, amount_thb, duplicate: bool, line_id }`. Sends that charge's notification again; it is ignored as a duplicate. `409` when nothing has been paid yet |
+| `POST /api/gateway/demo/forge` | | `{ status_code, charge_id, amount_thb, signature, recorded: bool }`. Sends the webhook a notification for a charge that was never made, signed with the wrong key. `status_code` is what the webhook answered (`401`), and `recorded` is false |
+| `POST /api/gateway/demo/busy-lunch` | | `{ ok: true, count: 5, gap_seconds: 2, amounts_thb: [int], total_thb }`. Returns at once; five customers then pay the stall's QR about two seconds apart. `409` before consent or while an earlier one is still under way |
+
+`Step` is `{ id: int, kind, actor: "gateway" or "customer" or "app" or "outsider", charge_id,
+amount_thb, detail, created_at }`. Ids only ever increase, also after a demo reset.
+
+| `kind` | Who | `detail` |
+| --- | --- | --- |
+| `charge_created` | gateway | `{ via: "stall_qr" or "owner_request" }` |
+| `charge_paid` | customer | `{ payer_name }` |
+| `webhook_sent` | gateway (`outsider` when forged) | `{ event_id, signature, resend?: true, forged?: true }` |
+| `signature_verified` | app | `{ signature }` |
+| `signature_rejected` | app | `{ signature, status_code: 401 }`. `charge_id` and `amount_thb` are only what the notification claimed |
+| `income_recorded` | app | `{ line_id, tier }` |
+| `duplicate_ignored` | app | `{ line_id }` |
+| `notification_refused` | app | `{ signature, status_code, reason }` (signed correctly, but the charge is unknown, unpaid or the amounts differ) |
+
+`signature` is always shortened for display (`9f3ab2c1…e04d`), never the full value. The log is for
+display only: nothing reads it to decide whether a payment counts, and a step that cannot be written
+is reported in the server log without changing what happens to the payment.
+
+The customer's screen for the standing QR is the page `/stall`. The page `/gateway` is the demo
+stage for a big screen: `/stall` in a frame on the left, the step log with the three demo buttons in
+the middle, and `/chat` in a frame on the right.
 
 ### Money out, the ledger and AI access
 
@@ -201,6 +242,9 @@ The ledger page is `/ledger`.
 | `/messages` | Nudges with their buttons |
 | `/activity` | Log of every automatic action, pause and reset |
 | `/admin` | Demo controls: seed, reset, clock, run jobs |
+| `/pay/{charge_id}` | Customer's screen for one payment request (simulated banking app) |
+| `/stall` | Customer's screen after scanning the stall's standing QR: enter an amount and pay (simulated banking app) |
+| `/gateway` | Demo stage for a projector: customer's phone, the gateway's live step log with the replay, forge and busy-lunch buttons, and the owner's phone, side by side (simulated) |
 
 Language: Thai by default, English toggle. The choice is stored in the `lang` cookie (`th` or `en`)
 and `?lang=` switches it. Footer on every page: "Prototype, synthetic data, not a credit decision."
