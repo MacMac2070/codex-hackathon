@@ -186,8 +186,9 @@ S: dict[str, tuple[str, str]] = {
     "declare_invalid": ("กรุณาใส่ชื่อรายการและจำนวนเงินที่มากกว่า 0", "Please enter a name and an amount above 0."),
     "declare_done": ("เพิ่มเป็นรายการแจ้งเองแล้ว", "Added as a self-declared line"),
     # --- Passport ---
-    "passport_title": ("Financial Passport", "Financial Passport"),
-    "passport_eyebrow": ("Financial Passport", "Financial Passport"),
+    "passport_title": ("พาสปอร์ตการเงิน", "Financial Passport"),
+    "passport_eyebrow": ("พาสปอร์ตการเงิน", "Financial Passport"),
+    "passport_no": ("เลขที่", "No."),
     "passport_updated": ("อัปเดตเองล่าสุด {when}", "Updated by itself {when}"),
     "status_verified": ("ยืนยันแล้ว", "Verified"),
     "status_partly": ("ยืนยันแล้วบางส่วน", "Partly verified"),
@@ -545,7 +546,7 @@ S: dict[str, tuple[str, str]] = {
     "admin_llm": ("ตัวอ่านเอกสารด้วย AI", "AI document reader"),
     "admin_llm_on": ("เปิด", "On"),
     "admin_llm_off": ("ปิด ใช้กฎและข้อมูลตัวอย่าง (จำลอง)", "Off: rules and sample data (simulated)"),
-    "admin_line": ("LINE bot", "LINE bot"),
+    "admin_line": ("บอต LINE", "LINE bot"),
     "admin_line_on": ("เชื่อมต่อแล้ว", "Connected"),
     "admin_line_off": ("ไม่ได้เชื่อมต่อ ใช้แชตจำลอง", "Not connected: chat simulator in use"),
     "admin_consent": ("ให้ความยินยอมเมื่อ", "Consent given"),
@@ -709,10 +710,47 @@ def t(key: str, lang: str = DEFAULT_LANG, **values: Any) -> str:
     return text
 
 
+# Names the app writes into the records itself: income labels, expense categories and
+# where a line came from. The records keep them in English; the chat (lib.messages) and
+# the pages (as `name:<English>` keys, read by TT.name) show them in Thai. A name not
+# listed here, such as one the owner typed, is shown as it is.
+DATA_NAMES_TH: dict[str, str] = {
+    # Income labels
+    "Cash sales": "ขายเงินสด",
+    "PromptPay sales": "ขายผ่านพร้อมเพย์",
+    "Transfer sales": "ขายรับโอน",
+    "Delivery income": "รายได้เดลิเวอรี่",
+    "Ride-hailing app payouts": "รายได้จากแอปเรียกรถ",
+    "Delivery app payouts": "รายได้จากแอปเดลิเวอรี่",
+    "Courier app payouts": "รายได้จากแอปส่งพัสดุ",
+    "Tutoring": "สอนพิเศษ",
+    # Expense categories
+    "Ingredients": "วัตถุดิบ",
+    "Stall rent": "ค่าเช่าที่",
+    "Fuel": "ค่าน้ำมัน",
+    "Utilities": "ค่าน้ำค่าไฟ",
+    "Wages": "ค่าแรง",
+    "Packaging": "บรรจุภัณฑ์",
+    "Equipment": "อุปกรณ์",
+    "Fees": "ค่าธรรมเนียม",
+    "Other expenses": "รายจ่ายอื่น ๆ",
+    # Where a line came from
+    "Courier app": "แอปส่งพัสดุ",
+    "Delivery app": "แอปเดลิเวอรี่",
+    "Ride-hailing app": "แอปเรียกรถ",
+    "Evening check-in": "เช็กอินตอนเย็น",
+    "Self-declared": "แจ้งเอง",
+    "PromptPay QR (simulated)": "คิวอาร์พร้อมเพย์ (จำลอง)",
+}
+
+
 def strings(lang: str = DEFAULT_LANG) -> dict[str, str]:
     """The whole table in one language, for embedding in a page as JSON."""
     index = 0 if normalise(lang) == "th" else 1
-    return {key: pair[index] for key, pair in S.items()}
+    table = {key: pair[index] for key, pair in S.items()}
+    if index == 0:
+        table.update({"name:" + english: thai for english, thai in DATA_NAMES_TH.items()})
+    return table
 
 
 def pick(value: Any, lang: str = DEFAULT_LANG) -> str:

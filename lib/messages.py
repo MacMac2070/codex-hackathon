@@ -9,30 +9,12 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from lib import clock, db
+from lib import clock, db, i18n
 from lib.types import DEMO_WORKER_ID
 
 # Display names for the labels the app writes itself. Unknown labels are shown as typed.
-LABELS_TH = {
-    "Cash sales": "ขายเงินสด",
-    "PromptPay sales": "ขายผ่านพร้อมเพย์",
-    "Transfer sales": "ขายรับโอน",
-    "Delivery income": "รายได้เดลิเวอรี่",
-    "Ride-hailing app payouts": "รายได้จากแอปเรียกรถ",
-    "Delivery app payouts": "รายได้จากแอปเดลิเวอรี่",
-    "Courier app payouts": "รายได้จากแอปส่งพัสดุ",
-    "Tutoring": "สอนพิเศษ",
-    # Expense categories
-    "Ingredients": "วัตถุดิบ",
-    "Stall rent": "ค่าเช่าที่",
-    "Fuel": "ค่าน้ำมัน",
-    "Utilities": "ค่าน้ำค่าไฟ",
-    "Wages": "ค่าแรง",
-    "Packaging": "บรรจุภัณฑ์",
-    "Equipment": "อุปกรณ์",
-    "Fees": "ค่าธรรมเนียม",
-    "Other expenses": "รายจ่ายอื่น ๆ",
-}
+# One table, in lib.i18n, so the chat and the pages always agree.
+LABELS_TH = i18n.DATA_NAMES_TH
 
 TIER_LABELS = {
     "bank_verified": {"th": "ยืนยันด้วยเงินเข้าบัญชี", "en": "Bank-verified"},

@@ -67,7 +67,7 @@
     return el('section', { class: 'booklet' }, [
       el('div', { class: 'booklet-top' }, [
         el('span', { class: 'eyebrow', text: t('passport_eyebrow') }),
-        id ? el('span', { class: 'booklet-no num', title: id, text: 'No. ' + shortId(id) }) : null,
+        id ? el('span', { class: 'booklet-no num', title: id, text: t('passport_no') + ' ' + shortId(id) }) : null,
       ]),
       el('div', { class: 'booklet-holder' }, [el('h1', { text: name }), PV.stamp(summary)]),
       TT.pick(summary.summary_text) ? el('p', { text: TT.pick(summary.summary_text) }) : null,
@@ -200,9 +200,9 @@
       },
       [
         el('span', { class: 'date num', text: TT.fmtDay(line.earned_on) }),
-        el('span', { class: 'label', text: line.label }),
+        el('span', { class: 'label', text: TT.name(line.label) }),
         el('span', { class: 'amount' }, amount),
-        el('span', { class: 'meta', text: source.name || '' }),
+        el('span', { class: 'meta', text: source.name ? TT.name(source.name) : '' }),
         flagged ? el('span', { class: 'issue', text: t('flagged_notice') }) : null,
         el('span', { class: 'foot' }, [
           TT.tierBadge(line.tier),
@@ -397,7 +397,7 @@
       el('div', { class: 'sheet-head' }, [
         el('div', { class: 'grow stack', style: 'gap:4px' }, [
           el('span', { class: 'xs muted', text: t('trail_title') }),
-          el('h2', { id: 'trail-title', text: line.label }),
+          el('h2', { id: 'trail-title', text: TT.name(line.label) }),
           el('div', { class: 'row wrap' }, [
             el('strong', { class: 'num', style: 'font-size:var(--fs-xl)' }, flagged ? el('s', { text: TT.baht(line.amount_thb) }) : TT.baht(line.amount_thb)),
             TT.tierBadge(line.tier, true),

@@ -25,6 +25,13 @@
 
   // ---------- Text ----------
 
+  // A name stored in the records in English ("Cash sales", "Evening check-in") shown in
+  // the page's language. Names the owner typed have no entry and are shown as typed.
+  TT.name = function (english) {
+    var key = 'name:' + english;
+    return Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : english;
+  };
+
   TT.t = function (key, vars) {
     var text = Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : key;
     if (vars) {

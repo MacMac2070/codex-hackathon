@@ -503,8 +503,8 @@
     var out = item.direction === 'out';
     return el('li', { class: 'ledger-row' + (item.counted ? '' : ' is-uncounted') }, [
       el('div', { class: 'what' }, [
-        el('strong', { text: item.label }),
-        el('span', { class: 'muted', text: item.source + (item.covers_a_period ? ' · ' + t('ledger_statement') : '') }),
+        el('strong', { text: TT.name(item.label) }),
+        el('span', { class: 'muted', text: TT.name(item.source) + (item.covers_a_period ? ' · ' + t('ledger_statement') : '') }),
         out ? null : TT.tierBadge(item.tier),
       ]),
       el('div', { class: 'amt ' + (out ? 'is-out' : 'is-in'), text: signed(item.amount_thb, item.direction) }),

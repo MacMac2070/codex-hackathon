@@ -26,6 +26,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Callable
 
+from lib import i18n
 from lib.summary import polish_with_model
 
 _EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -85,17 +86,18 @@ def _month(value) -> tuple[str, str]:
 
 def _missing_evidence(data: dict) -> dict:
     label = _text(data.get("label"), "income")
+    label_th = i18n.DATA_NAMES_TH.get(label, label)
     amount = _baht(data.get("amount_thb"))
     day_th, day_en = _day(data.get("period_end"))
     if data.get("statement_covered"):
         return {
-            "th": f"เราดูรายการเดินบัญชีแล้ว ยังไม่พบเงินเข้าที่ตรงกับ \"{label}\" ({amount} บาท สิ้นงวด {day_th}) "
+            "th": f"เราดูรายการเดินบัญชีแล้ว ยังไม่พบเงินเข้าที่ตรงกับ \"{label_th}\" ({amount} บาท สิ้นงวด {day_th}) "
                   "เงินก้อนนี้เข้าอีกบัญชีหนึ่งหรือเปล่า",
             "en": f"We looked through your statement and found no deposit matching \"{label}\" "
                   f"({amount} baht, period ending {day_en}). Did it go to another account?",
         }
     return {
-        "th": f"ยังไม่พบเงินเข้าที่ตรงกับ \"{label}\" ({amount} บาท สิ้นงวด {day_th}) "
+        "th": f"ยังไม่พบเงินเข้าที่ตรงกับ \"{label_th}\" ({amount} บาท สิ้นงวด {day_th}) "
               f"หากสะดวก ส่งรายการเดินบัญชีที่ครอบคลุมช่วงหลังวันที่ {day_th} มาได้เลย แล้วเราจะตรวจให้",
         "en": f"We have not found a bank deposit matching \"{label}\" ({amount} baht, period ending {day_en}) yet. "
               f"If you send the statement covering the days after {day_en}, we can check it for you.",
@@ -104,6 +106,7 @@ def _missing_evidence(data: dict) -> dict:
 
 def _flagged_line(data: dict) -> dict:
     label = _text(data.get("label"), "income")
+    label_th = i18n.DATA_NAMES_TH.get(label, label)
     amount = _baht(data.get("amount_thb"))
     reasons = [_FLAG_REASONS[flag] for flag in (data.get("flags") or []) if flag in _FLAG_REASONS]
     if reasons:
@@ -112,7 +115,7 @@ def _flagged_line(data: dict) -> dict:
     else:
         why_th, why_en = "ควรตรวจดูอีกครั้ง", "it needs a quick look"
     return {
-        "th": f"รายการ \"{label}\" ({amount} บาท) ยังไม่ถูกนับรวม เพราะ{why_th} "
+        "th": f"รายการ \"{label_th}\" ({amount} บาท) ยังไม่ถูกนับรวม เพราะ{why_th} "
               "นี่เป็นเพียงข้อสังเกต ไม่ใช่ข้อสรุป คุณเปิดดูและแก้ไขได้ทุกเมื่อ",
         "en": f"\"{label}\" ({amount} baht) is not counted for now because {why_en}. "
               "This is only a possible issue, not a conclusion, and you can review it at any time.",
