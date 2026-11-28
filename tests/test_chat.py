@@ -292,3 +292,31 @@ def test_confirming_a_transfer_keeps_its_label_and_the_cash_estimate(agreed):
     assert recorded == [("Cash sales", 650, "confirmed_estimate"), ("Transfer sales", 500, "self_declared")]
     with pytest.raises(chat.ChatError):
         chat.handle_action(agreed, "income_confirm:500:2026-11-03:bitcoin")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tell me about the net money today",
+        "how much did I make today",
+        "what are my earnings this week",
+        "วันนี้ได้เท่าไร",
+        "รายได้วันนี้",
+        "กำไรวันนี้เท่าไหร่",
+    ],
+)
+def test_plain_questions_about_money_get_the_summary(agreed, text):
+    chat.handle_text(agreed, "ขายได้ 900")
+    chat.handle_text(agreed, text)
+    card = bot_messages(agreed, "card")[-1].payload
+    assert card["title"]["en"] == "Income summary"
+    assert card["rows"][0]["value"] == "฿900"
+
+
+def test_asking_for_net_or_profit_says_plainly_it_is_income_only(agreed):
+    chat.handle_text(agreed, "tell me about the net money today")
+    note, card = bot_messages(agreed)[-2:]
+    assert "income only" in note.payload["text"]["en"] and "net or profit" in note.payload["text"]["en"]
+    assert card.kind == "card"
+    chat.handle_text(agreed, "summary")
+    assert bot_messages(agreed)[-2].kind != "text" or "income only" not in bot_messages(agreed)[-2].payload["text"]["en"]

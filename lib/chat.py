@@ -300,6 +300,7 @@ def help_message(session: Session, worker_id: str = DEMO_WORKER_ID, unknown: boo
 
 
 DUPLICATE_WINDOW_SECONDS = 120
+_NET_WORDS = ("net", "profit", "กำไร", "สุทธิ")
 _CONFIRM_LABELS = {"cash": capture.CASH_LABEL, "transfer": "Transfer sales", "delivery": "Delivery income"}
 
 
@@ -798,6 +799,15 @@ def handle_text(
             worker_id,
         )
     elif intent == "summary":
+        if any(word in text.lower() for word in _NET_WORDS):
+            # Be straight about what the figure is: income, not profit.
+            messages.text(
+                session,
+                "ตอนนี้ฉันบันทึกเฉพาะรายได้ ยังไม่ได้บันทึกรายจ่าย จึงยังบอกกำไรหรือยอดสุทธิไม่ได้ นี่คือรายได้ของคุณ",
+                "I record income only, not expenses, so I cannot give a net or profit figure yet. Here is your income.",
+                None,
+                worker_id,
+            )
         summary_card(session, worker_id)
     elif intent == "passport":
         passport_card(session, worker_id)

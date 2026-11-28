@@ -71,7 +71,15 @@ _COMMANDS = [
     ("less", ["น้อยลง", "less"]),
     ("more", ["บ่อยขึ้น", "มากขึ้น", "more"]),
     ("charge", ["เก็บเงิน", "รับชำระ", "ขอคิวอาร์", "สร้างคิวอาร์", "take payment", "take a payment"]),
-    ("summary", ["สรุป", "ยอดวันนี้", "ยอดรวม", "summary", "total", "how much"]),
+    (
+        "summary",
+        [
+            "สรุป", "ยอดวันนี้", "ยอดรวม", "รายได้วันนี้", "วันนี้ได้", "ได้เท่าไร", "ได้เท่าไหร่", "เท่าไร", "เท่าไหร่",
+            "กี่บาท", "กำไร", "สุทธิ", "ยอดเงิน",
+            "summary", "total", "how much", "net", "profit", "earnings", "balance", "takings",
+            "money today", "income today", "sales today", "made today", "today's", "this week", "so far",
+        ],
+    ),
     ("statement", ["ใบสรุป", "ใบแจ้ง", "statement", "pdf"]),
     ("share", ["แชร์", "ส่งให้", "share", "send to"]),
     ("passport", ["พาสปอร์ต", "passport"]),
