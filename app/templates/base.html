@@ -12,6 +12,7 @@
   <link rel="preload" href="/static/fonts/PlexThaiLooped-400-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/muse.css') }}">
 </head>
 <body class="page-{{ page }}{% if public %} is-public{% endif %}">
   <a class="skip" href="#main">{{ t('skip_to_content') }}</a>
@@ -22,6 +23,13 @@
         <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
         <span>{{ t('app_name') }}<span class="brand-sub">{{ t('brand_sub_public') }}</span></span>
       </span>
+      {% elif page == 'chat' %}
+      {# In the chat, the assistant's name says what it is doing now, and tapping it
+         shows everything it has done (its activity log), as in Muse. #}
+      <a class="brand" href="{{ url('/activity') }}" title="{{ t('activity_open') }}">
+        <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
+        <span>{{ t('app_name') }}<span class="brand-sub live-status" id="live-status" data-state="idle" aria-live="polite">{{ t('status_online') }}</span></span>
+      </a>
       {% else %}
       <a class="brand" href="{{ url('/chat') }}">
         <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>

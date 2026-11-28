@@ -863,3 +863,36 @@ S.update(
         ),
     }
 )
+
+
+# --- Muse-style chat: live status, the + sheet, the mic, approval promise ---
+S.update(
+    {
+        "status_online": ("ออนไลน์", "Online"),
+        "status_listening": ("กำลังฟัง…", "Listening…"),
+        "status_reading": ("กำลังอ่านไฟล์…", "Reading your file…"),
+        "activity_open": ("ดูสิ่งที่ “รวม” ทำให้", "See what Ruam has done"),
+        "composer_plus": ("ทุกอย่างที่ “รวม” ทำได้", "Everything Ruam can do"),
+        "composer_mic": ("อัดข้อความเสียง", "Record a voice note"),
+        "composer_mic_stop": ("หยุดอัดและส่ง", "Stop and send"),
+        "composer_recording": ("กำลังอัดเสียง แตะอีกครั้งเพื่อส่ง", "Recording. Tap again to send"),
+        "mic_denied": ("เปิดไมโครโฟนไม่ได้ พิมพ์แทนได้เลย", "The microphone could not be opened. You can type instead."),
+        "voice_note_name": ("ข้อความเสียง", "Voice note"),
+        "hint_plus": ("แตะ + เพื่อรับเงิน ดูสรุป และอื่น ๆ", "Tap + to take a payment, see your summary and more"),
+        "hint_dismiss": ("รับทราบ", "Got it"),
+        "sheet_title": ("อยากให้ช่วยอะไร", "What would you like to do?"),
+        "sheet_close": ("ปิด", "Close"),
+        "sheet_attach": ("ส่งไฟล์", "Add a file"),
+        "sheet_d_charge_start": ("สร้างคิวอาร์ให้ลูกค้าสแกนจ่าย", "A QR code your customer scans to pay"),
+        "sheet_d_summary": ("เงินเข้า เงินออก และยอดสุทธิ", "Money in, money out and what is left"),
+        "sheet_d_open_passport": ("หลักฐานรายได้ที่ลงลายเซ็นแล้ว", "Your signed proof of income"),
+        "sheet_d_readiness": ("บันทึกของคุณพร้อมขอสินเชื่อแค่ไหน", "How ready your record is for a loan"),
+        "sheet_d_statement": ("รายงานรายได้รายเดือนแบบ PDF", "A PDF report for each month"),
+        "sheet_d_share_start": ("ส่งพาสปอร์ตให้ผู้ให้กู้ เมื่อคุณอนุญาตเท่านั้น", "Send your Passport to a lender, only when you allow it"),
+        "sheet_d_attach": ("สลิป รายการเดินบัญชี หรือภาพหน้าจอ", "A slip, bank statement or screenshot"),
+        "approval_promise": (
+            "ไม่มีอะไรถูกแชร์ถ้าคุณไม่แตะอนุญาต และถอนได้ทุกเมื่อ",
+            "Nothing is shared without your tap, and you can withdraw it any time.",
+        ),
+    }
+)
