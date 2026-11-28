@@ -44,6 +44,15 @@
     return TT.fmtDate ? TT.fmtDate(ymd) : ymd;
   }
 
+  // "2026-09" as "Sep" or "ก.ย."
+  function monthName(period) {
+    try {
+      return new Date(period + '-01T00:00:00Z').toLocaleDateString(TT.lang === 'th' ? 'th-TH' : 'en-GB', { month: 'short', timeZone: 'UTC' });
+    } catch (e) {
+      return period.slice(5);
+    }
+  }
+
   function svg(name, attrs, kids) {
     var node = document.createElementNS(SVG, name);
     Object.keys(attrs || {}).forEach(function (key) {
@@ -125,9 +134,18 @@
     return out;
   }
 
+  // Draw at the size it will show, so the labels stay a readable size on every screen.
+  function plotWidth() {
+    var rootW = root.clientWidth || 360;
+    var twoColumns = window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
+    var inner = twoColumns ? ((rootW - 16) * 1.3) / 2.3 - 48 : rootW - 48;
+    return Math.round(Math.max(260, Math.min(720, inner)));
+  }
+
   function lineChart(series) {
-    var W = 640;
-    var H = 220;
+    var W = plotWidth();
+    var wide = window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
+    var H = Math.round(Math.max(170, W * (wide ? 0.6 : 0.46)));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var max = Math.max.apply(null, series.map(function (d) { return Math.max(d.in, d.out); })) || 1;
     max = Math.ceil((max * 1.15) / 100) * 100;
@@ -183,7 +201,8 @@
         svg('path', { d: path('out'), class: 'dash-line-out' }),
         svg('path', { d: path('in'), class: 'dash-line-in' }),
         marker(best, t('dash_best', { amount: TT.baht(series[best].in) }), true),
-        low !== -1 && low !== best ? marker(low, t('dash_low', { amount: TT.baht(series[low].in) }), false) : null,
+        // Both labels sit above their point, clear of the dates along the bottom.
+        low !== -1 && low !== best ? marker(low, t('dash_low', { amount: TT.baht(series[low].in) }), true) : null,
       ], axis, [cross, dotIn, dotOut, hit])
     );
 
@@ -261,7 +280,7 @@
           [
             el('span', { class: 'v', text: (m.net_thb < 0 ? '−' : '') + TT.baht(Math.abs(m.net_thb)) }),
             el('span', { class: 'b', style: 'height:' + h + '%' }),
-            el('span', { class: 'm', text: m.period.slice(5) + (partial ? ' · ' + t('dash_so_far') : '') }),
+            el('span', { class: 'm', text: monthName(m.period) + (partial ? ' · ' + t('dash_so_far') : '') }),
           ]
         );
       })

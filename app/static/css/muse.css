@@ -470,6 +470,351 @@ body,
   border-bottom: 1px solid var(--rule);
 }
 
+/* ---------- Summary tab: laid out like the owner's life dashboard ----------
+   Borrowed: one huge headline figure, small spaced capital labels with a live dot,
+   period pills, a value line with the high and low marked, month-by-month bars.
+   Kept: Ruam's light surfaces and its one blue. */
+
+.dash-grid-top,
+.dash-grid-mid {
+  display: grid;
+  gap: var(--s4);
+}
+@media (min-width: 44rem) {
+  .dash-grid-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .dash-grid-mid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+  padding: var(--s4) var(--s5);
+}
+.dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+}
+.dash-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* Thai has no capitals, and spacing letters apart breaks its vowel marks */
+html[lang="th"] .dash-label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dash-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 0 3px rgba(18, 161, 80, 0.15);
+}
+.dash-small {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+/* Period pills, like the dashboard's 1M / 3M / 1Y control */
+.dash-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--sheet-2);
+}
+.dash-hero .dash-head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.dash-chart .dash-strip {
+  margin-top: auto;
+}
+.dash-pills button {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dash-pills button.is-on {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+
+/* The one big number */
+.dash-figure {
+  margin: var(--s2) 0 0;
+  font-family: var(--font-ui);
+  font-size: clamp(2.75rem, 11vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.dash-figure.is-neg {
+  color: var(--red);
+}
+.dash-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.dash-chip {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--r-pill);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dash-chip.is-in {
+  background: var(--navy-soft);
+  color: var(--navy-strong);
+}
+.dash-chip.is-out {
+  background: var(--red-soft);
+  color: #8a1c12;
+}
+.dash-rows {
+  margin: var(--s1) 0 0;
+}
+.dash-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+.dash-rows dt {
+  color: var(--muted);
+}
+.dash-rows dd {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Money in per day: solid blue line, money out dotted red, high and low marked */
+.dash-legend {
+  display: flex;
+  gap: var(--s3);
+}
+.dash-legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+.dash-legend .key::before {
+  content: "";
+  width: 1.1rem;
+  border-top: 2px solid var(--navy);
+}
+.dash-legend .key-out::before {
+  border-top: 2px dashed var(--red);
+}
+.dash-plot {
+  position: relative;
+}
+.dash-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.dash-gridline {
+  stroke: var(--rule);
+  stroke-dasharray: 2 4;
+}
+.dash-line-in,
+.dash-line-out {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dash-line-in {
+  stroke: var(--navy);
+}
+.dash-line-out {
+  stroke: var(--red);
+  stroke-dasharray: 4 5;
+  opacity: 0.75;
+}
+.dash-fill-top {
+  stop-color: var(--navy);
+  stop-opacity: 0.16;
+}
+.dash-fill-bottom {
+  stop-color: var(--navy);
+  stop-opacity: 0;
+}
+.dash-marker {
+  fill: var(--sheet);
+  stroke: var(--navy);
+  stroke-width: 2;
+}
+.dash-annot {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink-2);
+  /* A white halo keeps the label readable where a line passes behind it */
+  paint-order: stroke;
+  stroke: var(--sheet);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.dash-axis {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  fill: var(--muted);
+}
+.dash-cross {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+.dash-hover-in,
+.dash-hover-out {
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+.dash-hover-in {
+  fill: var(--navy);
+}
+.dash-hover-out {
+  fill: var(--red);
+}
+.dash-hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.dash-tip {
+  position: absolute;
+  top: -0.25rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dash-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+}
+.dash-strip dt {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+.dash-strip dd {
+  margin: 2px 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Month by month: net bars with their values written on them */
+.dash-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--s2);
+  height: 11rem;
+  padding-top: var(--s2);
+}
+.dash-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+.dash-bar .b {
+  width: 100%;
+  max-width: 2.75rem;
+  border-radius: 4px 4px 0 0;
+  background: var(--navy);
+}
+.dash-bar.is-neg .b {
+  background: var(--red);
+}
+/* The month still running is hatched, so it is not read as a finished month */
+.dash-bar.is-partial .b {
+  background: repeating-linear-gradient(135deg, var(--navy) 0 5px, var(--navy-soft) 5px 9px);
+}
+.dash-bar .v,
+.dash-bar .m {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.dash-bar .v {
+  font-weight: 700;
+  color: var(--ink);
+}
+.dash-bar .m {
+  color: var(--muted);
+}
+.dash-table summary {
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--navy);
+}
+.dash-table[open] summary {
+  margin-bottom: var(--s2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-status[data-state="busy"]::before,
   .composer .icon-btn.mic.is-recording,
