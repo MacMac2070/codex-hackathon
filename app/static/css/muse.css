@@ -546,6 +546,20 @@ html[lang="th"] .dash-label {
 .dash-chart .dash-strip {
   margin-top: auto;
 }
+/* Money kept: the business's running value, full width like the dashboard's top row */
+.dash-value-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+}
+.dash-value-top .dash-figure {
+  margin: 0;
+}
+.dash-marker.is-now {
+  fill: var(--navy);
+  stroke: var(--sheet);
+}
 .dash-pills button {
   min-height: 40px;
   padding: 0 0.75rem;

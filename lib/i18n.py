@@ -951,5 +951,19 @@ S.update(
         "dash_months_caption": ("มีเงินเหลือ {n} จาก {m} เดือน", "Money left over in {n} of {m} months"),
         "dash_so_far": ("ถึงตอนนี้", "so far"),
         "dash_table": ("ดูเป็นตาราง", "Show as a table"),
+        "dash_value_label": ("เงินที่เก็บได้ · ตั้งแต่ {since}", "Money kept · since {since}"),
+        "dash_value_change": ("{amount} ใน {days} วัน", "{amount} over {days} days"),
+        "dash_value_note": (
+            "เงินเข้าลบเงินออกทั้งหมดที่บันทึกไว้ เหมือนมูลค่าพอร์ตของธุรกิจ ไม่ใช่ยอดเงินในบัญชีธนาคาร",
+            "All money in minus all money out on record: the business's own running value. It is not a bank balance.",
+        ),
+        "dash_value_aria": (
+            "กราฟเส้นเงินที่เก็บได้สะสม สูงสุด {high} ตอนนี้ {now}",
+            "Line chart of money kept over time. Highest {high}, now {now}.",
+        ),
+        "dash_value_tip": ("{date} · {amount}", "{date} · {amount}"),
+        "dash_high": ("สูงสุด {amount}", "high {amount}"),
+        "dash_range_1m": ("1 เดือน", "1M"),
+        "dash_range_3m": ("3 เดือน", "3M"),
     }
 )

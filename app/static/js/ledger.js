@@ -13,6 +13,7 @@
 
   var root = document.getElementById('ledger-root');
   var range = '7'; // today | 7 | month | all: drives the headline and the entries
+  var valueRange = 'all'; // 30 | 90 | all: the money-kept chart's window
   var saving = false;
   var form = null; // built once, so typing is never interrupted by a refresh
   var loaded = false;
@@ -135,11 +136,140 @@
   }
 
   // Draw at the size it will show, so the labels stay a readable size on every screen.
-  function plotWidth() {
+  function plotWidth(fullWidth) {
     var rootW = root.clientWidth || 360;
-    var twoColumns = window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
+    var twoColumns = !fullWidth && window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
     var inner = twoColumns ? ((rootW - 16) * 1.3) / 2.3 - 48 : rootW - 48;
-    return Math.round(Math.max(260, Math.min(720, inner)));
+    return Math.round(Math.max(260, Math.min(960, inner)));
+  }
+
+  // ---------- Money kept: the business's own "portfolio value" ----------
+
+  // Running total of money in minus money out, one point per day since records began.
+  function keptSeries(days, asOf) {
+    if (!days.length) return [];
+    var byDate = {};
+    // Monthly app statements count on the day they are dated (a month's end), so the
+    // running total ends exactly at the all-time net figure shown in the headline.
+    days.forEach(function (d) {
+      byDate[d.period] = (d.net_thb || 0) + (d.statements_thb || 0);
+    });
+    var start = days[0].period;
+    var points = [];
+    var total = 0;
+    for (var i = 0; ; i += 1) {
+      var date = isoDaysAgo(start, -i);
+      if (date > asOf) break;
+      total += byDate[date] || 0;
+      points.push({ date: date, value: total });
+    }
+    return points;
+  }
+
+  function valueChart(points) {
+    var W = plotWidth(true);
+    var H = Math.round(Math.max(170, Math.min(260, W * 0.32)));
+    var pad = { l: 8, r: 8, t: 28, b: 24 };
+    var values = points.map(function (p) { return p.value; });
+    var lo = Math.min.apply(null, values);
+    var hi = Math.max.apply(null, values);
+    var span = hi - lo || Math.abs(hi) || 1;
+    lo -= span * 0.08;
+    hi += span * 0.12;
+    function x(i) {
+      return pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, points.length - 1);
+    }
+    function y(v) {
+      return pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+    }
+    var line = points.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' ');
+    var area = line + ' L' + x(points.length - 1).toFixed(1) + ' ' + (H - pad.b) + ' L' + x(0) + ' ' + (H - pad.b) + ' Z';
+    var top = values.indexOf(Math.max.apply(null, values));
+    var last = points.length - 1;
+    var anchor = top < 4 ? 'start' : top > last - 4 ? 'end' : 'middle';
+    var axis = [0, Math.floor(last / 2), last].map(function (i, n) {
+      return svgText({ x: x(i), y: H - 5, 'text-anchor': n === 0 ? 'start' : n === 2 ? 'end' : 'middle', class: 'dash-axis' }, day(points[i].date));
+    });
+    var cross = svg('line', { y1: pad.t - 8, y2: H - pad.b, class: 'dash-cross', visibility: 'hidden' });
+    var dot = svg('circle', { r: 4, class: 'dash-hover-in', visibility: 'hidden' });
+    var hit = svg('rect', { x: 0, y: 0, width: W, height: H, class: 'dash-hit' });
+    var chart = svg(
+      'svg',
+      { viewBox: '0 0 ' + W + ' ' + H, class: 'dash-svg', role: 'img', 'aria-label': t('dash_value_aria', { high: TT.baht(values[top]), now: TT.baht(values[last]) }) },
+      [
+        svg('defs', {}, [
+          svg('linearGradient', { id: 'dash-fill-kept', x1: 0, y1: 0, x2: 0, y2: 1 }, [
+            svg('stop', { offset: '0', class: 'dash-fill-top' }),
+            svg('stop', { offset: '1', class: 'dash-fill-bottom' }),
+          ]),
+        ]),
+        svg('line', { x1: pad.l, x2: W - pad.r, y1: y(values[top]), y2: y(values[top]), class: 'dash-gridline' }),
+        svg('path', { d: area, fill: 'url(#dash-fill-kept)' }),
+        svg('path', { d: line, class: 'dash-line-in' }),
+        svg('circle', { cx: x(top), cy: y(values[top]), r: 4.5, class: 'dash-marker' }),
+        svgText({ x: x(top), y: y(values[top]) - 11, 'text-anchor': anchor, class: 'dash-annot' }, t('dash_high', { amount: TT.baht(values[top]) })),
+        svg('circle', { cx: x(last), cy: y(values[last]), r: 4.5, class: 'dash-marker is-now' }),
+      ].concat(axis, [cross, dot, hit])
+    );
+    var tip = el('div', { class: 'dash-tip', hidden: true, 'aria-hidden': 'true' });
+    function show(event) {
+      var box = chart.getBoundingClientRect();
+      var px = ((event.clientX - box.left) / box.width) * W;
+      var i = Math.max(0, Math.min(last, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * last)));
+      [cross, dot].forEach(function (n) { n.setAttribute('visibility', 'visible'); });
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      dot.setAttribute('cx', x(i));
+      dot.setAttribute('cy', y(points[i].value));
+      tip.textContent = t('dash_value_tip', { date: day(points[i].date), amount: TT.baht(points[i].value) });
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, (x(i) / W) * box.width - tip.offsetWidth / 2)) + 'px';
+    }
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', function () {
+      [cross, dot].forEach(function (n) { n.setAttribute('visibility', 'hidden'); });
+      tip.hidden = true;
+    });
+    return el('div', { class: 'dash-plot' }, [chart, tip]);
+  }
+
+  function valueCard(days, snapshot) {
+    var all = keptSeries(days, snapshot.as_of);
+    if (all.length < 2) return null;
+    var windowDays = valueRange === 'all' ? all.length : Number(valueRange);
+    var points = all.slice(-windowDays);
+    var now = all[all.length - 1].value;
+    var change = now - points[0].value;
+    var options = [['30', 'dash_range_1m'], ['90', 'dash_range_3m'], ['all', 'ledger_range_all']];
+    var rangePills = el(
+      'div',
+      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
+      options.map(function (o) {
+        return el('button', {
+          type: 'button',
+          class: valueRange === o[0] ? 'is-on' : '',
+          'aria-pressed': valueRange === o[0] ? 'true' : 'false',
+          text: t(o[1]),
+          onclick: function () {
+            valueRange = o[0];
+            load();
+          },
+        });
+      })
+    );
+    return el('section', { class: 'card dash-card dash-value' }, [
+      el('div', { class: 'dash-head' }, [label(t('dash_value_label', { since: day(all[0].date) }), true), rangePills]),
+      el('div', { class: 'dash-value-top' }, [
+        el('p', { class: 'dash-figure' + (now < 0 ? ' is-neg' : ''), text: TT.baht(now) }),
+        el('span', { class: 'dash-chip ' + (change < 0 ? 'is-out' : 'is-in') }, [
+          el('span', { 'aria-hidden': 'true', text: change < 0 ? '▼ ' : '▲ ' }),
+          el('span', { text: t('dash_value_change', { amount: TT.baht(Math.abs(change)), days: points.length }) }),
+        ]),
+      ]),
+      valueChart(points),
+      el('p', { class: 'muted dash-small', text: t('dash_value_note') }),
+    ]);
   }
 
   function lineChart(series) {
@@ -435,6 +565,7 @@
     ]);
     if (!form) form = buildForm();
     TT.fill(root, [
+      valueCard(days.items || [], snap),
       el('div', { class: 'dash-grid-top' }, [hero(snap), chartCard(days.items || [], snap.as_of)]),
       el('div', { class: 'dash-grid-mid' }, [monthsCard(months.items || [], snap.as_of), form]),
       el('div', { class: 'note' }, [TT.icon('info'), el('span', { text: t('ledger_net_note') })]),
