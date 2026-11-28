@@ -897,3 +897,31 @@ S.update(
         ),
     }
 )
+
+
+# The LINE stand-in page (/line): the web chat dressed as the LINE chat it replaces.
+S.update(
+    {
+        "line_title": ("แชต LINE (จำลอง)", "LINE chat (simulated)"),
+        "line_account": ("บัญชีทางการ · จำลอง", "Official account · simulated"),
+        "line_back": ("กลับ", "Back"),
+        "line_menu": ("เมนู", "Menu"),
+        "line_menu_open": ("เปิดเมนู", "Open the menu"),
+        "line_menu_close": ("ปิดเมนู", "Close the menu"),
+        "line_menu_statements": ("ใบสรุปรายได้", "Statements"),
+        "line_menu_readiness": ("ความพร้อมขอสินเชื่อ", "Loan readiness"),
+        "line_read": ("อ่านแล้ว", "Read"),
+        "line_placeholder": ("พิมพ์ข้อความ", "Aa"),
+        "line_aside_title": ("นี่คือแชต LINE ของเจ้าของร้าน", "This is the owner's LINE chat"),
+        "line_aside_body": (
+            "ในการใช้งานจริง บทสนทนานี้อยู่ใน LINE ในการสาธิตเราแสดงบทสนทนาเดียวกันบนหน้าจอนี้ โดยใช้ระบบเบื้องหลังตัวเดียวกัน",
+            "In real use this conversation happens inside LINE. For the demo the same conversation is shown here, on the same engine.",
+        ),
+        "line_aside_same": (
+            "การจ่ายเงินที่หน้าเกตเวย์และการแก้ไขในพาสปอร์ตจะแสดงที่นี่ทันที",
+            "Payments on the gateway page and changes to the Passport show up here at once.",
+        ),
+        "line_aside_gateway": ("เปิดหน้าเกตเวย์ชำระเงิน", "Open the payment gateway"),
+        "line_aside_web": ("เปิดแชตแบบเว็บ", "Open the web chat"),
+    }
+)

@@ -411,7 +411,7 @@
   function setQuick(msg) {
     var replies = msg && msg.sender === 'bot' && msg.kind === 'text' && msg.payload ? msg.payload.quick_replies : null;
     // The server often attaches the main menu to a reply; those actions are in the +
-    // sheet, so only the answers specific to this message stay as chips.
+    // sheet (or the rich menu on /line), so only this message's own answers stay as chips.
     replies = (replies || []).filter(function (reply) {
       return !SHEET_ACTIONS.hasOwnProperty(reply.action);
     });
@@ -447,6 +447,8 @@
   var sheetBackdrop = document.getElementById('sheet-backdrop');
   var sheetList = document.getElementById('sheet-list');
 
+  // /line uses this script too, with LINE's own composer and rich menu instead.
+  if (sheet && plusBtn) {
   TT.fill(
     sheetList,
     SHEET.map(function (item) {
@@ -519,6 +521,7 @@
       }
     }
   });
+  } // end of the + sheet (chat page only)
 
   // ---------- First-visit hint for the + ----------
 
@@ -534,7 +537,7 @@
   }
 
   function hideHint() {
-    if (hint.hidden) return;
+    if (!hint || hint.hidden) return;
     hint.hidden = true;
     try {
       window.localStorage.setItem(HINT_KEY, '1');
@@ -544,10 +547,10 @@
   }
 
   function maybeShowHint() {
-    if (consented && hint.hidden && !hintSeen()) hint.hidden = false;
+    if (hint && consented && hint.hidden && !hintSeen()) hint.hidden = false;
   }
 
-  document.getElementById('plus-hint-ok').addEventListener('click', hideHint);
+  if (hint) document.getElementById('plus-hint-ok').addEventListener('click', hideHint);
 
   // ---------- Live status under the assistant's name ----------
 
@@ -763,10 +766,12 @@
 
   // ---------- Mic: a voice note, sent like a file and transcribed on the server ----------
 
-  var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  // Only the chat page has the mic (/line keeps LINE's own composer).
+  var canRecord = !!(micBtn && sendBtn && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
   // The mic shows while the box is empty; once there is text it becomes send.
   function syncComposerButtons() {
+    if (!micBtn || !sendBtn) return;
     var showMic = canRecord && (!!recording || !input.value.trim());
     micBtn.hidden = !showMic;
     sendBtn.hidden = showMic;
@@ -851,15 +856,25 @@
       );
   }
 
-  micBtn.addEventListener('click', function () {
-    if (!recording) {
-      startRecording();
-      return;
-    }
-    // A second tap between stop() and the stop event finds it already inactive.
-    if (recording.recorder.state === 'recording') recording.recorder.stop();
-  });
+  if (micBtn) {
+    micBtn.addEventListener('click', function () {
+      if (!recording) {
+        startRecording();
+        return;
+      }
+      // A second tap between stop() and the stop event finds it already inactive.
+      if (recording.recorder.state === 'recording') recording.recorder.stop();
+    });
+  }
   syncComposerButtons();
+
+  // /line keeps a plain attach button; on the chat page, adding a file is in the + sheet.
+  var attachBtn = document.getElementById('composer-attach');
+  if (attachBtn) {
+    attachBtn.addEventListener('click', function () {
+      fileInput.click();
+    });
+  }
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();

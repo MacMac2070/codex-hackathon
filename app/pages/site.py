@@ -29,6 +29,12 @@ def chat(request: Request):
     return render(request, "chat.html", page="chat", tab="chat", title_key="nav_chat")
 
 
+@router.get("/line")
+def line_chat(request: Request):
+    """The same conversation as /chat, dressed as the LINE chat it stands in for."""
+    return render(request, "line.html", page="line", title_key="line_title")
+
+
 @router.get("/upload")
 def upload(request: Request):
     return render(request, "upload.html", page="upload", tab="more", title_key="upload_title")
