@@ -1,0 +1,279 @@
+/* Ruam: /line. The web chat dressed as the LINE conversation it stands in for:
+   a blue-grey chat wall, white replies, green sent bubbles, a tile menu at the
+   bottom. Loaded after app.css and only on this page; nothing here is shared. */
+
+.page-line {
+  --line-wall: #8fa9d4;
+  --line-sent: #9fe264;
+  --line-sent-ink: #14240a;
+  --line-time: #26324d;
+  --chat-bg: var(--line-wall);
+  background: #e7ebf2;
+}
+
+/* ---------- Stage: notes on the left, the phone on the right ---------- */
+
+.line-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) auto;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+  min-height: 100dvh;
+  padding: var(--s5, 1.5rem) var(--s4);
+}
+.line-aside h1 {
+  font-family: var(--font-ui);
+  font-size: 1.6rem;
+  line-height: 1.25;
+  margin-bottom: var(--s3);
+}
+.line-aside p {
+  color: var(--ink-2);
+  margin-bottom: var(--s3);
+}
+.line-aside-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  font-weight: 600;
+}
+.line-aside .langs {
+  margin: var(--s4) 0;
+}
+.line-aside-foot {
+  font-size: var(--fs-xs);
+  color: var(--muted) !important;
+}
+
+.line-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: min(844px, calc(100dvh - 3rem));
+  overflow: hidden;
+  border: 10px solid #141a28;
+  border-radius: 44px;
+  background: var(--line-wall);
+}
+
+/* On a phone the page is the chat: no notes, no frame. */
+@media (max-width: 760px) {
+  .line-stage {
+    display: block;
+    padding: 0;
+  }
+  .line-aside {
+    display: none;
+  }
+  .line-phone {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* ---------- Chat header ---------- */
+
+.line-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s3) var(--s2);
+  background: #1f2a44;
+  color: #fff;
+}
+.line-back {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  transform: scaleX(-1);
+}
+.line-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--green);
+  font-family: var(--font-ui);
+  font-weight: 700;
+}
+.line-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.line-who strong,
+.line-who span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line-who strong {
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+}
+.line-who span {
+  font-size: var(--fs-xs);
+  color: #c5cee0;
+}
+.line-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.line-icon:hover,
+.line-icon[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Messages ---------- */
+
+.page-line .thread {
+  background: var(--line-wall);
+}
+.page-line .msg .avatar {
+  background: #fff;
+  box-shadow: none;
+  transform: none;
+}
+.page-line .bubble {
+  border: 0;
+  border-radius: 18px;
+  border-top-left-radius: 18px;
+  background: #fff;
+}
+.page-line .msg-user .bubble {
+  border-radius: 18px;
+  background: var(--line-sent);
+  color: var(--line-sent-ink);
+}
+.page-line .msg time {
+  color: var(--line-time);
+}
+.page-line .msg-user time::before {
+  content: var(--line-read, "Read") "  ";
+}
+.page-line .statusline {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--line-time);
+}
+.page-line .statusline[data-state="ai"] {
+  background: transparent;
+  color: var(--line-time);
+}
+.page-line .receipt,
+.page-line .approval,
+.page-line .payreq {
+  border-radius: 16px;
+}
+
+/* ---------- Quick replies and composer ---------- */
+
+.page-line .quick {
+  background: var(--line-wall);
+}
+.page-line .quick .chip {
+  border-color: #fff;
+  background: #fff;
+  color: #1f2a44;
+}
+.page-line .composer {
+  background: #fff;
+  border-top: 0;
+}
+.page-line .composer textarea {
+  border: 0;
+  background: #eef1f5;
+}
+.page-line .composer .icon-btn.send {
+  background: transparent;
+  color: #1f2a44;
+}
+
+/* ---------- Rich menu ---------- */
+
+.richmenu {
+  flex: none;
+  background: #fff;
+  border-top: 1px solid #d9dee8;
+}
+.richmenu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.richmenu-grid[hidden] {
+  display: none;
+}
+.richmenu-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  border-right: 1px solid #e4e8ef;
+  border-bottom: 1px solid #e4e8ef;
+  background: #fff;
+  color: #1f2a44;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.richmenu-grid button:nth-child(3n) {
+  border-right: 0;
+}
+.richmenu-grid button:hover {
+  background: #f3f6fa;
+}
+.richmenu-grid button .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--green);
+}
+.richmenu-grid button.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.richmenu-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  background: #f6f7fa;
+  color: #4a5570;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.richmenu-bar .icon {
+  transform: rotate(90deg);
+}
+.richmenu-bar[aria-expanded="false"] .icon {
+  transform: rotate(-90deg);
+}

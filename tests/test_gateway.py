@@ -342,7 +342,7 @@ def test_the_stall_pages_and_its_qr(client):
     assert client.get("/stall").status_code == 200
     stage = client.get("/gateway?lang=en")
     assert stage.status_code == 200
-    assert 'src="/stall"' in stage.text and 'src="/chat"' in stage.text  # the two phones
+    assert 'src="/stall"' in stage.text and 'src="/line"' in stage.text  # the two phones
     assert "Payment gateway (simulated)" in stage.text
     assert "x-frame-options" not in stage.headers  # nothing stops the same-origin frames
     assert 'href="/gateway"' in client.get("/more").text

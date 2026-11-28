@@ -357,9 +357,12 @@
     { label: t('menu_share'), action: 'share_start' },
   ];
 
+  // On /line the rich menu already holds the main actions, so they are not repeated as chips.
+  var richMenu = !!document.getElementById('richmenu');
+
   function setQuick(msg) {
     var replies = msg && msg.sender === 'bot' && msg.kind === 'text' && msg.payload ? msg.payload.quick_replies : null;
-    if (consented) {
+    if (consented && !richMenu) {
       if (!replies || !replies.length) {
         replies = MENU;
       } else if (!replies.some(function (reply) { return reply.action === 'charge_start' || String(reply.action).indexOf('charge:') === 0; })) {

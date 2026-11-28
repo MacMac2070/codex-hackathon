@@ -104,3 +104,13 @@ def test_a_failed_line_push_does_not_undo_the_payment(line_on, client, monkeypat
     assert client.post("/api/gateway/stall/pay", json={"amount_thb": 80}).status_code == 200
     with db.session_scope() as session:
         assert [line.amount_thb for line in session.query(db.IncomeLine).filter_by(source_type="promptpay")] == [80]
+
+
+def test_the_line_stand_in_page_uses_the_same_chat(client):
+    page = client.get("/line?lang=en")
+    assert page.status_code == 200
+    html = page.text
+    assert "js/chat.js" in html and "js/line.js" in html and "css/line.css" in html
+    for element in ('id="thread"', 'id="composer"', 'id="demo-toggle"', 'id="richmenu"'):
+        assert element in html
+    assert "simulated" in html.lower()

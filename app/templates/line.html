@@ -1,0 +1,103 @@
+<!doctype html>
+{# The web chat dressed as the LINE chat it stands in for. Same script (chat.js),
+   same API and same data as /chat: only the look changes. No LINE logo or
+   trademark is used; the page is labelled "simulated". #}
+<html lang="{{ lang }}" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2a44">
+  <title>{{ t(title_key) }} · {{ t('app_name') }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ebefea' stroke='%231c6b43' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%231c6b43' stroke-width='1.25'/%3E%3Cpath d='M11 21.5v-6a5 5 0 0 1 10 0v6' fill='none' stroke='%231c6b43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/PlexThaiLooped-400-thai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/line.css') }}">
+</head>
+<body class="page-line">
+  <div class="line-stage">
+    <aside class="line-aside" aria-labelledby="line-aside-h">
+      <h1 id="line-aside-h">{{ t('line_aside_title') }}</h1>
+      <p>{{ t('line_aside_body') }}</p>
+      <p>{{ t('line_aside_same') }}</p>
+      <p class="line-aside-links">
+        <a href="{{ url('/gateway') }}">{{ t('line_aside_gateway') }}</a>
+        <a href="{{ url('/chat') }}">{{ t('line_aside_web') }}</a>
+      </p>
+      <nav class="langs" aria-label="{{ t('language') }}">
+        <a href="{{ lang_url('th') }}" lang="th" {% if lang == 'th' %}aria-current="true"{% endif %}>ไทย</a>
+        <a href="{{ lang_url('en') }}" lang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+      </nav>
+      <p class="line-aside-foot">{{ t('footer_disclaimer') }}</p>
+    </aside>
+
+    <div class="line-phone">
+      <header class="line-bar">
+        <a class="line-back" href="{{ url('/more') }}" aria-label="{{ t('line_back') }}">{{ icon('chevron') }}</a>
+        <span class="line-avatar" aria-hidden="true">{{ t('brand_letter') }}</span>
+        <span class="line-who">
+          <strong>{{ t('app_name') }}</strong>
+          <span>{{ t('line_account') }}</span>
+        </span>
+        <button class="line-icon" type="button" id="demo-toggle" aria-expanded="false" aria-controls="demo" aria-label="{{ t('demo_title') }}" title="{{ t('demo_title') }}">{{ icon('settings') }}</button>
+      </header>
+
+      <section class="demo" id="demo" aria-label="{{ t('demo_title') }}" hidden>
+        <div class="demo-head">
+          {{ icon('settings', 'icon-sm') }}
+          <span>{{ t('demo_title') }}</span>
+          <span class="clock" id="demo-clock" aria-live="off">{{ t('demo_clock_loading') }}</span>
+        </div>
+        <div class="demo-body">
+          <p class="demo-driver" id="demo-driver" aria-live="polite"></p>
+          <p>{{ t('demo_hint') }}</p>
+          <button class="demo-btn is-main" type="button" data-control="pay">{{ t('demo_pay') }}</button>
+          <button class="demo-btn" type="button" data-control="evening">{{ t('demo_evening') }}</button>
+          <button class="demo-btn" type="button" data-control="morning">{{ t('demo_morning') }}</button>
+          <button class="demo-btn" type="button" data-control="weekly">{{ t('demo_weekly') }}</button>
+          <button class="demo-btn" type="button" data-control="day">{{ t('demo_day') }}</button>
+          <button class="demo-btn" type="button" data-control="seed">{{ t('demo_seed') }}</button>
+          <button class="demo-btn is-danger" type="button" data-control="reset">{{ t('demo_reset') }}</button>
+        </div>
+      </section>
+
+      <div class="thread-alert" id="thread-alert" role="alert" hidden></div>
+      <div class="thread" id="thread" role="log" aria-live="polite" aria-label="{{ t('chat_heading') }}"></div>
+      <div class="quick" id="quick" aria-label="{{ t('chat_quick_replies') }}" hidden></div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <input type="file" id="composer-file" class="sr-only" multiple tabindex="-1" aria-hidden="true">
+        <button class="icon-btn" type="button" id="composer-attach" aria-label="{{ t('chat_attach') }}" title="{{ t('chat_attach') }}">{{ icon('attach') }}</button>
+        <label class="sr-only" for="composer-text">{{ t('chat_placeholder') }}</label>
+        <textarea id="composer-text" rows="1" placeholder="{{ t('line_placeholder') }}" enterkeyhint="send"></textarea>
+        <button class="icon-btn send" type="submit" aria-label="{{ t('chat_send') }}" title="{{ t('chat_send') }}">{{ icon('send') }}</button>
+      </form>
+
+      {# Like a LINE rich menu: the owner's main actions as tiles, one tap each. #}
+      <nav class="richmenu" id="richmenu" aria-label="{{ t('line_menu') }}">
+        <div class="richmenu-grid" id="richmenu-grid">
+          <button type="button" data-chat-action="charge_start">{{ icon('coin') }}<span>{{ t('menu_take_payment') }}</span></button>
+          <button type="button" data-chat-action="summary">{{ icon('list') }}<span>{{ t('menu_summary') }}</span></button>
+          <button type="button" data-chat-action="open_passport">{{ icon('passport') }}<span>{{ t('menu_passport') }}</span></button>
+          <button type="button" data-chat-action="share_start">{{ icon('share') }}<span>{{ t('menu_share') }}</span></button>
+          <button type="button" data-chat-action="statement">{{ icon('file') }}<span>{{ t('line_menu_statements') }}</span></button>
+          <button type="button" data-chat-action="readiness">{{ icon('shield') }}<span>{{ t('line_menu_readiness') }}</span></button>
+        </div>
+        <button class="richmenu-bar" type="button" id="richmenu-toggle" aria-expanded="true" aria-controls="richmenu-grid">
+          <span>{{ t('line_menu') }}</span>{{ icon('chevron', 'icon-sm') }}
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="toasts" id="tt-toasts" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="tt-config">{{ config_json }}</script>
+  <script type="application/json" id="tt-i18n">{{ i18n_json }}</script>
+  <script type="application/json" id="tt-icons">{{ icons_json }}</script>
+  <script src="{{ asset('js/core.js') }}"></script>
+  <script src="{{ asset('js/chat.js') }}"></script>
+  <script src="{{ asset('js/line.js') }}"></script>
+</body>
+</html>
