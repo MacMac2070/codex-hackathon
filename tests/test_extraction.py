@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from lib import config, extraction, llm
+from lib import config, llm
 from lib.extraction import (
     be_to_gregorian,
     detect_source_type,

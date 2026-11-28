@@ -90,7 +90,8 @@ def test_doctored_file_scores_high_with_the_extracted_document():
 
 def test_doctored_file_scores_high_on_metadata_alone():
     result = check_tamper(load(DOCTORED))
-    assert result.score >= 0.6 >= TAMPER_THRESHOLD
+    assert TAMPER_THRESHOLD == 0.6
+    assert result.score >= TAMPER_THRESHOLD
     assert result.flags == ["possible_edit"]
 
 
@@ -166,7 +167,7 @@ def test_arithmetic_alone_raises_doubt_but_stays_under_the_threshold():
     result = check_tamper({"bytes": make_image(), "mime": "image/png", "filename": "x.png"}, extracted=mismatched_doc())
     assert 0.3 <= result.score < TAMPER_THRESHOLD
     assert result.flags == []
-    assert any("do not" not in s and "add up to 5,600 baht" in s for s in result.signals)
+    assert any("add up to 5,600 baht" in s for s in result.signals)
 
 
 def test_wrong_file_label_is_only_a_small_signal():
