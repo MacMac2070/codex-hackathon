@@ -1,0 +1,193 @@
+{
+  "worker": { "display_name": "Somchai K." },
+  "summary": {
+    "avg_monthly_income_thb": 18000,
+    "min_month_thb": 16300,
+    "max_month_thb": 20000,
+    "stable_months": 3,
+    "months_covered": 3,
+    "verified_share": 0.81,
+    "counted_total_thb": 54000,
+    "flagged_count": 1,
+    "income_streams": 3,
+    "summary_text": {
+      "th": "รายได้สม่ำเสมอตลอด 3 เดือน เฉลี่ยเดือนละ 18,000 บาท ยืนยันด้วยข้อมูลการรับเงินแล้ว 81%",
+      "en": "Steady income across 3 months, averaging 18,000 baht a month. 81% is verified by payment records."
+    }
+  },
+  "months": [
+    { "month": "2026-08", "counted_thb": 16300, "verified_thb": 16300, "in_progress": false },
+    { "month": "2026-09", "counted_thb": 20000, "verified_thb": 9800, "in_progress": false },
+    { "month": "2026-10", "counted_thb": 17700, "verified_thb": 17700, "in_progress": false }
+  ],
+  "lines": [
+    {
+      "id": "ln_001",
+      "label": "Delivery app payouts",
+      "amount_thb": 6900,
+      "earned_on": "2026-08-31",
+      "tier": "bank_verified",
+      "counted": true,
+      "extraction_confidence": 0.95,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Delivery app",
+        "document": "delivery_2026-08.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-08-01", "period_end": "2026-08-31",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": {
+        "matched_deposit": {
+          "date": "2026-09-03", "amount_thb": 6900,
+          "account_name": "Bank acct ****1234", "document": "bank_statement_2026-09.pdf", "page_ref": 1
+        },
+        "reason": "same amount, 3 days after period end"
+      }
+    },
+    {
+      "id": "ln_002",
+      "label": "Ride-hailing app payouts",
+      "amount_thb": 9400,
+      "earned_on": "2026-08-31",
+      "tier": "bank_verified",
+      "counted": true,
+      "extraction_confidence": 0.97,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Ride-hailing app",
+        "document": "ridehail_2026-08.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-08-01", "period_end": "2026-08-31",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": {
+        "matched_deposit": {
+          "date": "2026-09-02", "amount_thb": 9400,
+          "account_name": "Bank acct ****1234", "document": "bank_statement_2026-09.pdf", "page_ref": 1
+        },
+        "reason": "same amount, 2 days after period end"
+      }
+    },
+    {
+      "id": "ln_003",
+      "label": "Courier app payouts",
+      "amount_thb": 6500,
+      "earned_on": "2026-09-30",
+      "tier": "flagged",
+      "counted": false,
+      "extraction_confidence": 0.9,
+      "flags": ["possible_edit", "total_mismatch"],
+      "source": {
+        "type": "platform_screenshot", "name": "Courier app",
+        "document": "courier_2026-09_doctored.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-09-01", "period_end": "2026-09-30",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": { "matched_deposit": null, "reason": null }
+    },
+    {
+      "id": "ln_004",
+      "label": "Delivery app payouts",
+      "amount_thb": 7200,
+      "earned_on": "2026-09-30",
+      "tier": "platform_reported",
+      "counted": true,
+      "extraction_confidence": 0.95,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Delivery app",
+        "document": "delivery_2026-09.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-09-01", "period_end": "2026-09-30",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": { "matched_deposit": null, "reason": null }
+    },
+    {
+      "id": "ln_005",
+      "label": "Ride-hailing app payouts",
+      "amount_thb": 9800,
+      "earned_on": "2026-09-30",
+      "tier": "bank_verified",
+      "counted": true,
+      "extraction_confidence": 0.97,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Ride-hailing app",
+        "document": "ridehail_2026-09.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-09-01", "period_end": "2026-09-30",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": {
+        "matched_deposit": {
+          "date": "2026-10-02", "amount_thb": 9800,
+          "account_name": "Bank acct ****1234", "document": "bank_statement_2026-10.pdf", "page_ref": 1
+        },
+        "reason": "same amount, 2 days after period end"
+      }
+    },
+    {
+      "id": "ln_006",
+      "label": "Tutoring",
+      "amount_thb": 3000,
+      "earned_on": "2026-09-30",
+      "tier": "self_declared",
+      "counted": true,
+      "extraction_confidence": null,
+      "flags": [],
+      "source": {
+        "type": "self_declared", "name": "Self-declared",
+        "document": null, "page_ref": null, "line_ref": null,
+        "period_start": "2026-09-01", "period_end": "2026-09-30",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": { "matched_deposit": null, "reason": null }
+    },
+    {
+      "id": "ln_007",
+      "label": "Delivery app payouts",
+      "amount_thb": 7500,
+      "earned_on": "2026-10-31",
+      "tier": "bank_verified",
+      "counted": true,
+      "extraction_confidence": 0.95,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Delivery app",
+        "document": "delivery_2026-10.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-10-01", "period_end": "2026-10-31",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": {
+        "matched_deposit": {
+          "date": "2026-11-01", "amount_thb": 7480,
+          "account_name": "Bank acct ****1234", "document": "bank_statement_2026-11.pdf", "page_ref": 1
+        },
+        "reason": "within 5% (20 baht lower), 1 day after period end"
+      }
+    },
+    {
+      "id": "ln_008",
+      "label": "Ride-hailing app payouts",
+      "amount_thb": 10200,
+      "earned_on": "2026-10-31",
+      "tier": "bank_verified",
+      "counted": true,
+      "extraction_confidence": 0.97,
+      "flags": [],
+      "source": {
+        "type": "platform_screenshot", "name": "Ride-hailing app",
+        "document": "ridehail_2026-10.png", "page_ref": 1, "line_ref": "total",
+        "period_start": "2026-10-01", "period_end": "2026-10-31",
+        "uploaded_at": "2026-11-28T10:00:00Z"
+      },
+      "verification": {
+        "matched_deposit": {
+          "date": "2026-11-02", "amount_thb": 10200,
+          "account_name": "Bank acct ****1234", "document": "bank_statement_2026-11.pdf", "page_ref": 1
+        },
+        "reason": "same amount, 2 days after period end"
+      }
+    }
+  ],
+  "generated_at": "2026-11-28T10:00:00Z",
+  "integrity": null
+}
