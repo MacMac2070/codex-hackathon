@@ -1,18 +1,35 @@
-/* Ruam: /ledger. Money in and out, refreshed by itself every few seconds,
-   with the full history by month and exports that AI tools can read. */
+/* Ruam: /ledger, the Summary tab. Laid out like the owner's life dashboard, made
+   simpler and kept in Ruam's own light colours: one big headline figure with period
+   pills, a money-in line chart with the best and lowest day marked, a month-by-month
+   bar chart, then the expense form, the entries and the exports for AI tools.
+   Everything refreshes by itself every few seconds. */
 (function () {
   'use strict';
 
   var TT = window.TT;
   var el = TT.el;
   var t = TT.t;
+  var SVG = 'http://www.w3.org/2000/svg';
 
   var root = document.getElementById('ledger-root');
-  var range = '7';
+  var range = '7'; // today | 7 | month | all: drives the headline and the entries
+  var valueRange = 'all'; // 30 | 90 | all: the money-kept chart's window
   var saving = false;
   var form = null; // built once, so typing is never interrupted by a refresh
-  var live = el('div', { class: 'stack', style: 'gap:var(--s4)' });
   var loaded = false;
+
+  var RANGES = [
+    ['today', 'ledger_today', 'today'],
+    ['7', 'ledger_range_7', 'last_7_days'],
+    ['month', 'ledger_range_month', 'month_to_date'],
+    ['all', 'ledger_range_all', 'all_time'],
+  ];
+
+  function currentRange() {
+    return RANGES.filter(function (r) {
+      return r[0] === range;
+    })[0];
+  }
 
   function isoDaysAgo(asOf, days) {
     var d = new Date(asOf + 'T00:00:00Z');
@@ -24,19 +41,409 @@
     return (direction === 'out' ? '−' : '+') + TT.baht(amount);
   }
 
-  function statCard(title, figures) {
-    return el('section', { class: 'card ledger-stat' }, [
-      el('h2', { text: title }),
-      el('dl', {}, [
-        el('div', {}, [el('dt', { text: t('ledger_in') }), el('dd', { class: 'is-in', text: TT.baht(figures.in_thb) })]),
-        el('div', {}, [el('dt', { text: t('ledger_out') }), el('dd', { class: 'is-out', text: TT.baht(figures.out_thb) })]),
-        el('div', { class: 'net' }, [el('dt', { text: t('ledger_net') }), el('dd', { text: TT.baht(figures.net_thb) })]),
-      ]),
-      figures.statements_thb
-        ? el('p', { class: 'muted ledger-extra', text: t('ledger_statements_note', { amount: TT.baht(figures.statements_thb) }) })
-        : null,
+  function day(ymd) {
+    return TT.fmtDate ? TT.fmtDate(ymd) : ymd;
+  }
+
+  // "2026-09" as "Sep" or "ก.ย."
+  function monthName(period) {
+    try {
+      return new Date(period + '-01T00:00:00Z').toLocaleDateString(TT.lang === 'th' ? 'th-TH' : 'en-GB', { month: 'short', timeZone: 'UTC' });
+    } catch (e) {
+      return period.slice(5);
+    }
+  }
+
+  function svg(name, attrs, kids) {
+    var node = document.createElementNS(SVG, name);
+    Object.keys(attrs || {}).forEach(function (key) {
+      node.setAttribute(key, attrs[key]);
+    });
+    (kids || []).forEach(function (kid) {
+      if (kid) node.appendChild(kid);
+    });
+    return node;
+  }
+
+  function svgText(attrs, text) {
+    var node = svg('text', attrs);
+    node.textContent = text;
+    return node;
+  }
+
+  // A dashboard label: small spaced capitals in English, plain in Thai, with a live dot.
+  function label(text, liveDot) {
+    return el('div', { class: 'dash-label' }, [
+      el('span', { text: text }),
+      liveDot ? el('span', { class: 'dash-dot', title: t('dash_live'), 'aria-label': t('dash_live') }) : null,
     ]);
   }
+
+  // ---------- Headline: the one big number ----------
+
+  function pills() {
+    return el(
+      'div',
+      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
+      RANGES.map(function (r) {
+        return el('button', {
+          type: 'button',
+          class: range === r[0] ? 'is-on' : '',
+          'aria-pressed': range === r[0] ? 'true' : 'false',
+          text: t(r[1]),
+          onclick: function () {
+            range = r[0];
+            load();
+          },
+        });
+      })
+    );
+  }
+
+  function hero(snapshot) {
+    var r = currentRange();
+    var f = snapshot[r[2]] || { in_thb: 0, out_thb: 0, net_thb: 0, verified_in_thb: 0, entries: 0 };
+    var share = f.in_thb ? Math.round((f.verified_in_thb / f.in_thb) * 100) : 0;
+    return el('section', { class: 'card dash-card dash-hero' }, [
+      el('div', { class: 'dash-head' }, [label(t('ledger_net') + ' · ' + t(r[1]), true), pills()]),
+      el('p', { class: 'dash-figure' + (f.net_thb < 0 ? ' is-neg' : ''), text: TT.baht(f.net_thb) }),
+      el('div', { class: 'dash-chips' }, [
+        el('span', { class: 'dash-chip is-in' }, [el('span', { 'aria-hidden': 'true', text: '▲ ' }), el('span', { text: t('dash_chip_in', { amount: TT.baht(f.in_thb) }) })]),
+        el('span', { class: 'dash-chip is-out' }, [el('span', { 'aria-hidden': 'true', text: '▼ ' }), el('span', { text: t('dash_chip_out', { amount: TT.baht(f.out_thb) }) })]),
+      ]),
+      el('dl', { class: 'dash-rows' }, [
+        el('div', {}, [el('dt', { text: t('dash_verified_row') }), el('dd', { text: TT.baht(f.verified_in_thb) + ' · ' + share + '%' })]),
+        el('div', {}, [el('dt', { text: t('dash_entries_row') }), el('dd', { text: String(f.entries || 0) })]),
+      ]),
+      f.statements_thb ? el('p', { class: 'muted dash-small', text: t('ledger_statements_note', { amount: TT.baht(f.statements_thb) }) }) : null,
+    ]);
+  }
+
+  // ---------- Money in per day: line chart, money out dotted ----------
+
+  function last30(days, asOf) {
+    var byDate = {};
+    days.forEach(function (d) {
+      byDate[d.period] = d;
+    });
+    var out = [];
+    for (var i = 29; i >= 0; i -= 1) {
+      var date = isoDaysAgo(asOf, i);
+      var d = byDate[date] || { in_thb: 0, out_thb: 0 };
+      out.push({ date: date, in: d.in_thb || 0, out: d.out_thb || 0 });
+    }
+    return out;
+  }
+
+  // Draw at the size it will show, so the labels stay a readable size on every screen.
+  function plotWidth(fullWidth) {
+    var rootW = root.clientWidth || 360;
+    var twoColumns = !fullWidth && window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
+    var inner = twoColumns ? ((rootW - 16) * 1.3) / 2.3 - 48 : rootW - 48;
+    return Math.round(Math.max(260, Math.min(960, inner)));
+  }
+
+  // ---------- Money kept: the business's own "portfolio value" ----------
+
+  // Running total of money in minus money out, one point per day since records began.
+  function keptSeries(days, asOf) {
+    if (!days.length) return [];
+    var byDate = {};
+    // Monthly app statements count on the day they are dated (a month's end), so the
+    // running total ends exactly at the all-time net figure shown in the headline.
+    days.forEach(function (d) {
+      byDate[d.period] = (d.net_thb || 0) + (d.statements_thb || 0);
+    });
+    var start = days[0].period;
+    var points = [];
+    var total = 0;
+    for (var i = 0; ; i += 1) {
+      var date = isoDaysAgo(start, -i);
+      if (date > asOf) break;
+      total += byDate[date] || 0;
+      points.push({ date: date, value: total });
+    }
+    return points;
+  }
+
+  function valueChart(points) {
+    var W = plotWidth(true);
+    var H = Math.round(Math.max(170, Math.min(260, W * 0.32)));
+    var pad = { l: 8, r: 8, t: 28, b: 24 };
+    var values = points.map(function (p) { return p.value; });
+    var lo = Math.min.apply(null, values);
+    var hi = Math.max.apply(null, values);
+    var span = hi - lo || Math.abs(hi) || 1;
+    lo -= span * 0.08;
+    hi += span * 0.12;
+    function x(i) {
+      return pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, points.length - 1);
+    }
+    function y(v) {
+      return pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+    }
+    var line = points.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.value).toFixed(1); }).join(' ');
+    var area = line + ' L' + x(points.length - 1).toFixed(1) + ' ' + (H - pad.b) + ' L' + x(0) + ' ' + (H - pad.b) + ' Z';
+    var top = values.indexOf(Math.max.apply(null, values));
+    var last = points.length - 1;
+    var anchor = top < 4 ? 'start' : top > last - 4 ? 'end' : 'middle';
+    var axis = [0, Math.floor(last / 2), last].map(function (i, n) {
+      return svgText({ x: x(i), y: H - 5, 'text-anchor': n === 0 ? 'start' : n === 2 ? 'end' : 'middle', class: 'dash-axis' }, day(points[i].date));
+    });
+    var cross = svg('line', { y1: pad.t - 8, y2: H - pad.b, class: 'dash-cross', visibility: 'hidden' });
+    var dot = svg('circle', { r: 4, class: 'dash-hover-in', visibility: 'hidden' });
+    var hit = svg('rect', { x: 0, y: 0, width: W, height: H, class: 'dash-hit' });
+    var chart = svg(
+      'svg',
+      { viewBox: '0 0 ' + W + ' ' + H, class: 'dash-svg', role: 'img', 'aria-label': t('dash_value_aria', { high: TT.baht(values[top]), now: TT.baht(values[last]) }) },
+      [
+        svg('defs', {}, [
+          svg('linearGradient', { id: 'dash-fill-kept', x1: 0, y1: 0, x2: 0, y2: 1 }, [
+            svg('stop', { offset: '0', class: 'dash-fill-top' }),
+            svg('stop', { offset: '1', class: 'dash-fill-bottom' }),
+          ]),
+        ]),
+        svg('line', { x1: pad.l, x2: W - pad.r, y1: y(values[top]), y2: y(values[top]), class: 'dash-gridline' }),
+        svg('path', { d: area, fill: 'url(#dash-fill-kept)' }),
+        svg('path', { d: line, class: 'dash-line-in' }),
+        svg('circle', { cx: x(top), cy: y(values[top]), r: 4.5, class: 'dash-marker' }),
+        svgText({ x: x(top), y: y(values[top]) - 11, 'text-anchor': anchor, class: 'dash-annot' }, t('dash_high', { amount: TT.baht(values[top]) })),
+        svg('circle', { cx: x(last), cy: y(values[last]), r: 4.5, class: 'dash-marker is-now' }),
+      ].concat(axis, [cross, dot, hit])
+    );
+    var tip = el('div', { class: 'dash-tip', hidden: true, 'aria-hidden': 'true' });
+    function show(event) {
+      var box = chart.getBoundingClientRect();
+      var px = ((event.clientX - box.left) / box.width) * W;
+      var i = Math.max(0, Math.min(last, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * last)));
+      [cross, dot].forEach(function (n) { n.setAttribute('visibility', 'visible'); });
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      dot.setAttribute('cx', x(i));
+      dot.setAttribute('cy', y(points[i].value));
+      tip.textContent = t('dash_value_tip', { date: day(points[i].date), amount: TT.baht(points[i].value) });
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, (x(i) / W) * box.width - tip.offsetWidth / 2)) + 'px';
+    }
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', function () {
+      [cross, dot].forEach(function (n) { n.setAttribute('visibility', 'hidden'); });
+      tip.hidden = true;
+    });
+    return el('div', { class: 'dash-plot' }, [chart, tip]);
+  }
+
+  function valueCard(days, snapshot) {
+    var all = keptSeries(days, snapshot.as_of);
+    if (all.length < 2) return null;
+    var windowDays = valueRange === 'all' ? all.length : Number(valueRange);
+    var points = all.slice(-windowDays);
+    var now = all[all.length - 1].value;
+    var change = now - points[0].value;
+    var options = [['30', 'dash_range_1m'], ['90', 'dash_range_3m'], ['all', 'ledger_range_all']];
+    var rangePills = el(
+      'div',
+      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
+      options.map(function (o) {
+        return el('button', {
+          type: 'button',
+          class: valueRange === o[0] ? 'is-on' : '',
+          'aria-pressed': valueRange === o[0] ? 'true' : 'false',
+          text: t(o[1]),
+          onclick: function () {
+            valueRange = o[0];
+            load();
+          },
+        });
+      })
+    );
+    return el('section', { class: 'card dash-card dash-value' }, [
+      el('div', { class: 'dash-head' }, [label(t('dash_value_label', { since: day(all[0].date) }), true), rangePills]),
+      el('div', { class: 'dash-value-top' }, [
+        el('p', { class: 'dash-figure' + (now < 0 ? ' is-neg' : ''), text: TT.baht(now) }),
+        el('span', { class: 'dash-chip ' + (change < 0 ? 'is-out' : 'is-in') }, [
+          el('span', { 'aria-hidden': 'true', text: change < 0 ? '▼ ' : '▲ ' }),
+          el('span', { text: t('dash_value_change', { amount: TT.baht(Math.abs(change)), days: points.length }) }),
+        ]),
+      ]),
+      valueChart(points),
+      el('p', { class: 'muted dash-small', text: t('dash_value_note') }),
+    ]);
+  }
+
+  function lineChart(series) {
+    var W = plotWidth();
+    var wide = window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
+    var H = Math.round(Math.max(170, W * (wide ? 0.6 : 0.46)));
+    var pad = { l: 8, r: 8, t: 28, b: 24 };
+    var max = Math.max.apply(null, series.map(function (d) { return Math.max(d.in, d.out); })) || 1;
+    max = Math.ceil((max * 1.15) / 100) * 100;
+    function x(i) {
+      return pad.l + (i * (W - pad.l - pad.r)) / (series.length - 1);
+    }
+    function y(v) {
+      return pad.t + (H - pad.t - pad.b) * (1 - v / max);
+    }
+    function path(key) {
+      return series.map(function (d, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d[key]).toFixed(1); }).join(' ');
+    }
+    var recorded = series.filter(function (d) { return d.in > 0; });
+    var best = series.reduce(function (a, d, i) { return d.in > series[a].in ? i : a; }, 0);
+    var low = -1;
+    series.forEach(function (d, i) {
+      if (d.in > 0 && (low === -1 || d.in < series[low].in)) low = i;
+    });
+    var avg = recorded.length ? Math.round(recorded.reduce(function (s, d) { return s + d.in; }, 0) / recorded.length) : 0;
+
+    var area = path('in') + ' L' + x(series.length - 1).toFixed(1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + ' Z';
+    var gridlines = [0.5, 1].map(function (f) {
+      return svg('line', { x1: pad.l, x2: W - pad.r, y1: y(max * f), y2: y(max * f), class: 'dash-gridline' });
+    });
+    function marker(i, text, above) {
+      var anchor = i < 4 ? 'start' : i > series.length - 5 ? 'end' : 'middle';
+      return svg('g', {}, [
+        svg('circle', { cx: x(i), cy: y(series[i].in), r: 4.5, class: 'dash-marker' }),
+        svgText({ x: x(i), y: above ? y(series[i].in) - 11 : y(series[i].in) + 20, 'text-anchor': anchor, class: 'dash-annot' }, text),
+      ]);
+    }
+    var axis = [0, 14, 29].map(function (i) {
+      return svgText({ x: x(i), y: H - 5, 'text-anchor': i === 0 ? 'start' : i === 29 ? 'end' : 'middle', class: 'dash-axis' }, day(series[i].date));
+    });
+
+    var cross = svg('line', { y1: pad.t - 8, y2: H - pad.b, class: 'dash-cross', visibility: 'hidden' });
+    var dotIn = svg('circle', { r: 4, class: 'dash-hover-in', visibility: 'hidden' });
+    var dotOut = svg('circle', { r: 4, class: 'dash-hover-out', visibility: 'hidden' });
+    var hit = svg('rect', { x: 0, y: 0, width: W, height: H, class: 'dash-hit' });
+
+    var chart = svg(
+      'svg',
+      { viewBox: '0 0 ' + W + ' ' + H, class: 'dash-svg', role: 'img', 'aria-label': t('dash_chart_aria', { best: TT.baht(series[best].in), avg: TT.baht(avg) }) },
+      [
+        svg('defs', {}, [
+          svg('linearGradient', { id: 'dash-fill', x1: 0, y1: 0, x2: 0, y2: 1 }, [
+            svg('stop', { offset: '0', class: 'dash-fill-top' }),
+            svg('stop', { offset: '1', class: 'dash-fill-bottom' }),
+          ]),
+        ]),
+      ].concat(gridlines, [
+        svg('path', { d: area, fill: 'url(#dash-fill)' }),
+        svg('path', { d: path('out'), class: 'dash-line-out' }),
+        svg('path', { d: path('in'), class: 'dash-line-in' }),
+        marker(best, t('dash_best', { amount: TT.baht(series[best].in) }), true),
+        // Both labels sit above their point, clear of the dates along the bottom.
+        low !== -1 && low !== best ? marker(low, t('dash_low', { amount: TT.baht(series[low].in) }), true) : null,
+      ], axis, [cross, dotIn, dotOut, hit])
+    );
+
+    var tip = el('div', { class: 'dash-tip', hidden: true, 'aria-hidden': 'true' });
+    var plot = el('div', { class: 'dash-plot' }, [chart, tip]);
+
+    // Crosshair and tooltip: hover with a mouse, or touch and slide a finger.
+    function show(event) {
+      var box = chart.getBoundingClientRect();
+      var px = ((event.clientX - box.left) / box.width) * W;
+      var i = Math.max(0, Math.min(series.length - 1, Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (series.length - 1))));
+      var d = series[i];
+      [cross, dotIn, dotOut].forEach(function (n) { n.setAttribute('visibility', 'visible'); });
+      cross.setAttribute('x1', x(i));
+      cross.setAttribute('x2', x(i));
+      dotIn.setAttribute('cx', x(i));
+      dotIn.setAttribute('cy', y(d.in));
+      dotOut.setAttribute('cx', x(i));
+      dotOut.setAttribute('cy', y(d.out));
+      tip.textContent = t('dash_tip', { date: day(d.date), in: TT.baht(d.in), out: TT.baht(d.out) });
+      tip.hidden = false;
+      var left = (x(i) / W) * box.width;
+      tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, left - tip.offsetWidth / 2)) + 'px';
+    }
+    function hide() {
+      [cross, dotIn, dotOut].forEach(function (n) { n.setAttribute('visibility', 'hidden'); });
+      tip.hidden = true;
+    }
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', hide);
+
+    return { node: plot, best: series[best].in, avg: avg, days: recorded.length };
+  }
+
+  function chartCard(days, asOf) {
+    var chart = lineChart(last30(days, asOf));
+    return el('section', { class: 'card dash-card dash-chart' }, [
+      el('div', { class: 'dash-head' }, [
+        label(t('dash_chart_title'), false),
+        el('div', { class: 'dash-legend' }, [
+          el('span', { class: 'key key-in', text: t('ledger_in') }),
+          el('span', { class: 'key key-out', text: t('ledger_out') }),
+        ]),
+      ]),
+      chart.node,
+      el('dl', { class: 'dash-strip' }, [
+        el('div', {}, [el('dt', { text: t('dash_best_day') }), el('dd', { text: TT.baht(chart.best) })]),
+        el('div', {}, [el('dt', { text: t('dash_avg_day') }), el('dd', { text: TT.baht(chart.avg) })]),
+        el('div', {}, [el('dt', { text: t('dash_days') }), el('dd', { text: chart.days + ' / 30' })]),
+      ]),
+    ]);
+  }
+
+  // ---------- Month by month: net bars, with the values written on them ----------
+
+  function monthsCard(months, asOf) {
+    var list = months.slice(-6);
+    var thisMonth = asOf.slice(0, 7);
+    var maxAbs = Math.max.apply(null, list.map(function (m) { return Math.abs(m.net_thb); })) || 1;
+    var kept = list.filter(function (m) { return m.net_thb > 0; }).length;
+    var bars = el(
+      'div',
+      { class: 'dash-bars', role: 'list' },
+      list.map(function (m) {
+        var h = Math.max(4, Math.round((Math.abs(m.net_thb) / maxAbs) * 100));
+        var partial = m.period === thisMonth;
+        return el(
+          'div',
+          {
+            class: 'dash-bar' + (m.net_thb < 0 ? ' is-neg' : '') + (partial ? ' is-partial' : ''),
+            role: 'listitem',
+            title: m.period + ' · ' + t('ledger_in') + ' ' + TT.baht(m.in_thb) + ' · ' + t('ledger_out') + ' ' + TT.baht(m.out_thb),
+          },
+          [
+            el('span', { class: 'v', text: (m.net_thb < 0 ? '−' : '') + TT.baht(Math.abs(m.net_thb)) }),
+            el('span', { class: 'b', style: 'height:' + h + '%' }),
+            el('span', { class: 'm', text: monthName(m.period) + (partial ? ' · ' + t('dash_so_far') : '') }),
+          ]
+        );
+      })
+    );
+    var table = el('details', { class: 'dash-table' }, [
+      el('summary', { text: t('dash_table') }),
+      el('div', { class: 'ledger-table', role: 'table' }, [
+        el('div', { class: 'tr th', role: 'row' }, [
+          el('span', { role: 'columnheader', text: t('ledger_month') }),
+          el('span', { role: 'columnheader', text: t('ledger_in') }),
+          el('span', { role: 'columnheader', text: t('ledger_out') }),
+          el('span', { role: 'columnheader', text: t('ledger_net') }),
+        ]),
+      ].concat(
+        months.slice().reverse().map(function (m) {
+          return el('div', { class: 'tr', role: 'row' }, [
+            el('span', { role: 'cell', text: m.period }),
+            el('span', { role: 'cell', text: TT.baht(m.in_thb) }),
+            el('span', { role: 'cell', text: TT.baht(m.out_thb) }),
+            el('strong', { role: 'cell', text: TT.baht(m.net_thb) }),
+          ]);
+        })
+      )),
+    ]);
+    return el('section', { class: 'card dash-card dash-months' }, [
+      el('div', { class: 'dash-head' }, [label(t('dash_months_title'), false), el('span', { class: 'muted dash-small', text: t('dash_months_note') })]),
+      bars,
+      el('p', { class: 'muted dash-small', text: t('dash_months_caption', { n: kept, m: list.length }) }),
+      table,
+    ]);
+  }
+
+  // ---------- Expense form, entries and exports (behaviour unchanged) ----------
 
   function buildForm() {
     var amount = el('input', { class: 'input', id: 'exp-amount', type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '300' });
@@ -45,7 +452,7 @@
     return el(
       'form',
       {
-        class: 'card stack ledger-form',
+        class: 'card dash-card stack ledger-form',
         onsubmit: function (event) {
           event.preventDefault();
           var value = parseInt(amount.value, 10);
@@ -72,7 +479,7 @@
         },
       },
       [
-        el('h2', { text: t('ledger_expense_title') }),
+        label(t('ledger_expense_title'), false),
         el('p', { class: 'muted', text: t('ledger_expense_hint') }),
         el('div', { class: 'field' }, [el('label', { for: 'exp-amount', text: t('ledger_expense_amount') }), amount]),
         el('div', { class: 'field' }, [el('label', { for: 'exp-note', text: t('ledger_expense_note') }), note]),
@@ -126,65 +533,18 @@
     return el(
       'div',
       { class: 'stack', style: 'gap:var(--s3)' },
-      days.map(function (day) {
-        return el('section', { class: 'ledger-day' }, [el('h3', { text: day }), el('ul', {}, byDay[day].slice().reverse().map(entryRow))]);
+      days.map(function (d) {
+        return el('section', { class: 'ledger-day' }, [el('h3', { text: d }), el('ul', {}, byDay[d].slice().reverse().map(entryRow))]);
       })
     );
-  }
-
-  function rangeChips() {
-    var options = [
-      ['7', t('ledger_range_7')],
-      ['month', t('ledger_range_month')],
-      ['all', t('ledger_range_all')],
-    ];
-    return el(
-      'div',
-      { class: 'ledger-ranges', role: 'group', 'aria-label': t('ledger_range_label') },
-      options.map(function (option) {
-        return el('button', {
-          class: 'chip' + (range === option[0] ? ' is-on' : ''),
-          type: 'button',
-          'aria-pressed': range === option[0] ? 'true' : 'false',
-          text: option[1],
-          onclick: function () {
-            range = option[0];
-            load();
-          },
-        });
-      })
-    );
-  }
-
-  function monthTable(months) {
-    return el('section', { class: 'card stack' }, [
-      el('h2', { text: t('ledger_history_title') }),
-      el('div', { class: 'ledger-table', role: 'table' }, [
-        el('div', { class: 'tr th', role: 'row' }, [
-          el('span', { role: 'columnheader', text: t('ledger_month') }),
-          el('span', { role: 'columnheader', text: t('ledger_in') }),
-          el('span', { role: 'columnheader', text: t('ledger_out') }),
-          el('span', { role: 'columnheader', text: t('ledger_net') }),
-        ]),
-      ].concat(
-        months.slice().reverse().map(function (m) {
-          return el('div', { class: 'tr', role: 'row' }, [
-            el('span', { role: 'cell', text: m.period }),
-            el('span', { role: 'cell', text: TT.baht(m.in_thb) }),
-            el('span', { role: 'cell', text: TT.baht(m.out_thb) }),
-            el('strong', { role: 'cell', text: TT.baht(m.net_thb) }),
-          ]);
-        })
-      )),
-    ]);
   }
 
   function aiCard() {
-    function link(href, label) {
-      return el('a', { class: 'btn btn-2 btn-sm', href: href, target: '_blank', rel: 'noopener', text: label });
+    function link(href, text) {
+      return el('a', { class: 'btn btn-2 btn-sm', href: href, target: '_blank', rel: 'noopener', text: text });
     }
-    return el('section', { class: 'card stack' }, [
-      el('h2', { text: t('ledger_ai_title') }),
+    return el('section', { class: 'card dash-card stack' }, [
+      label(t('ledger_ai_title'), false),
       el('p', { class: 'muted', text: t('ledger_ai_body') }),
       el('div', { class: 'ledger-links' }, [
         link('/api/ai/context', t('ledger_ai_context')),
@@ -194,24 +554,24 @@
     ]);
   }
 
-  function paint(data, months) {
+  // ---------- Page ----------
+
+  function paint(data, days, months) {
     var snap = data.snapshot;
-    TT.fill(live, [
-      el('div', { class: 'ledger-stats' }, [
-        statCard(t('ledger_today'), snap.today),
-        statCard(t('ledger_week'), snap.last_7_days),
-        statCard(t('ledger_month_to_date'), snap.month_to_date),
-      ]),
-      el('div', { class: 'note' }, [TT.icon('info'), el('span', { text: t('ledger_net_note') })]),
-    ]);
-    var list = el('section', { class: 'card stack' }, [
-      el('h2', { text: t('ledger_entries_title') }),
-      rangeChips(),
+    var entries = el('section', { class: 'card dash-card stack' }, [
+      label(t('ledger_entries_title') + ' · ' + t(currentRange()[1]), false),
       entryList(data.items || []),
       data.truncated ? el('p', { class: 'muted', text: t('ledger_truncated') }) : null,
     ]);
     if (!form) form = buildForm();
-    TT.fill(root, [live, form, list, monthTable(months.items || []), aiCard()]);
+    TT.fill(root, [
+      valueCard(days.items || [], snap),
+      el('div', { class: 'dash-grid-top' }, [hero(snap), chartCard(days.items || [], snap.as_of)]),
+      el('div', { class: 'dash-grid-mid' }, [monthsCard(months.items || [], snap.as_of), form]),
+      el('div', { class: 'note' }, [TT.icon('info'), el('span', { text: t('ledger_net_note') })]),
+      entries,
+      aiCard(),
+    ]);
   }
 
   function load() {
@@ -219,13 +579,17 @@
       .then(function (head) {
         var asOf = head.snapshot.as_of;
         var query = '/api/ledger?limit=400';
-        if (range === '7') query += '&start=' + isoDaysAgo(asOf, 6);
+        if (range === 'today') query += '&start=' + asOf;
+        else if (range === '7') query += '&start=' + isoDaysAgo(asOf, 6);
         else if (range === 'month') query += '&start=' + asOf.slice(0, 8) + '01';
-        return Promise.all([TT.get(query), TT.get('/api/ledger/summary?by=month')]);
+        return Promise.all([TT.get(query), TT.get('/api/ledger/summary?by=day'), TT.get('/api/ledger/summary?by=month')]);
       })
       .then(function (results) {
         loaded = true;
-        paint(results[0], results[1]);
+        // The form is reused, never rebuilt, so keep focus where the owner was typing.
+        var active = document.activeElement;
+        paint(results[0], results[1], results[2]);
+        if (active && form && form.contains(active)) active.focus();
       })
       .catch(function (err) {
         if (!loaded) TT.showError(root, err, load);

@@ -963,3 +963,45 @@ S.update(
         "line_aside_web": ("เปิดแชตแบบเว็บ", "Open the web chat"),
     }
 )
+
+
+# --- Summary page, laid out like the owner's life dashboard (simpler, in Ruam's colours) ---
+S.update(
+    {
+        "dash_live": ("อัปเดตเอง", "Live"),
+        "dash_chip_in": ("เข้า {amount}", "{amount} in"),
+        "dash_chip_out": ("ออก {amount}", "{amount} out"),
+        "dash_verified_row": ("รายได้ที่ยืนยันแล้ว", "Verified income"),
+        "dash_entries_row": ("จำนวนรายการ", "Entries"),
+        "dash_chart_title": ("เงินเข้ารายวัน 30 วันล่าสุด", "Money in per day, last 30 days"),
+        "dash_chart_aria": (
+            "กราฟเส้นเงินเข้าและเงินออกรายวัน 30 วัน วันที่ดีที่สุด {best} เฉลี่ยวันละ {avg}",
+            "Line chart of money in and out each day for 30 days. Best day {best}, average {avg} a day.",
+        ),
+        "dash_best": ("สูงสุด {amount}", "best {amount}"),
+        "dash_low": ("ต่ำสุด {amount}", "low {amount}"),
+        "dash_best_day": ("วันที่ดีที่สุด", "Best day"),
+        "dash_avg_day": ("เฉลี่ยต่อวัน", "Average a day"),
+        "dash_days": ("วันที่มีรายการ", "Days recorded"),
+        "dash_tip": ("{date} · เข้า {in} · ออก {out}", "{date} · in {in} · out {out}"),
+        "dash_months_title": ("รายเดือน", "Month by month"),
+        "dash_months_note": ("คงเหลือหลังหักเงินออก", "Net, after money out"),
+        "dash_months_caption": ("มีเงินเหลือ {n} จาก {m} เดือน", "Money left over in {n} of {m} months"),
+        "dash_so_far": ("ถึงตอนนี้", "so far"),
+        "dash_table": ("ดูเป็นตาราง", "Show as a table"),
+        "dash_value_label": ("เงินที่เก็บได้ · ตั้งแต่ {since}", "Money kept · since {since}"),
+        "dash_value_change": ("{amount} ใน {days} วัน", "{amount} over {days} days"),
+        "dash_value_note": (
+            "เงินเข้าลบเงินออกทั้งหมดที่บันทึกไว้ เหมือนมูลค่าพอร์ตของธุรกิจ ไม่ใช่ยอดเงินในบัญชีธนาคาร",
+            "All money in minus all money out on record: the business's own running value. It is not a bank balance.",
+        ),
+        "dash_value_aria": (
+            "กราฟเส้นเงินที่เก็บได้สะสม สูงสุด {high} ตอนนี้ {now}",
+            "Line chart of money kept over time. Highest {high}, now {now}.",
+        ),
+        "dash_value_tip": ("{date} · {amount}", "{date} · {amount}"),
+        "dash_high": ("สูงสุด {amount}", "high {amount}"),
+        "dash_range_1m": ("1 เดือน", "1M"),
+        "dash_range_3m": ("3 เดือน", "3M"),
+    }
+)
