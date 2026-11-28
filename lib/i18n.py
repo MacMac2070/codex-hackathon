@@ -877,6 +877,7 @@ S.update(
         "composer_mic_stop": ("หยุดอัดและส่ง", "Stop and send"),
         "composer_recording": ("กำลังอัดเสียง แตะอีกครั้งเพื่อส่ง", "Recording. Tap again to send"),
         "mic_denied": ("เปิดไมโครโฟนไม่ได้ พิมพ์แทนได้เลย", "The microphone could not be opened. You can type instead."),
+        "mic_failed": ("อัดเสียงไม่ได้ในเบราว์เซอร์นี้ พิมพ์แทนได้เลย", "This browser could not record the voice note. You can type instead."),
         "voice_note_name": ("ข้อความเสียง", "Voice note"),
         "hint_plus": ("แตะ + เพื่อรับเงิน ดูสรุป และอื่น ๆ", "Tap + to take a payment, see your summary and more"),
         "hint_dismiss": ("รับทราบ", "Got it"),

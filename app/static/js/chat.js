@@ -792,40 +792,72 @@
     return '';
   }
 
+  var micStarting = false; // true while the browser asks for the microphone
+
+  function releaseStream(stream) {
+    stream.getTracks().forEach(function (track) {
+      track.stop();
+    });
+  }
+
   function startRecording() {
+    if (micStarting || recording) return; // a second tap during the permission prompt
+    micStarting = true;
     navigator.mediaDevices
       .getUserMedia({ audio: true })
-      .then(function (stream) {
-        var type = audioType();
-        var recorder = type ? new window.MediaRecorder(stream, { mimeType: type }) : new window.MediaRecorder(stream);
-        var chunks = [];
-        recorder.addEventListener('dataavailable', function (event) {
-          if (event.data && event.data.size) chunks.push(event.data);
-        });
-        recorder.addEventListener('stop', function () {
-          stream.getTracks().forEach(function (track) {
-            track.stop();
-          });
-          recording = null;
-          setRecordingUi(false);
-          var mime = (recorder.mimeType || type || 'audio/webm').split(';')[0];
-          var blob = new Blob(chunks, { type: mime });
-          if (!blob.size) return;
-          var ext = mime.indexOf('mp4') !== -1 ? 'm4a' : mime.indexOf('ogg') !== -1 ? 'ogg' : 'webm';
-          uploadFile(new File([blob], t('voice_note_name') + '.' + ext, { type: mime }));
-        });
-        recording = { recorder: recorder };
-        recorder.start();
-        setRecordingUi(true);
-      })
-      .catch(function () {
-        TT.toast(t('mic_denied'), 'error');
-      });
+      .then(
+        function (stream) {
+          micStarting = false;
+          var type = audioType();
+          var recorder;
+          var chunks = [];
+          try {
+            recorder = type ? new window.MediaRecorder(stream, { mimeType: type }) : new window.MediaRecorder(stream);
+            recorder.addEventListener('dataavailable', function (event) {
+              if (event.data && event.data.size) chunks.push(event.data);
+            });
+            recorder.addEventListener('error', function () {
+              releaseStream(stream);
+              recording = null;
+              setRecordingUi(false);
+              TT.toast(t('mic_failed'), 'error');
+            });
+            recorder.addEventListener('stop', function () {
+              releaseStream(stream);
+              recording = null;
+              setRecordingUi(false);
+              var mime = (recorder.mimeType || type || 'audio/webm').split(';')[0];
+              var blob = new Blob(chunks, { type: mime });
+              if (!blob.size) return;
+              var ext = mime.indexOf('mp4') !== -1 ? 'm4a' : mime.indexOf('ogg') !== -1 ? 'ogg' : 'webm';
+              uploadFile(new File([blob], t('voice_note_name') + '.' + ext, { type: mime }));
+            });
+            recorder.start();
+          } catch (err) {
+            // The microphone opened but this browser could not record: let it go.
+            releaseStream(stream);
+            recording = null;
+            setRecordingUi(false);
+            TT.toast(t('mic_failed'), 'error');
+            return;
+          }
+          recording = { recorder: recorder };
+          setRecordingUi(true);
+        },
+        function () {
+          micStarting = false;
+          TT.toast(t('mic_denied'), 'error');
+        }
+      );
   }
 
   micBtn.addEventListener('click', function () {
-    if (recording) recording.recorder.stop();
-    else startRecording();
+    if (!recording) {
+      startRecording();
+      return;
+    }
+    // A second tap between stop() and the stop event finds it already inactive.
+    if (recording.recorder.state === 'recording') recording.recorder.stop();
   });
   syncComposerButtons();
 
