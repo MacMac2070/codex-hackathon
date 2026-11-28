@@ -38,7 +38,7 @@ def test_the_bot_speaks_first_with_the_consent_message(client):
 def test_send_records_income_and_after_cursor_pages(client):
     agree(client)
     last = messages(client)[-1]["id"]
-    assert client.post("/api/chat/send", json={"text": "ขายได้ 1,200 วันนี้"}).json() == {"ok": True}
+    assert client.post("/api/chat/send", json={"text": "ขายได้ 1,200 วันนี้"}).json() == {"ok": True, "driver": "rules"}
     new = messages(client, after=last)
     assert [m["sender"] for m in new] == ["user", "bot"]
     assert "฿1,200" in new[1]["payload"]["text"]["th"]

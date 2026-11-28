@@ -26,9 +26,10 @@ KEY_DIR = INSTANCE_DIR / "keys"
 
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 
-# Optional LLM. With no key the app uses rule-based parsing and fixture fallback.
+# Optional OpenAI model. With a key, the model drives the chat (lib/agent.py) and
+# reads uploaded images. With no key the app uses its built-in rules and fixtures.
 LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 
 # Let the model smooth the wording of the summary and nudges (off by default:

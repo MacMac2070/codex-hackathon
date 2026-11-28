@@ -284,30 +284,3 @@ def test_plain_questions_about_money_get_the_summary(agreed, text):
     card = bot_messages(agreed, "card")[-1].payload
     assert card["title"]["en"] == "Money summary"
     assert card["rows"][0]["value"] == "฿900"
-
-
-def test_a_model_answer_is_used_only_if_its_numbers_are_in_the_ledger(agreed, monkeypatch):
-    from lib import ledger, llm
-
-    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
-    chat.handle_text(agreed, "ขายได้ 900")
-    context = ledger.ai_context(agreed)
-    question = "was today better than usual?"
-
-    monkeypatch.setattr(llm, "complete_json", lambda *a, **k: {"th": "วันนี้เงินเข้า 900 บาท", "en": "Today you took in 900 baht."})
-    answer = chat.answer_question(question, context)
-    assert answer == {"th": "วันนี้เงินเข้า 900 บาท", "en": "Today you took in 900 baht."}
-    chat.handle_text(agreed, question, answer=answer)
-    assert bot_messages(agreed)[-1].payload["text"]["en"] == "Today you took in 900 baht."
-
-    monkeypatch.setattr(llm, "complete_json", lambda *a, **k: {"th": "วันนี้ได้ 5,000 บาท", "en": "You made 5,000 baht."})
-    assert chat.answer_question(question, context) is None  # 5,000 is nowhere in the ledger
-
-    def broken(*args, **kwargs):
-        raise llm.LLMError("boom")
-
-    monkeypatch.setattr(llm, "complete_json", broken)
-    assert chat.answer_question(question, context) is None
-    monkeypatch.setattr(config, "LLM_API_KEY", "")
-    assert chat.answer_question(question, context) is None  # no key, no model
-

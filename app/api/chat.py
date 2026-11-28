@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.evidence import MAX_UPLOAD_BYTES, allowed_mime
-from lib import chat, clock, config, db, ledger, messages, pipeline
+from lib import agent, chat, config, db, messages, pipeline
 from lib.types import DEMO_WORKER_ID
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -55,26 +55,27 @@ def list_messages(after: int = 0):
 
 @router.post("/chat/send")
 def send(body: SendBody):
-    parsed = None
-    answer = None
-    if config.llm_enabled():
-        # Any model call happens here, before the transaction that records the message.
-        text = body.text.strip()[: chat.MAX_TEXT]
-        with db.session_scope() as session:
-            today = clock.today_bkk(session)
-            consented = chat.is_consented(session, DEMO_WORKER_ID)
-        parsed = chat.parse_text(text, today)
-        if consented and parsed.intent == "unknown":
-            # A free-form question: let the model answer from the ledger (numbers are checked).
-            with db.session_scope() as session:
-                context = ledger.ai_context(session, DEMO_WORKER_ID)
-            answer = chat.answer_question(text, context)
+    # With a model key set, the model reads the message and chooses what the app
+    # does (lib/agent.py); otherwise the built-in rules answer.
     try:
-        with db.session_scope() as session:
-            chat.handle_text(session, body.text, DEMO_WORKER_ID, parsed=parsed, answer=answer)
+        driver = agent.handle_message(body.text, DEMO_WORKER_ID)
     except chat.ChatError as exc:
         _raise(exc)
-    return {"ok": True}
+    return {"ok": True, "driver": driver}
+
+
+@router.get("/ai/status")
+def ai_status():
+    """Who is driving the chat: an OpenAI model, or the built-in rules."""
+    return agent.status()
+
+
+@router.post("/ai/probe")
+def ai_probe():
+    """Demo only: one real call that proves the key, the model and tool calling work."""
+    if not config.ALLOW_DEV_ENDPOINTS:
+        raise HTTPException(403, "Demo endpoints are switched off.")
+    return agent.probe()
 
 
 @router.post("/chat/action")

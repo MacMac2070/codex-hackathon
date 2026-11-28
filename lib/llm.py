@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 from typing import Optional
 
 import httpx
 
 from lib import config
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(Exception):
@@ -30,6 +33,14 @@ class LLMUnavailable(LLMError):
 
 class LLMBadResponse(LLMError):
     """The model replied, but not with what was asked for (for example not JSON)."""
+
+
+class LLMRejected(LLMError):
+    """The API refused the request itself (HTTP 400), for example an unsupported parameter."""
+
+    def __init__(self, message: str, detail: str = "") -> None:
+        super().__init__(message)
+        self.detail = detail
 
 
 #: Tests set this to an `httpx.MockTransport` so nothing touches the network.
@@ -80,22 +91,78 @@ def _post(path: str, *, timeout: float, **kwargs) -> httpx.Response:
         raise LLMError(_scrub(f"could not reach the model: {type(exc).__name__}: {exc}", key)) from exc
     if response.status_code != 200:
         detail = _scrub(response.text[:300], key)
-        raise LLMError(f"the model replied with HTTP {response.status_code}: {detail}")
+        message = f"the model replied with HTTP {response.status_code}: {detail}"
+        if response.status_code == 400:
+            raise LLMRejected(message, detail)
+        raise LLMError(message)
     return response
 
 
+#: Tuning parameters sent with every chat request when the model accepts them.
+#: `reasoning_effort: none` is what current OpenAI models need for function
+#: calling over Chat Completions; older models refuse it and want `temperature`
+#: instead. A parameter a model refuses is dropped for that model and remembered.
+_TUNING = {"reasoning_effort": "none", "temperature": 0}
+_refused: dict[str, set[str]] = {}
+
+
+def _complete(body: dict, *, timeout: float) -> dict:
+    """POST one chat completion and return the assistant message."""
+    model = config.OPENAI_MODEL
+    for _ in range(len(_TUNING) + 1):
+        tuning = {name: value for name, value in _TUNING.items() if name not in _refused.get(model, set())}
+        try:
+            response = _post("/chat/completions", timeout=timeout, json={"model": model, **tuning, **body})
+        except LLMRejected as exc:
+            refused = next((name for name in tuning if name in exc.detail), None)
+            if refused is None:
+                raise
+            _refused.setdefault(model, set()).add(refused)
+            logger.info("Model %s does not accept '%s'; sending requests without it", model, refused)
+            continue
+        try:
+            message = response.json()["choices"][0]["message"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMBadResponse("the model reply was not in the expected shape") from exc
+        if not isinstance(message, dict):
+            raise LLMBadResponse("the model reply was not in the expected shape")
+        return message
+    raise LLMError("the model refused every request variant")  # pragma: no cover - loop always returns or raises
+
+
 def _chat(messages: list, *, timeout: float, json_mode: bool) -> str:
-    body: dict = {"model": config.OPENAI_MODEL, "messages": messages, "temperature": 0}
+    body: dict = {"messages": messages}
     if json_mode:
         body["response_format"] = {"type": "json_object"}
-    response = _post("/chat/completions", timeout=timeout, json=body)
-    try:
-        content = response.json()["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError) as exc:
-        raise LLMBadResponse("the model reply was not in the expected shape") from exc
+    content = _complete(body, timeout=timeout).get("content")
     if not isinstance(content, str) or not content.strip():
         raise LLMBadResponse("the model reply was empty")
     return content
+
+
+def chat_with_tools(messages: list, tools: list, *, timeout: float = 20) -> dict:
+    """One step of a tool-calling conversation.
+
+    Returns `{"content": str, "tool_calls": [{"id", "name", "arguments": dict}], "raw": dict}`.
+    `raw` is the assistant message as the API sent it: append it to `messages`,
+    then one `{"role": "tool", "tool_call_id", "content"}` per call, and call again.
+    """
+    _key()
+    message = _complete({"messages": messages, "tools": tools}, timeout=timeout)
+    calls = []
+    for call in message.get("tool_calls") or []:
+        try:
+            name = call["function"]["name"]
+            raw = call["function"].get("arguments") or "{}"
+            arguments = json.loads(raw) if isinstance(raw, str) else raw
+            call_id = call["id"]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise LLMBadResponse("the model asked for a tool in a form that could not be read") from exc
+        if not isinstance(arguments, dict) or not isinstance(name, str) or not isinstance(call_id, str):
+            raise LLMBadResponse("the model asked for a tool in a form that could not be read")
+        calls.append({"id": call_id, "name": name, "arguments": arguments})
+    content = message.get("content")
+    return {"content": content if isinstance(content, str) else "", "tool_calls": calls, "raw": message}
 
 
 def _messages(prompt: str, system: Optional[str], file: Optional[dict]) -> list:
@@ -171,13 +238,13 @@ _AUDIO_EXTENSIONS = {
 
 
 def transcribe(audio: bytes, mime: str) -> str:
-    """Speech to text. The model name comes from `OPENAI_TRANSCRIBE_MODEL` (default whisper-1)."""
+    """Speech to text. The model name comes from `OPENAI_TRANSCRIBE_MODEL` (default gpt-transcribe)."""
     _key()
     if not audio:
         raise LLMError("the audio clip is empty")
     mime = (mime or "application/octet-stream").split(";")[0].strip().lower()
     filename = f"voice.{_AUDIO_EXTENSIONS.get(mime, 'm4a')}"
-    model = os.getenv("OPENAI_TRANSCRIBE_MODEL", "whisper-1")
+    model = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-transcribe")
     response = _post(
         "/audio/transcriptions",
         timeout=45,

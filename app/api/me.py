@@ -36,6 +36,7 @@ def me():
                 "nudge_level": worker.nudge_level,
             },
             "llm_enabled": config.llm_enabled(),
+            "llm_model": config.OPENAI_MODEL if config.llm_enabled() else None,
             "line_enabled": config.line_enabled(),
             "clock": {"now_bkk": clock.now_bkk(session).isoformat(timespec="minutes")},
         }

@@ -2,13 +2,13 @@
 
 Design rules (see PLAN.md):
 - The owner should rarely have to type. Most replies are one tap.
-- AI only reads and words things. Recording, tiers and totals are plain code.
+- A model may choose what to do (lib/agent.py) and word things. Recording,
+  tiers and totals are plain code, and this file works with no model at all.
 - Anything that shares data goes through an approval card. Only a tap on that
   card's button can run it; typed text and model output never can.
 """
 from __future__ import annotations
 
-import json
 import logging
 import re
 from datetime import date, timedelta
@@ -765,127 +765,20 @@ def decide(session: Session, action_id: str, decision: str, worker_id: str = DEM
     return action.status
 
 
-# --- Parsing ----------------------------------------------------------------
-
-_LLM_INTENTS = {
-    "income", "expense", "summary", "passport", "share", "statement", "readiness",
-    "pause", "resume", "stop", "less", "more", "help", "greeting", "unknown",
-}
-_LLM_SYSTEM = (
-    "You read one short chat message from a Thai small-business owner and return JSON only: "
-    '{"intent": one of ' + ", ".join(sorted(_LLM_INTENTS)) + ', "amount_thb": integer or null, '
-    '"date": "YYYY-MM-DD" or null, "label": "Cash sales" | "Transfer sales" | "Delivery income" | null}. '
-    "Use only what the message says. Never guess an amount. Today is {today}."
-)
-
-
-def _llm_parse(text: str, today: date) -> Optional[parser.ParsedMessage]:
-    from lib import llm  # optional module; only used when a key is set
-
-    # A short timeout: this runs inside the request, and the rule-based result is the fallback.
-    data = llm.complete_json(text, system=_LLM_SYSTEM.replace("{today}", today.isoformat()), timeout=8)
-    intent = data.get("intent")
-    if intent not in _LLM_INTENTS or intent == "unknown":
-        return None
-    amount = data.get("amount_thb")
-    if intent in ("income", "expense"):
-        if not isinstance(amount, int) or isinstance(amount, bool) or not (0 < amount <= parser.MAX_AMOUNT):
-            return None
-        # A model may only report an amount that is literally present in the message.
-        if amount not in [found for _, found in parser.find_amounts(text)]:
-            return None
-    day = data.get("date")
-    try:
-        day = date.fromisoformat(day).isoformat() if day else today.isoformat()
-    except (TypeError, ValueError):
-        day = today.isoformat()
-    label = data.get("label") if data.get("label") in ("Cash sales", "Transfer sales", "Delivery income") else None
-    return parser.ParsedMessage(
-        intent=intent,
-        amount_thb=amount if intent in ("income", "expense") else None,
-        date=day if intent in ("income", "expense") else None,
-        label=(label or capture.CASH_LABEL) if intent == "income" else None,
-        confidence=0.8,
-        raw_text=text,
-    )
-
-
-_ANSWER_SYSTEM = (
-    "You answer one question from the owner of a small Thai business about their own money, "
-    "using ONLY the JSON ledger context provided. Reply with JSON only: "
-    '{"th": "<answer in Thai>", "en": "<answer in English>"}. Two or three plain sentences in each language. '
-    "Use only numbers that appear in the context; never estimate, add up or invent a figure that is not there. "
-    "If the context cannot answer the question, say so plainly. "
-    "Never give financial advice, never recommend borrowing or any product, and never judge the owner."
-)
-
-
-def answer_question(text: str, context: dict) -> Optional[dict]:
-    """Let a model answer a free-form question from the ledger. Returns `{th, en}`
-    or None. Touches no database: run it before opening a session.
-
-    The model only words the answer. Plain code checks that every number in it
-    appears in the ledger context, and drops the answer if not.
-    """
-    if not config.llm_enabled():
-        return None
-    try:
-        from lib import llm
-        from lib.summary import unsupported_numbers
-
-        reply = llm.complete_json(
-            "Question: " + text + "\n\nLedger context:\n" + json.dumps(context, ensure_ascii=False),
-            system=_ANSWER_SYSTEM,
-            timeout=12,
-        )
-        th, en = reply.get("th"), reply.get("en")
-        if not isinstance(th, str) or not isinstance(en, str) or not th.strip() or not en.strip():
-            return None
-        if len(th) > 600 or len(en) > 600:
-            return None
-        allowed = {"context": context, "question": text}
-        if unsupported_numbers(th, allowed) or unsupported_numbers(en, allowed):
-            logger.warning("A model answer used numbers that are not in the ledger; it was not shown")
-            return None
-        return {"th": th.strip(), "en": en.strip()}
-    except Exception as exc:  # noqa: BLE001 - the built-in help is the fallback
-        logger.warning("Answering from the ledger failed: %s", exc)
-        return None
-
-
-def parse_text(text: str, today: date) -> parser.ParsedMessage:
-    """Rules first; a model only if the rules cannot read the message and a key is set.
-
-    Touches no database, so callers run it BEFORE opening a session: a model call
-    must never happen while a database transaction is open.
-    """
-    parsed = parser.parse_message(text, today)
-    if parsed.intent == "unknown" and config.llm_enabled():
-        try:
-            parsed = _llm_parse(text, today) or parsed
-        except Exception as exc:  # noqa: BLE001 - the rule-based result stands
-            logger.warning("LLM parsing failed, using the rule-based parser: %s", exc)
-    return parsed
-
-
 # --- Entry points -----------------------------------------------------------
 
 
-def handle_text(
-    session: Session,
-    text: str,
-    worker_id: str = DEMO_WORKER_ID,
-    parsed: Optional[parser.ParsedMessage] = None,
-    answer: Optional[dict] = None,
-) -> None:
-    """Handle one typed message. Pass `parsed` (from `parse_text`, run outside the
-    session) to allow model help; without it only the rule-based parser is used.
-    `answer` is an optional `{th, en}` reply from `answer_question`, used only
-    when the message is not something the app acts on."""
+def handle_text(session: Session, text: str, worker_id: str = DEMO_WORKER_ID, echo: bool = True) -> None:
+    """Handle one typed message with the built-in rules (no model).
+
+    This is the whole chat when no model key is set, and the fallback when a
+    model is driving (see `lib/agent.py`). Pass `echo=False` when the owner's
+    message is already in the conversation."""
     text = (text or "").strip()[:MAX_TEXT]
     if not text:
         raise ChatError(422, "The message is empty.")
-    messages.user_text(session, text, worker_id)
+    if echo:
+        messages.user_text(session, text, worker_id)
     if not is_consented(session, worker_id):
         if parser.parse_message(text, clock.today_bkk(session)).intent == "consent":
             _agree(session, worker_id)
@@ -893,8 +786,7 @@ def handle_text(
             send_consent_request(session, worker_id)
         return
 
-    if parsed is None or parsed.raw_text != text:
-        parsed = parser.parse_message(text, clock.today_bkk(session))
+    parsed = parser.parse_message(text, clock.today_bkk(session))
     intent = parsed.intent
     # Right after "Take payment", a bare number is the amount to charge, not a sale to record.
     awaiting = _awaiting_charge_amount(session, worker_id)
@@ -910,9 +802,6 @@ def handle_text(
         _expense(session, worker_id, parsed)
     elif intent == "summary":
         summary_card(session, worker_id)
-    elif intent == "unknown" and answer:
-        # A model answered a free-form question from the ledger; its numbers were checked.
-        messages.text(session, answer["th"], answer["en"], main_quick_replies(), worker_id)
     elif intent == "passport":
         passport_card(session, worker_id)
     elif intent == "share":
