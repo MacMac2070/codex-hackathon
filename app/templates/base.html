@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5c5c">
+  <title>{{ t(title_key) }} · {{ t('app_name') }}</title>
+  {# Sarabun ships with the app (app/static/fonts). The Google Fonts copy is an optional
+     extra for the in-between weights and never blocks the page if there is no network. #}
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f0a202'/%3E%3Cpath d='M9 23V13a7 7 0 0 1 14 0v10' fill='none' stroke='%2312202b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body class="page-{{ page }}{% if public %} is-public{% endif %}">
+  <a class="skip" href="#main">{{ t('skip_to_content') }}</a>
+  <div class="shell">
+    <header class="appbar">
+      {% if public %}
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
+        <span>{{ t('app_name') }}<span class="brand-sub">{{ t('brand_sub_public') }}</span></span>
+      </span>
+      {% else %}
+      <a class="brand" href="{{ url('/chat') }}">
+        <span class="brand-mark" aria-hidden="true">{{ t('brand_letter') }}</span>
+        <span>{{ t('app_name') }}<span class="brand-sub">{{ t('brand_sub') }}</span></span>
+      </a>
+      {% endif %}
+      <span class="appbar-space"></span>
+      <nav class="langs" aria-label="{{ t('language') }}">
+        <a href="{{ lang_url('th') }}" lang="th" {% if lang == 'th' %}aria-current="true"{% endif %}>ไทย</a>
+        <a href="{{ lang_url('en') }}" lang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+      </nav>
+    </header>
+
+    <main class="main" id="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="disclaimer">{{ t('footer_disclaimer') }}</footer>
+
+    {% if not public %}
+    <nav class="tabbar" aria-label="{{ t('nav_label') }}">
+      <a href="{{ url('/chat') }}" {% if tab == 'chat' %}aria-current="page"{% endif %}>{{ icon('chat') }}<span>{{ t('nav_chat') }}</span></a>
+      <a href="{{ url('/passport') }}" {% if tab == 'passport' %}aria-current="page"{% endif %}>{{ icon('passport') }}<span>{{ t('nav_passport') }}</span></a>
+      <a href="{{ url('/consent') }}" {% if tab == 'share' %}aria-current="page"{% endif %}>{{ icon('share') }}<span>{{ t('nav_share') }}</span></a>
+      <a href="{{ url('/more') }}" {% if tab == 'more' %}aria-current="page"{% endif %}>{{ icon('more') }}<span>{{ t('nav_more') }}</span></a>
+    </nav>
+    {% endif %}
+  </div>
+
+  <div class="toasts" id="tt-toasts" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="tt-config">{{ config_json }}</script>
+  <script type="application/json" id="tt-i18n">{{ i18n_json }}</script>
+  <script type="application/json" id="tt-icons">{{ icons_json }}</script>
+  {% if mock %}<script src="{{ asset('js/mock.js') }}"></script>{% endif %}
+  <script src="{{ asset('js/core.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('nav_more') }}</h1>
+</div>
+<nav class="menu" aria-label="{{ t('nav_more') }}">
+  <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  <a href="{{ url('/activity') }}"><span class="ico">{{ icon('list') }}</span><span><strong>{{ t('activity_title') }}</strong><span class="d">{{ t('more_activity') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  <a href="{{ url('/admin') }}"><span class="ico">{{ icon('settings') }}</span><span><strong>{{ t('admin_title') }}</strong><span class="d">{{ t('more_admin') }}</span></span>{{ icon('chevron', 'go') }}</a>
+</nav>
+<div class="note">{{ icon('info') }}<span>{{ t('more_about') }}</span></div>
+{% endblock %}

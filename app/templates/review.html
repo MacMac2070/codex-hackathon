@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('review_title') }}</h1>
+  <p>{{ t('review_intro') }}</p>
+</div>
+<div class="note">{{ icon('info') }}<span>{{ t('review_note') }}</span></div>
+<div id="review-root" class="stack"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/passport-view.js') }}"></script>
+<script src="{{ asset('js/review.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('admin_title') }}</h1>
+  <p>{{ t('admin_intro') }}</p>
+</div>
+
+<div id="autoseed" hidden></div>
+
+<section class="card stack" aria-labelledby="clock-h">
+  <h2 id="clock-h">{{ t('admin_clock_title') }}</h2>
+  <div class="row wrap" id="admin-clock" aria-live="polite"><span class="muted small">{{ t('demo_clock_loading') }}</span></div>
+  <div class="control-grid">
+    <button class="btn btn-2" type="button" data-control="hour">{{ t('admin_hour') }}</button>
+    <button class="btn btn-2" type="button" data-control="day">{{ t('demo_day') }}</button>
+    <button class="btn btn-2" type="button" data-control="week">{{ t('admin_week') }}</button>
+  </div>
+</section>
+
+<section class="card stack" aria-labelledby="data-h">
+  <h2 id="data-h">{{ t('admin_data_title') }}</h2>
+  <button class="btn btn-block" type="button" data-control="seed">{{ t('demo_seed') }}</button>
+  <div class="field">
+    <label for="pay-amount">{{ t('admin_pay_amount') }}</label>
+    <div class="row">
+      <input class="input num grow" id="pay-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="350">
+      <button class="btn btn-2" type="button" data-control="pay">{{ t('demo_pay_short') }}</button>
+    </div>
+    <span class="hint">{{ t('admin_pay_hint') }}</span>
+  </div>
+</section>
+
+<section class="card stack" aria-labelledby="jobs-h">
+  <h2 id="jobs-h">{{ t('admin_jobs_title') }}</h2>
+  <p class="muted small">{{ t('admin_jobs_hint') }}</p>
+  <div class="control-grid">
+    <button class="btn btn-2" type="button" data-control="morning">{{ t('demo_morning') }}</button>
+    <button class="btn btn-2" type="button" data-control="evening">{{ t('demo_evening') }}</button>
+    <button class="btn btn-2" type="button" data-control="weekly">{{ t('demo_weekly') }}</button>
+    <button class="btn btn-2" type="button" data-control="nudges">{{ t('admin_nudges') }}</button>
+  </div>
+</section>
+
+<section class="card stack" aria-labelledby="status-h">
+  <h2 id="status-h">{{ t('admin_status_title') }}</h2>
+  <div id="admin-status" class="stack"><span class="muted small">{{ t('loading') }}</span></div>
+</section>
+
+<section class="card stack simulated">
+  <h2>{{ t('activity_reset_title') }}</h2>
+  <p class="small">{{ t('activity_reset_body') }}</p>
+  <button class="btn btn-danger" type="button" data-control="reset">{{ t('demo_reset') }}</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/admin.js') }}"></script>
+{% endblock %}

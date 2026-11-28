@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="state" style="margin-top:var(--s5)">
+  {{ icon('clock' if kind == 'gone' else 'info', 'icon-lg') }}
+  <h1>{{ t('error_' ~ kind ~ '_title') }}</h1>
+  <p>{{ t('error_' ~ kind ~ '_body') }}</p>
+  <div class="actions">
+    <a class="btn" href="{{ url('/chat') }}">{{ t('error_home') }}</a>
+  </div>
+</div>
+{% endblock %}

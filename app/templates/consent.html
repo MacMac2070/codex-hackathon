@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('consent_title') }}</h1>
+  <p>{{ t('consent_intro') }}</p>
+</div>
+
+<div class="sharing">
+  <div class="col yes">
+    <h3>{{ icon('check') }} {{ t('consent_shared_title') }}</h3>
+    <ul class="ticks">
+      <li>{{ icon('check') }}<span>{{ t('consent_shared_1') }}</span></li>
+      <li>{{ icon('check') }}<span>{{ t('consent_shared_2') }}</span></li>
+      <li>{{ icon('check') }}<span>{{ t('consent_shared_3') }}</span></li>
+    </ul>
+  </div>
+  <div class="col no">
+    <h3>{{ icon('x') }} {{ t('consent_not_title') }}</h3>
+    <ul class="ticks">
+      <li>{{ icon('x') }}<span>{{ t('consent_not_1') }}</span></li>
+      <li>{{ icon('x') }}<span>{{ t('consent_not_2') }}</span></li>
+      <li>{{ icon('x') }}<span>{{ t('consent_not_3') }}</span></li>
+    </ul>
+  </div>
+</div>
+
+<form class="card stack" id="share-form" novalidate>
+  <h2>{{ t('consent_create_title') }}</h2>
+  <dl class="kv">
+    <div><dt>{{ t('consent_purpose') }}</dt><dd>{{ t('consent_purpose_value') }}</dd></div>
+    <div><dt>{{ t('consent_withdraw') }}</dt><dd>{{ t('consent_withdraw_value') }}</dd></div>
+  </dl>
+  <div class="field">
+    <label for="recipient">{{ t('consent_recipient') }}</label>
+    <input class="input" id="recipient" type="text" autocomplete="off" value="{{ t('consent_recipient_default') }}">
+    <div class="chips" aria-label="{{ t('consent_recipient_presets') }}">
+      <button class="chip" type="button" data-recipient="{{ t('consent_preset_1') }}">{{ t('consent_preset_1') }}</button>
+      <button class="chip" type="button" data-recipient="{{ t('consent_preset_2') }}">{{ t('consent_preset_2') }}</button>
+      <button class="chip" type="button" data-recipient="{{ t('consent_preset_3') }}">{{ t('consent_preset_3') }}</button>
+    </div>
+  </div>
+  <div class="field">
+    <span class="label" id="days-label">{{ t('consent_duration') }}</span>
+    <div class="chips" role="group" aria-labelledby="days-label">
+      <button class="chip" type="button" data-days="7" aria-pressed="false">{{ t('days_n', n=7) }}</button>
+      <button class="chip" type="button" data-days="30" aria-pressed="true">{{ t('days_n', n=30) }}</button>
+      <button class="chip" type="button" data-days="90" aria-pressed="false">{{ t('days_n', n=90) }}</button>
+    </div>
+  </div>
+  <button class="btn btn-block" type="submit">{{ icon('link') }} {{ t('consent_create') }}</button>
+  <div id="created" hidden></div>
+  <p class="muted xs">{{ t('consent_law_note') }}</p>
+</form>
+
+<section class="section" aria-labelledby="links-h">
+  <h2 id="links-h">{{ t('consent_links_title') }}</h2>
+  <div id="links" class="stack" aria-live="polite"></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/consent.js') }}"></script>
+{% endblock %}

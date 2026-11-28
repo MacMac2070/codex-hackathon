@@ -1,33 +1,190 @@
-# Project name (TBC)
+# TangTua AI (ตั้งตัว AI)
 
-One-line summary of what the project does.
+A proactive financial assistant that lives in a LINE-style chat. It records a small business's income
+as automatically as possible, checks it against bank deposits, and turns it into a signed Financial
+Passport the owner can share with a lender.
 
 > Built at the TSIN x OpenAI Codex Hackathon, London, 28 November 2026. Track: Financial Inclusion.
 > Note: the underlying idea existed before the event. All code in this repo was written during the event.
 
+**Prototype, synthetic data, not a credit decision.** Every name, amount and account number is
+invented. Every external integration is simulated and labelled "simulated" in the app.
+
 ## Problem
-Who has the problem, and what is hard for them today?
+
+Market vendors, small shops and riders in Thailand often earn steadily but cannot prove it. They have
+no payslips, their income is spread across cash, PromptPay and several apps, and keeping books is
+extra work at the end of a long day. Lenders that cannot see the income either decline or price for
+the unknown, and informal credit fills the gap at a very high cost.
+
+- **20.9 million** people in Thailand work informally, **52.4%** of everyone employed (National
+  Statistical Office, Informal Employment Survey 2025).
+- The Bank of Thailand's own example of a loan-shark advert: borrow 10,000 baht and repay 150 baht a
+  day for 90 days. That is 13,500 baht back, which the Bank puts at **140% a year**. Regulated
+  ceilings are far lower: 25% for personal loans under supervision and 33% for nano finance.
 
 ## Target users
-Who exactly, and roughly how many?
+
+- **Owners:** market vendors, small shops and gig riders who already use LINE every day. LINE
+  reported 56 million monthly active users in Thailand in late 2025.
+- **Lenders:** nano-finance and small-loan providers who are allowed to use alternative data but
+  need evidence they can trust and check.
 
 ## Solution
-What it does, in 3 to 4 bullets.
+
+- **It records income with almost no effort.** PromptPay payments are recorded by themselves
+  (simulated). The evening check-in is one tap. A typed message such as "ขายได้ 1,200" works too,
+  with no AI key needed.
+- **It checks what it records.** The owner drops any file into the chat (bank statement, earnings
+  screenshot). The app works out what it is, matches platform payouts to bank deposits, and gives
+  every line a tier: bank-verified, payment-verified, platform-reported, confirmed estimate,
+  self-declared, or flagged. A flagged line is a possible issue that is not counted. It is never an
+  accusation.
+- **It produces a Financial Passport a lender can verify.** Every figure has a source trail. The
+  Passport is signed (Ed25519), so any changed number fails verification. Sharing uses a link that
+  expires, can be revoked with one tap and logs every view.
+- **It speaks first, but never acts alone.** It sends a short brief, a weekly summary and nudges
+  about what needs the owner. Sharing only happens through a fixed approval button; typed text or a
+  model can never trigger it.
+
+AI reads and words things. Plain code decides tiers, totals and flags.
 
 ## Demo
-How to see it working (link, screenshots, or short video).
+
+Start the app (see below), open <http://127.0.0.1:8000> on a phone-sized window and follow this
+90-second script.
+
+1. **Load the demo.** In the chat, open **Demo controls (simulated)** and tap **Load demo data**.
+   This loads about three months of income for Somchai K., a grilled-pork stall.
+2. **A payment arrives by itself.** Tap **Simulate a PromptPay payment**. A payment bubble appears
+   in the chat. Nothing was typed.
+3. **One-tap check-in.** Tap **Evening check-in now**, then **Same as usual**. A confirmed estimate
+   for today's cash sales is recorded.
+4. **Sunday summary.** Tap **Run Sunday summary now**. The weekly card shows income by source, how
+   much is verified, and the next step to make the record more complete.
+5. **Passport and statement.** Tap **Open Passport**. Tap any line to see its source trail. The
+   courier line is struck through: "Possible issue detected. Not counted." Open a monthly statement
+   PDF from the same page.
+6. **Share, with consent.** Back in the chat tap **Share with a lender**, then **Yes, share** on the
+   approval card. Open the lender view from the card: Passport, signature check, indicative loan
+   products and the true-APR calculator.
+7. **A tampered number fails.** On the verification page tap **Tamper demo (simulated)**. One number
+   in the stored copy is edited and verification fails. Tap **Restore**.
+8. **The owner is told.** Back in the chat: "Your lender opened your Passport."
+
+To show the evidence flow from an empty state instead: tap **Reset**, agree to the consent message,
+and drop the files from `data/synthetic/` into the chat. The app reads them, matches them and posts
+the result by itself.
 
 ## How to run it
-Setup steps and any environment variables needed (do not commit keys; use a local `.env` file).
+
+Python 3.11 or newer. No API keys, accounts or build step are needed.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Then open <http://127.0.0.1:8000>. The database, the signing key and the demo owner are created on
+first start, inside the git-ignored `instance/` folder.
+
+Run the tests with `pytest`.
+
+**Optional settings.** Copy `.env.example` to `.env` (never commit it).
+
+| Variable | What it adds |
+| --- | --- |
+| `OPENAI_API_KEY` | Vision reading of earnings screenshots and PDFs, parsing of unusual messages, voice notes. Without it the app uses the rule-based Thai/English parser, reads CSV statements with plain code, and reads the sample files from their expected outputs (shown as "simulated") |
+| `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` | A real LINE bot (below) |
+| `BASE_URL` | The public address used in share links |
+
+### Connect real LINE
+
+The chat at `/chat` is a simulator and needs nothing. To use a real LINE bot as well:
+
+1. Create a Messaging API channel in the LINE Developers console. Copy its channel secret and a
+   channel access token into `.env`.
+2. Give the app a public HTTPS address: `ngrok http 8000`. Put that address in `.env` as `BASE_URL`.
+3. In the console set the webhook URL to `https://<your-ngrok-address>/webhook/line`, enable "Use
+   webhook" and switch off auto-reply messages.
+4. Restart the app, add the bot as a friend and send it a message. The first LINE user to message
+   the bot becomes the owner of this single-user demo; others are ignored.
+
+The simulator and the LINE webhook share one handler, so they behave the same. The LINE path has unit
+tests for signature checking and message conversion but has not been run against a live channel.
 
 ## How we used Codex
-Concrete examples: coding, iteration, debugging, testing, and other build work.
+
+> **To be completed by the team.** Describe your real use of Codex here: coding, iteration,
+> debugging, testing and other build work.
+>
+> Note for the team: the commits on this branch carry `Co-Authored-By: Claude` lines because this
+> build was produced with Claude Code. Please describe tool use as it actually happened and check it
+> against the event rules.
 
 ## Impact and scalability
-What changes for users, and how it could grow beyond the hackathon.
+
+- **For owners:** a record of income that builds itself, and evidence they control. They choose who
+  sees it, for how long, and can withdraw access at any time.
+- **For lenders:** income evidence with a source trail and a signature, instead of screenshots sent
+  by chat. It supports a human decision; it does not make one.
+- **Beyond the hackathon:** replace the simulated feeds with real ones. Bank merchant apps already
+  send payment alerts into LINE, and the Bank of Thailand's "Your Data" programme is designed for
+  consent-based sharing of a customer's own financial data. A pilot with one nano-finance lender and
+  one market would test whether verified records change approval rates and pricing.
 
 ## Limitations and next steps
-What is not done yet, and what we would build next.
+
+Assumptions made while building:
+
+- **Income only.** Expenses are acknowledged in chat but not recorded.
+- **One demo owner, no login.** Owner pages are open to anyone who can reach the server.
+- **Simulated integrations.** PromptPay payments, the bank feed and (without a key) the reading of
+  images and PDFs are simulated. Real LINE is optional and untested against a live channel.
+- **Illustrative loan products.** They are modelled on regulated product types with no brand names.
+  The 25%, 24% and 33% ceilings come from a Bank of Thailand notice; the 36% pico ceiling was not
+  confirmed against a primary source. Eligibility is indicative and is not a credit decision.
+- **The tamper check supports a judgement.** It raises or lowers confidence from metadata and
+  arithmetic. It never proves a file was changed.
+- **Signing is a demonstration.** One local Ed25519 key, no rotation or hardware protection. This is
+  not bank-grade security.
+- **Proactive messages.** At most one nudge a day, none between 21:00 and 08:00 Thailand time, none
+  before the owner allows them. The evening check-in and the Sunday summary are routines the owner
+  opts into. The demo clock is simulated so a daytime demo outside Thailand is not blocked by quiet
+  hours.
+- **The share link appears in the chat history**, as it would in LINE. Only its hash is stored for
+  checking links.
+- **Thai in the PDF statement** is limited to short headings, because the PDF library does not fully
+  shape Thai text.
+
+Next: real payment and statement feeds with consent, expenses for a true profit view, accounts and
+login, key management, and testing outcomes across age, gender and region before any real use.
 
 ## Team
-Names of the three team members.
+
+> **To be completed by the team:** names of the three team members.
+
+## For developers
+
+- `PLAN.md` is the short build plan. `docs/API.md` is the API and page contract.
+- `lib/` holds the logic (matching, metrics, signing, chat, nudges). `app/api/` holds the JSON API,
+  `app/pages/` and `app/templates/` the pages. `data/synthetic/` holds the synthetic evidence files
+  and the outputs they must produce.
+- The synthetic set is a regression target: average monthly income 18,000 baht, range 16,300 to
+  20,000, 3 of 3 stable months, 81% verified, one flagged line.
+
+## Sources
+
+- National Statistical Office of Thailand, Informal Employment Survey 2025:
+  <https://www.nso.go.th/nsoweb/storage/survey_detail/2026/20251126091907_74347.pdf>
+- Bank of Thailand, informal lending explainer with the 150-baht-a-day example:
+  <https://www.bot.or.th/th/satang-story/fraud/loan-shark.html>
+- Bank of Thailand, interest ceilings for supervised lenders:
+  <https://www.bot.or.th/content/dam/bot/documents/th/our-services/bot-license-check/interest.pdf>
+- Bank of Thailand, "Your Data" programme:
+  <https://www.bot.or.th/th/financial-innovation/digital-finance/open-data/Your_Data_Project.html>
+- DataReportal, Digital 2026: Thailand (LINE user figure):
+  <https://datareportal.com/reports/digital-2026-thailand>
+- Sarabun font, SIL Open Font License (`app/static/fonts/OFL.txt`).

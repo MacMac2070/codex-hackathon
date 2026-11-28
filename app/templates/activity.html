@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('activity_title') }}</h1>
+  <p>{{ t('activity_intro') }}</p>
+</div>
+
+<section class="card stack" aria-labelledby="contact-h">
+  <h2 id="contact-h">{{ t('contact_title') }}</h2>
+  <div class="row wrap" id="contact-status" aria-live="polite"><span class="muted small">{{ t('loading') }}</span></div>
+  <div class="control-grid">
+    <button class="btn btn-2" type="button" data-act="pause_day">{{ t('contact_pause_day') }}</button>
+    <button class="btn btn-2" type="button" data-act="pause_week">{{ t('contact_pause_week') }}</button>
+    <button class="btn" type="button" data-act="resume">{{ t('contact_resume') }}</button>
+    <button class="btn btn-2" type="button" data-act="less">{{ t('contact_less') }}</button>
+    <button class="btn btn-2" type="button" data-act="more">{{ t('contact_more') }}</button>
+    <button class="btn btn-danger" type="button" data-act="stop">{{ t('contact_stop') }}</button>
+  </div>
+  <p class="muted xs">{{ t('contact_hint') }}</p>
+</section>
+
+<section class="section" aria-labelledby="log-h">
+  <h2 id="log-h">{{ t('activity_log_title') }}</h2>
+  <div id="activity-root" class="stack" aria-live="polite"></div>
+</section>
+
+<section class="card stack simulated">
+  <h2>{{ t('activity_reset_title') }}</h2>
+  <p class="small">{{ t('activity_reset_body') }}</p>
+  <button class="btn btn-danger" type="button" data-act="reset">{{ t('demo_reset') }}</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/activity.js') }}"></script>
+{% endblock %}

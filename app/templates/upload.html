@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('upload_title') }}</h1>
+  <p>{{ t('upload_intro') }}</p>
+</div>
+
+<input type="file" id="file-input" class="sr-only" multiple tabindex="-1" aria-hidden="true">
+<button class="dropzone" type="button" id="dropzone">
+  {{ icon('upload', 'icon-lg') }}
+  <strong>{{ t('upload_drop_title') }}</strong>
+  <span>{{ t('upload_drop_hint') }}</span>
+</button>
+
+<div class="note note-ok" id="passport-note" role="status" hidden></div>
+
+<section class="section" aria-labelledby="evidence-h">
+  <h2 id="evidence-h">{{ t('upload_list_title') }}</h2>
+  <div id="evidence" class="stack" aria-live="polite"></div>
+</section>
+
+<details class="fold">
+  <summary>{{ icon('edit', 'icon-sm') }} {{ t('declare_title') }}</summary>
+  <form class="fold-body" id="declare-form" novalidate>
+    <p class="muted small">{{ t('declare_hint') }}</p>
+    <div class="field">
+      <label for="declare-label">{{ t('declare_label') }}</label>
+      <input class="input" id="declare-label" type="text" autocomplete="off" placeholder="{{ t('declare_label_ph') }}">
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="declare-amount">{{ t('declare_amount') }}</label>
+        <input class="input num" id="declare-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="3000">
+      </div>
+      <div class="field">
+        <label for="declare-month">{{ t('declare_month') }}</label>
+        <select class="input" id="declare-month"></select>
+      </div>
+    </div>
+    <p class="field-error" id="declare-error" role="alert" hidden></p>
+    <button class="btn" type="submit">{{ t('declare_submit') }}</button>
+  </form>
+</details>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/upload.js') }}"></script>
+{% endblock %}
