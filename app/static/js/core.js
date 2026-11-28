@@ -80,6 +80,7 @@
 
   var fMonth = fmt({ month: 'long', year: 'numeric', timeZone: 'UTC' });
   var fDate = fmt({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  var fDay = fmt({ day: '2-digit', month: 'short', timeZone: 'UTC' });
   var fDateTime = fmt({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: BKK });
   var fTime = fmt({ hour: '2-digit', minute: '2-digit', hour12: false, timeZone: BKK });
 
@@ -100,6 +101,12 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
     if (!m) return ymd || '-';
     return fDate.format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+  };
+  // "03 Nov": the date column of a passbook row, where the month heading gives the year.
+  TT.fmtDay = function (ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+    if (!m) return ymd || '';
+    return fDay.format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
   };
   TT.fmtDateTime = function (iso) {
     var d = new Date(iso);

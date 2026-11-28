@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b5c5c">
+  <meta name="theme-color" content="#ebefea">
   <title>{{ t(title_key) }} · {{ t('app_name') }}</title>
-  {# Sarabun ships with the app (app/static/fonts). The Google Fonts copy is an optional
-     extra for the in-between weights and never blocks the page if there is no network. #}
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f0a202'/%3E%3Cpath d='M9 23V13a7 7 0 0 1 14 0v10' fill='none' stroke='%2312202b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="preload" href="/static/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  {# Every font ships with the app (app/static/fonts, SIL Open Font License), so the
+     page needs no network: Anuphan for labels, IBM Plex Sans Thai Looped for text,
+     IBM Plex Mono for amounts. The two Thai cuts seen first are preloaded. #}
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ebefea' stroke='%231c6b43' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%231c6b43' stroke-width='1.25'/%3E%3Cpath d='M11 21.5v-6a5 5 0 0 1 10 0v6' fill='none' stroke='%231c6b43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/PlexThaiLooped-400-thai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/Anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="page-{{ page }}{% if public %} is-public{% endif %}">

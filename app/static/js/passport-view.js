@@ -34,15 +34,42 @@
     return el('span', { class: 'badge badge-lg badge-' + tone }, [TT.icon(icon), t(key)]);
   };
 
+  // The same status as a rubber stamp, with the verified share pressed under it.
+  PV.stamp = function (summary) {
+    var share = Number((summary && summary.verified_share) || 0);
+    var key = 'status_none';
+    var tone = 'neutral';
+    if (share >= 0.995) {
+      key = 'status_verified';
+      tone = 'ok';
+    } else if (share > 0) {
+      key = 'status_partly';
+      tone = 'warn';
+    }
+    return el('span', { class: 'stamp stamp-' + tone, role: 'img', 'aria-label': t(key) + (share > 0 ? ' ' + TT.pct(share) : '') }, [
+      el('span', { class: 'stamp-k', text: t(key) }),
+      share > 0 ? el('span', { class: 'stamp-v', text: TT.pct(share) }) : null,
+    ]);
+  };
+
+  // A short form of the Passport ID, the way a passbook prints its account number.
+  function shortId(id) {
+    var s = String(id || '');
+    return s.length > 14 ? s.slice(0, 7) + '…' + s.slice(-4) : s;
+  }
+
   // opts.share: { recipient_name, expires_at } on the lender page.
   PV.header = function (passport, opts) {
     var summary = passport.summary || {};
     var name = (passport.worker && passport.worker.display_name) || '';
     var share = opts && opts.share;
+    var id = passport.integrity && passport.integrity.passport_id;
     return el('section', { class: 'booklet' }, [
-      el('span', { class: 'eyebrow', text: t('passport_eyebrow') }),
-      el('h1', { text: name }),
-      PV.statusBadge(summary),
+      el('div', { class: 'booklet-top' }, [
+        el('span', { class: 'eyebrow', text: t('passport_eyebrow') }),
+        id ? el('span', { class: 'booklet-no num', title: id, text: 'No. ' + shortId(id) }) : null,
+      ]),
+      el('div', { class: 'booklet-holder' }, [el('h1', { text: name }), PV.stamp(summary)]),
       TT.pick(summary.summary_text) ? el('p', { text: TT.pick(summary.summary_text) }) : null,
       share
         ? el('p', { class: 'meta', text: t('lender_shared_with', { name: share.recipient_name || '-', date: TT.fmtDateTime(share.expires_at) }) })
@@ -51,12 +78,13 @@
     ]);
   };
 
-  function metric(cls, label, valueKids, why, extra) {
-    return el('div', { class: 'metric ' + cls }, [
-      el('span', { class: 'k', text: label }),
-      el('span', { class: 'v' }, valueKids),
+  // One row of the form: label ........ value, with the plain-language reason under it.
+  function leader(label, valueKids, why, extra) {
+    return el('div', { class: 'leader' }, [
+      el('dt', { text: label }),
+      el('dd', {}, valueKids),
       extra || null,
-      el('span', { class: 'why', text: why }),
+      el('p', { class: 'why', text: why }),
     ]);
   }
 
@@ -64,34 +92,32 @@
     var s = passport.summary || {};
     var share = Math.max(0, Math.min(1, Number(s.verified_share || 0)));
     return el('div', { class: 'metrics' }, [
-      metric(
-        'metric-wide',
-        t('m_avg'),
-        [TT.baht(s.avg_monthly_income_thb)],
-        t('m_avg_why', { min: TT.baht(s.min_month_thb), max: TT.baht(s.max_month_thb) })
-      ),
-      metric(
-        '',
-        t('m_stability'),
-        [String(s.stable_months || 0), el('small', { text: ' ' + t('m_stability_of', { n: s.months_covered || 0 }) })],
-        t('m_stability_why')
-      ),
-      metric('', t('m_streams'), [String(s.income_streams || 0)], t('m_streams_why')),
-      metric(
-        'metric-d2',
-        t('m_history'),
-        [String(s.months_covered || 0), el('small', { text: ' ' + t('m_history_unit') })],
-        t('m_history_why')
-      ),
-      metric(
-        'metric-d2',
-        t('m_verified'),
-        [TT.pct(share)],
-        t('m_verified_why'),
-        el('div', { class: 'meter', role: 'img', 'aria-label': t('m_verified') + ' ' + TT.pct(share) }, [
-          el('span', { style: 'width:' + Math.round(share * 100) + '%' }),
-        ])
-      ),
+      el('div', { class: 'figure' }, [
+        el('span', { class: 'k', text: t('m_avg') }),
+        el('span', { class: 'v', text: TT.baht(s.avg_monthly_income_thb) }),
+        el('span', { class: 'why', text: t('m_avg_why', { min: TT.baht(s.min_month_thb), max: TT.baht(s.max_month_thb) }) }),
+      ]),
+      el('dl', { class: 'leaders' }, [
+        leader(
+          t('m_stability'),
+          [String(s.stable_months || 0), el('small', { text: ' ' + t('m_stability_of', { n: s.months_covered || 0 }) })],
+          t('m_stability_why')
+        ),
+        leader(t('m_streams'), [String(s.income_streams || 0)], t('m_streams_why')),
+        leader(
+          t('m_history'),
+          [String(s.months_covered || 0), el('small', { text: ' ' + t('m_history_unit') })],
+          t('m_history_why')
+        ),
+        leader(
+          t('m_verified'),
+          [TT.pct(share)],
+          t('m_verified_why'),
+          el('div', { class: 'meter', role: 'img', 'aria-label': t('m_verified') + ' ' + TT.pct(share) }, [
+            el('span', { style: 'width:' + Math.round(share * 100) + '%' }),
+          ])
+        ),
+      ]),
     ]);
   };
 
@@ -149,7 +175,7 @@
       })),
       el('div', { class: 'legend' }, [
         el('span', {}, [el('i', { style: 'background:var(--ok)' }), t('legend_verified')]),
-        el('span', {}, [el('i', { style: 'background:#9db9d8' }), t('legend_counted')]),
+        el('span', {}, [el('i', { style: 'background:var(--counted)' }), t('legend_counted')]),
       ]),
     ]);
   };
@@ -173,9 +199,10 @@
         },
       },
       [
+        el('span', { class: 'date num', text: TT.fmtDay(line.earned_on) }),
         el('span', { class: 'label', text: line.label }),
         el('span', { class: 'amount' }, amount),
-        el('span', { class: 'meta', text: [source.name, TT.fmtDate(line.earned_on)].filter(Boolean).join(' · ') }),
+        el('span', { class: 'meta', text: source.name || '' }),
         flagged ? el('span', { class: 'issue', text: t('flagged_notice') }) : null,
         el('span', { class: 'foot' }, [
           TT.tierBadge(line.tier),
@@ -247,7 +274,7 @@
       var flagged = view.filter === 'all' ? lines.filter(function (line) { return line.tier === 'flagged'; }) : [];
 
       TT.fill(host, [
-        el('div', { class: 'chips', role: 'group', 'aria-label': t('lines_filter') }, [
+        el('div', { class: 'chips chips-scroll', role: 'group', 'aria-label': t('lines_filter') }, [
           chip('all', t('lines_all'), lines.length),
           TIER_ORDER.filter(function (tier) { return counts[tier]; }).map(function (tier) {
             return chip(tier, TT.tierLabel(tier), counts[tier]);

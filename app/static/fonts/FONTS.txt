@@ -1,0 +1,17 @@
+Fonts bundled with TangTua AI
+
+All are licensed under the SIL Open Font License, Version 1.1. The full licence
+text is in OFL.txt in this folder and at https://openfontlicense.org
+
+Anuphan (Anuphan-thai.woff2, Anuphan-latin.woff2)
+  Copyright 2021 The Anuphan Project Authors (https://github.com/cadsondemak/Anuphan)
+
+IBM Plex Sans Thai Looped (PlexThaiLooped-*.woff2)
+IBM Plex Mono (PlexMono-*.woff2)
+  Copyright 2017 IBM Corp., with Reserved Font Name "Plex"
+
+Sarabun (Sarabun-Regular.ttf, Sarabun-Bold.ttf)
+  Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)
+
+The .woff2 files are the Thai and Latin subsets served by Google Fonts,
+stored here so the app works with no network.
