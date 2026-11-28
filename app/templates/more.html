@@ -3,12 +3,35 @@
 <div class="page-head">
   <h1>{{ t('nav_more') }}</h1>
 </div>
-<nav class="menu" aria-label="{{ t('nav_more') }}">
-  <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/activity') }}"><span class="ico">{{ icon('list') }}</span><span><strong>{{ t('activity_title') }}</strong><span class="d">{{ t('more_activity') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/admin') }}"><span class="ico">{{ icon('settings') }}</span><span><strong>{{ t('admin_title') }}</strong><span class="d">{{ t('more_admin') }}</span></span>{{ icon('chevron', 'go') }}</a>
-</nav>
+
+{# Grouped so the loan tools, which are otherwise only reachable by typing or deep in
+   the share flow, are the first thing on this page. #}
+<section class="stack" aria-labelledby="more-tools-h">
+  <h2 id="more-tools-h">{{ t('more_group_tools') }}</h2>
+  <nav class="menu" aria-labelledby="more-tools-h">
+    <a href="{{ url('/chat?do=readiness') }}"><span class="ico">{{ icon('check') }}</span><span><strong>{{ t('more_readiness_title') }}</strong><span class="d">{{ t('more_readiness') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/chat?do=statement') }}"><span class="ico">{{ icon('file') }}</span><span><strong>{{ t('more_statements_title') }}</strong><span class="d">{{ t('more_statements') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/consent') }}"><span class="ico">{{ icon('bank') }}</span><span><strong>{{ t('more_lender_title') }}</strong><span class="d">{{ t('more_lender') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/passport') }}"><span class="ico">{{ icon('shield') }}</span><span><strong>{{ t('more_verify_title') }}</strong><span class="d">{{ t('more_verify') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
+<section class="stack" aria-labelledby="more-records-h">
+  <h2 id="more-records-h">{{ t('more_group_records') }}</h2>
+  <nav class="menu" aria-labelledby="more-records-h">
+    <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/activity') }}"><span class="ico">{{ icon('list') }}</span><span><strong>{{ t('activity_title') }}</strong><span class="d">{{ t('more_activity') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
+<section class="stack" aria-labelledby="more-demo-h">
+  <h2 id="more-demo-h">{{ t('more_group_demo') }}</h2>
+  <nav class="menu" aria-labelledby="more-demo-h">
+    <a href="{{ url('/admin') }}"><span class="ico">{{ icon('settings') }}</span><span><strong>{{ t('admin_title') }}</strong><span class="d">{{ t('more_admin') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
 <div class="note">{{ icon('info') }}<span>{{ t('more_about') }}</span></div>
 {% endblock %}

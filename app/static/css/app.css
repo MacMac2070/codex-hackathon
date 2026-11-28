@@ -1550,7 +1550,9 @@ details.month-group > .fold-body {
 }
 .receipt .rows > div {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* The label keeps at least 45%: a long value (the readiness details) once
+     squeezed it to one letter per line. */
+  grid-template-columns: minmax(45%, 1fr) auto;
   align-items: baseline;
   gap: 2px var(--s3);
   padding: 4px 0;
@@ -1664,6 +1666,8 @@ details.month-group > .fold-body {
 .quick {
   flex: none;
   display: flex;
+  /* Wrap rather than scroll sideways: chips past the screen edge were never found. */
+  flex-wrap: wrap;
   gap: var(--s2);
   padding: var(--s2) var(--s3);
   overflow-x: auto;

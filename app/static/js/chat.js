@@ -24,6 +24,20 @@
   var pollCount = 0;
   var clockOffsetMs = 0; // demo clock minus this device's clock
 
+  // A link such as /chat?do=readiness (from the More page) opens that card once.
+  // Only actions that show something are allowed: a link can never share or move money.
+  var DEEP_LINK_ACTIONS = ['charge_start', 'summary', 'open_passport', 'readiness', 'statement'];
+  var deepLink = (function () {
+    var params = new URLSearchParams(window.location.search);
+    var action = params.get('do');
+    if (!action) return null;
+    params.delete('do');
+    var query = params.toString();
+    // Drop it from the address so a reload does not ask again.
+    window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    return DEEP_LINK_ACTIONS.indexOf(action) === -1 ? null : action;
+  })();
+
   function serverNow() {
     return Date.now() + clockOffsetMs;
   }
@@ -345,10 +359,13 @@
   // Once the owner has agreed, the main actions are always one tap away (like a
   // LINE rich menu), so the next sale never needs typing.
   var consented = false;
+  // Keep in step with main_quick_replies() in lib/chat.py.
   var MENU = [
     { label: t('menu_take_payment'), action: 'charge_start' },
     { label: t('menu_summary'), action: 'summary' },
     { label: t('menu_passport'), action: 'open_passport' },
+    { label: t('menu_readiness'), action: 'readiness' },
+    { label: t('menu_statements'), action: 'statement' },
     { label: t('menu_share'), action: 'share_start' },
   ];
 
@@ -476,6 +493,10 @@
           loadedOnce = true;
           showEmpty();
           scrollDown();
+          if (deepLink) {
+            sendAction(deepLink);
+            deepLink = null;
+          }
         }
         if (pollCount % 10 === 0 && Object.keys(approvals).length) return reconcile();
       })
