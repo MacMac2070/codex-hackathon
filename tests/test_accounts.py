@@ -203,3 +203,21 @@ def test_an_older_database_is_upgraded_in_place(tmp_path, monkeypatch):
         assert "account_id" in columns
     finally:
         db.configure(f"sqlite:///{tmp_path / 'closed.db'}")
+
+
+def test_the_summary_can_show_one_account_or_all(client):
+    client.post("/api/dev/seed")
+    linked = {a["label"]: a["id"] for a in client.get("/api/accounts").json()["items"]}
+    every = client.get("/api/ledger?limit=5000").json()
+    scb = client.get(f"/api/ledger?limit=5000&account={linked['SCB ****5521']}").json()
+
+    assert scb["account"] == linked["SCB ****5521"] and len(scb["accounts"]) == 3
+    assert scb["items"] and all(i["direction"] == "in" and i["account"] == "SCB ****5521" for i in scb["items"])
+    assert scb["snapshot"]["all_time"]["out_thb"] == 0  # expenses belong to no account
+    assert scb["snapshot"]["all_time"]["in_thb"] == sum(i["amount_thb"] for i in scb["items"] if i["counted"])
+    assert scb["snapshot"]["all_time"]["in_thb"] < every["snapshot"]["all_time"]["in_thb"]
+
+    months = client.get(f"/api/ledger/summary?by=month&account={linked['SCB ****5521']}").json()["items"]
+    assert sum(m["in_thb"] for m in months) == scb["snapshot"]["all_time"]["in_thb"]
+    assert client.get("/api/ledger?account=all").json()["account"] is None
+    assert client.get("/api/ledger?account=acct_nope").status_code == 404

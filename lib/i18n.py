@@ -1107,3 +1107,17 @@ S.update(
     }
 )
 
+
+# Summary: all bank accounts or one.
+S.update(
+    {
+        "dash_accounts_label": ("เลือกบัญชีที่จะดู", "Which account to show"),
+        "dash_accounts_all": ("ทุกบัญชี", "All accounts"),
+        "dash_account_in_label": ("เงินเข้า · {account}", "Money in · {account}"),
+        "dash_account_note": (
+            "แสดงเฉพาะเงินเข้าบัญชีนี้ รายจ่ายไม่ผูกกับบัญชีใด จึงแสดงเฉพาะในทุกบัญชี",
+            "Money in to this account only. Expenses belong to no account, so they show under All accounts.",
+        ),
+    }
+)
+

@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from lib import db, ledger, messages
+from lib import accounts, db, ledger, messages
 from lib.messages import money
 from lib.types import DEMO_WORKER_ID
 
@@ -36,30 +36,54 @@ def _fail(exc: ledger.LedgerError):
     raise HTTPException(422, str(exc)) from exc
 
 
+def _account(session, account: Optional[str]) -> Optional[str]:
+    """The linked account to filter by, or None for all accounts. 404 if it is not linked."""
+    if not account or account == "all":
+        return None
+    if accounts.get(session, account, DEMO_WORKER_ID) is None:
+        raise HTTPException(404, "That bank account is not linked.")
+    return account
+
+
 @router.get("/ledger")
-def get_ledger(start: Optional[str] = None, end: Optional[str] = None, direction: Optional[str] = None, limit: int = 500):
-    """Entries oldest first, with totals for the range. `limit` keeps the newest N."""
+def get_ledger(
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+    direction: Optional[str] = None,
+    limit: int = 500,
+    account: Optional[str] = None,
+):
+    """Entries oldest first, with totals for the range. `limit` keeps the newest N.
+
+    `account=<id>` shows only money in that landed in that account (expenses
+    belong to no account); the snapshot then covers that account too."""
     limit = max(1, min(limit, MAX_ENTRIES))
     with db.session_scope() as session:
+        account_id = _account(session, account)
         try:
-            items = ledger.entries(session, DEMO_WORKER_ID, start=start, end=end, direction=direction)
+            items = ledger.entries(session, DEMO_WORKER_ID, start=start, end=end, direction=direction, account_id=account_id)
         except ledger.LedgerError as exc:
             _fail(exc)
+        everything = ledger.entries(session, DEMO_WORKER_ID, account_id=account_id) if account_id else None
         return {
             "totals": ledger.totals(items),
             "count": len(items),
             "truncated": len(items) > limit,
             "items": items[-limit:],
-            "snapshot": ledger.snapshot(session, DEMO_WORKER_ID),
+            "snapshot": ledger.snapshot(session, DEMO_WORKER_ID, everything),
+            "account": account_id,
+            "accounts": [accounts.to_dict(a) for a in accounts.accounts(session, DEMO_WORKER_ID)],
         }
 
 
 @router.get("/ledger/summary")
-def ledger_summary(by: str = "month"):
-    """The whole history grouped by day, week or month."""
+def ledger_summary(by: str = "month", account: Optional[str] = None):
+    """The whole history grouped by day, week or month; `account=<id>` for one account."""
     with db.session_scope() as session:
+        account_id = _account(session, account)
+        items = ledger.entries(session, DEMO_WORKER_ID, account_id=account_id) if account_id else None
         try:
-            return {"by": by, "items": ledger.periods(session, DEMO_WORKER_ID, by)}
+            return {"by": by, "account": account_id, "items": ledger.periods(session, DEMO_WORKER_ID, by, items)}
         except ledger.LedgerError as exc:
             _fail(exc)
 

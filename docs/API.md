@@ -232,6 +232,7 @@ The ledger page is `/ledger`.
 | `POST /api/accounts` (`{ bank, last4, promptpay_kind?, promptpay_last4?, nickname? }`) | `201` and the `BankAccount` (simulated linking; `409` before consent or for a repeat) |
 | `PATCH /api/accounts/{id}` (`{ is_default?, on_qr?, nickname? }`) | the listing, as `GET` |
 | `DELETE /api/accounts/{id}` | the listing; the next account becomes the default |
+| `GET /api/ledger?account={id}`, `GET /api/ledger/summary?account={id}` | the same, for money in that landed in one account (expenses belong to no account, so they are left out); `account=all` or none for everything; `404` if not linked |
 | `GET /api/gateway/stall/qr.svg?account={id}` | the standee QR for one account on the QR (`404` otherwise) |
 
 `BankAccount` is `{ id, bank, bank_name: Bilingual, bank_short, last4, label, promptpay_kind, promptpay_last4, nickname, is_default, on_qr, linked_at, simulated }`. Only the last four digits are kept. The first account linked is the default and is on the QR; at most 3 can be on the QR, and the default always is. Charges, payment messages and ledger entries carry the account (`account_id`, `account`), and the chat's QR card offers `charge_switch:<charge_id>:<account_id>` to move a waiting QR to another account. Page: `/accounts`.

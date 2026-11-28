@@ -882,3 +882,20 @@ html[lang="th"] .dash-label {
     animation: none;
   }
 }
+
+/* Summary: choose all bank accounts or one, above the headline */
+.dash-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s3);
+}
+.dash-accounts .dash-pills {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.dash-accounts .dash-small {
+  margin: 0;
+}
+

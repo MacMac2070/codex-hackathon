@@ -19,6 +19,9 @@
   var saving = false;
   var form = null; // built once, so typing is never interrupted by a refresh
   var loaded = false;
+  // Which bank account the page shows: 'all', or a linked account's id (also ?account=).
+  var account = new URLSearchParams(window.location.search).get('account') || 'all';
+  var linked = []; // the owner's linked accounts, from the last load
 
   var RANGES = [
     ['today', 'ledger_today', 'today'],
@@ -83,15 +86,53 @@
 
   // ---------- Headline: money kept, the one big number ----------
 
+  function chosenAccount() {
+    return linked.filter(function (a) { return a.id === account; })[0] || null;
+  }
+
+  // All accounts, or one: every figure on the page follows this choice.
+  function accountChips() {
+    if (!linked.length) return null;
+    var choices = [{ id: 'all', text: t('dash_accounts_all') }].concat(
+      linked.map(function (a) { return { id: a.id, text: a.label }; })
+    );
+    return el('div', { class: 'dash-accounts' }, [
+      el('div', { class: 'dash-pills', role: 'group', 'aria-label': t('dash_accounts_label') }, choices.map(function (c) {
+        var on = account === c.id;
+        return el('button', {
+          type: 'button',
+          class: on ? 'is-on' : '',
+          'aria-pressed': on ? 'true' : 'false',
+          text: c.text,
+          onclick: function () {
+            account = c.id;
+            showAll = false;
+            try {
+              var url = new URL(window.location.href);
+              if (account === 'all') url.searchParams.delete('account');
+              else url.searchParams.set('account', account);
+              window.history.replaceState(null, '', url.toString());
+            } catch (e) {
+              /* the address bar is a convenience; the page works without it */
+            }
+            load();
+          },
+        });
+      })),
+      chosenAccount() ? el('p', { class: 'muted dash-small', text: t('dash_account_note') }) : null,
+    ]);
+  }
+
   function keptCard(snapshot) {
     var f = snapshot.all_time || { in_thb: 0, out_thb: 0, net_thb: 0, verified_in_thb: 0, entries: 0 };
     var share = f.in_thb ? Math.round((f.verified_in_thb / f.in_thb) * 100) : 0;
+    var one = chosenAccount();
     return el('section', { class: 'card dash-card dash-kept' }, [
-      label(t('dash_kept_label'), true),
+      label(one ? t('dash_account_in_label', { account: one.label }) : t('dash_kept_label'), true),
       el('p', { class: 'dash-figure' + (f.net_thb < 0 ? ' is-neg' : ''), text: TT.baht(f.net_thb) }),
       el('div', { class: 'dash-chips' }, [
         el('span', { class: 'dash-chip is-in' }, [el('span', { 'aria-hidden': 'true', text: '▲ ' }), el('span', { text: t('dash_chip_in', { amount: TT.baht(f.in_thb) }) })]),
-        el('span', { class: 'dash-chip is-out' }, [el('span', { 'aria-hidden': 'true', text: '▼ ' }), el('span', { text: t('dash_chip_out', { amount: TT.baht(f.out_thb) }) })]),
+        one ? null : el('span', { class: 'dash-chip is-out' }, [el('span', { 'aria-hidden': 'true', text: '▼ ' }), el('span', { text: t('dash_chip_out', { amount: TT.baht(f.out_thb) }) })]),
       ]),
       el('dl', { class: 'dash-rows' }, [
         el('div', {}, [el('dt', { text: t('dash_verified_row') }), el('dd', { text: TT.baht(f.verified_in_thb) + ' · ' + share + '%' })]),
@@ -571,12 +612,14 @@
 
   function paint(data, days, months) {
     var snap = data.snapshot;
+    linked = data.accounts || [];
     var entries = el('section', { class: 'card dash-card' }, [
       el('div', { class: 'dash-head' }, [label(t('ledger_entries_title'), false), periodPills()]),
       entryList(data.items || []),
     ]);
     if (!form) form = buildForm();
     TT.fill(root, [
+      accountChips(),
       // Row 1, as on the dashboard: the headline figure beside its value chart
       el('div', { class: 'dash-row dash-row-1' }, [keptCard(snap), valueCard(days.items || [], snap)]),
       // Row 3: day by day, and month by month
@@ -590,14 +633,15 @@
   }
 
   function load() {
-    return TT.get('/api/ledger?limit=1')
+    var only = account === 'all' ? '' : '&account=' + encodeURIComponent(account);
+    return TT.get('/api/ledger?limit=1' + only)
       .then(function (head) {
         var asOf = head.snapshot.as_of;
-        var query = '/api/ledger?limit=400';
+        var query = '/api/ledger?limit=400' + only;
         if (range === 'today') query += '&start=' + asOf;
         else if (range === '7') query += '&start=' + isoDaysAgo(asOf, 6);
         else if (range === 'month') query += '&start=' + asOf.slice(0, 8) + '01';
-        return Promise.all([TT.get(query), TT.get('/api/ledger/summary?by=day'), TT.get('/api/ledger/summary?by=month')]);
+        return Promise.all([TT.get(query), TT.get('/api/ledger/summary?by=day' + only), TT.get('/api/ledger/summary?by=month' + only)]);
       })
       .then(function (results) {
         loaded = true;
@@ -607,6 +651,10 @@
         if (active && form && form.contains(active)) active.focus();
       })
       .catch(function (err) {
+        if (err && err.status === 404 && account !== 'all') {
+          account = 'all'; // that account was unlinked: show all of them again
+          return load();
+        }
         if (!loaded) TT.showError(root, err, load);
       });
   }

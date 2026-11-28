@@ -145,24 +145,25 @@ def _check_range(start: Optional[str], end: Optional[str]) -> None:
 
 
 def _account_namer(session: Session, worker_id: str):
-    """A function giving the bank account ("KBank ****1234") an income line landed
-    in, or None. Accounts and statement credits are read once, not per line."""
+    """A function giving the bank account an income line landed in, as
+    `(account_id, "KBank ****1234")`, or `(None, None)`. Accounts and statement
+    credits are read once, not per line."""
     from lib import accounts  # imported here: accounts imports messages, which imports db
 
     linked = accounts.accounts(session, worker_id)
-    by_id = {a.id: accounts.label(a)["en"] for a in linked}
-    by_last4 = {a.last4: accounts.label(a)["en"] for a in linked}
+    by_id = {a.id: (a.id, accounts.label(a)["en"]) for a in linked}
+    by_last4 = {a.last4: (a.id, accounts.label(a)["en"]) for a in linked}
     credit_last4 = {}
     for credit in session.query(db.Credit.id, db.Credit.account_name).join(db.Evidence).filter(db.Evidence.worker_id == worker_id):
         digits = "".join(ch for ch in (credit.account_name or "") if ch.isdigit())[-4:]
         credit_last4[credit.id] = digits
 
-    def name(line: db.IncomeLine) -> Optional[str]:
+    def name(line: db.IncomeLine) -> tuple[Optional[str], Optional[str]]:
         if line.account_id:
-            return by_id.get(line.account_id)
+            return by_id.get(line.account_id, (None, None))
         if line.matched_credit_id:
-            return by_last4.get(credit_last4.get(line.matched_credit_id, ""))
-        return None
+            return by_last4.get(credit_last4.get(line.matched_credit_id, ""), (None, None))
+        return None, None
 
     return name
 
@@ -174,8 +175,12 @@ def entries(
     start: Optional[str] = None,
     end: Optional[str] = None,
     direction: Optional[str] = None,
+    account_id: Optional[str] = None,
 ) -> list[dict]:
-    """Every movement in and out, oldest first. Dates are inclusive `YYYY-MM-DD`."""
+    """Every movement in and out, oldest first. Dates are inclusive `YYYY-MM-DD`.
+
+    With `account_id`, only money in that landed in that bank account. Expenses are
+    left out then: the owner types them, so they belong to no account."""
     _check_range(start, end)
     if direction not in (None, "in", "out"):
         raise LedgerError("direction must be 'in' or 'out'.")
@@ -201,16 +206,18 @@ def entries(
                     "covers_a_period": capture.is_statement_for_a_period(line),
                     "note": line.match_reason or None,
                     "recorded_at": line.created_at,
-                    "account": account_of(line),
+                    **dict(zip(("account_id", "account"), account_of(line))),
                 }
             )
-    if direction in (None, "out"):
+    if direction in (None, "out") and not account_id:
         query = session.query(db.Expense).filter(db.Expense.worker_id == worker_id)
         if start:
             query = query.filter(db.Expense.spent_on >= start)
         if end:
             query = query.filter(db.Expense.spent_on <= end)
         items.extend(expense_to_dict(expense) for expense in query.all())
+    if account_id:
+        items = [item for item in items if item.get("account_id") == account_id]
     items.sort(key=lambda item: (item["date"], item["recorded_at"] or "", item["id"]))
     return items
 

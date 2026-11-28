@@ -268,7 +268,7 @@ accounts**, `/accounts`; simulated, with only the bank and the last four digits 
 When the owner taps **Take payment**, the QR card says which account it pays into and offers a
 one-tap switch to the others. The model can do it too ("show a QR for 150 into my SCB account").
 Every payment remembers where it landed, so the summary card, the ledger and the model's briefing
-pack split money in by account. Statement deposits are matched to a linked account by its last four
+pack split money in by account, and the **Summary** tab has chips to show **All accounts** or one. Statement deposits are matched to a linked account by its last four
 digits. The demo data links three synthetic accounts (KBank, SCB, Krungthai) and files weekend QR
 sales under SCB. Bank names are plain text, with no logos.
 
