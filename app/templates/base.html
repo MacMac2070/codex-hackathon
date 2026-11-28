@@ -1,7 +1,11 @@
 <!doctype html>
-<html lang="{{ lang }}">
+{# translate="no" and the notranslate meta stop Chrome's Google Translate rewriting the
+   page: the app has its own ไทย | EN switch, and machine translation turned the name
+   รวม into "together" and the seal letter into "R". #}
+<html lang="{{ lang }}" translate="no">
 <head>
   <meta charset="utf-8">
+  <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ebefea">
   <title>{{ t(title_key) }} · {{ t('app_name') }}</title>

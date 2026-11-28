@@ -67,8 +67,8 @@
       [
         el('div', { class: 'row between wrap' }, [
           el('div', { class: 'grow' }, [
-            el('h2', { text: line.label }),
-            el('p', { class: 'muted small', text: [source.name, source.document, TT.fmtDate(line.earned_on)].filter(Boolean).join(' · ') }),
+            el('h2', { text: TT.name(line.label) }),
+            el('p', { class: 'muted small', text: [source.name ? TT.name(source.name) : null, source.document, TT.fmtDate(line.earned_on)].filter(Boolean).join(' · ') }),
           ]),
           el('strong', { class: 'num', style: 'font-size:var(--fs-xl)' }, flagged ? el('s', { text: TT.baht(line.amount_thb) }) : TT.baht(line.amount_thb)),
         ]),
