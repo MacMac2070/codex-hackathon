@@ -283,6 +283,25 @@ class GatewayEvent(Base):
     created_at: Mapped[str] = mapped_column(String)
 
 
+class MemoryNote(Base):
+    """One short thing the assistant remembers about its owner (see `lib.memory`).
+
+    Never a source of figures: the ledger holds the numbers. The owner can read
+    and delete every note on /memory.
+    """
+
+    __tablename__ = "memory_note"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)  # fact | preference | correction
+    text: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String)  # model | owner
+    from_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # the message it came from
+    created_at: Mapped[str] = mapped_column(String)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
 class Setting(Base):
     __tablename__ = "setting"
 
@@ -399,6 +418,7 @@ def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
         Charge,
         GatewayEvent,
         Expense,
+        MemoryNote,
     ):
         session.execute(delete(model).where(model.worker_id == worker_id))
     session.execute(delete(Setting))

@@ -1005,3 +1005,46 @@ S.update(
         "dash_range_3m": ("3 เดือน", "3M"),
     }
 )
+
+
+# What the assistant remembers (/memory, lib/memory.py).
+S.update(
+    {
+        "memory_title": ("สิ่งที่รวมจำไว้", "What Ruam remembers"),
+        "more_memory": ("สิ่งที่ AI เรียนรู้เกี่ยวกับคุณ ดูและลบได้ทุกข้อ", "What the AI has learnt about you. See and delete any of it"),
+        "memory_intro": (
+            "รวมเรียนรู้จากการใช้งาน: จดเรื่องที่คุณบอก และจำสิ่งที่คุณกดยกเลิก เพื่อไม่ทำผิดซ้ำ ทุกข้อเป็นของคุณ ลบได้เสมอ",
+            "Ruam learns as you use it: it notes what you tell it and remembers what you undo, so it does not repeat a mistake. Every note is yours to delete.",
+        ),
+        "memory_notes_title": ("เรื่องที่จำไว้", "Notes"),
+        "memory_notes_hint": ("AI อ่านข้อมูลนี้ทุกครั้งที่ตอบคุณ", "The AI reads these every time it answers you."),
+        "memory_empty": ("ยังไม่มีอะไรจำไว้ ลองบอกในแชต เช่น “ร้านปิดทุกวันจันทร์”", "Nothing yet. Tell it in the chat, for example \u201cthe stall is closed on Mondays\u201d."),
+        "memory_add_title": ("สอนรวมเอง", "Teach Ruam yourself"),
+        "memory_add_label": ("เรื่องหนึ่งข้อ", "One thing to remember"),
+        "memory_add_hint": ("เช่น ถ่านคือค่าเชื้อเพลิงของเตาย่าง", "For example: charcoal is fuel for the grill"),
+        "memory_add_button": ("จำไว้", "Remember"),
+        "memory_saved": ("จำไว้แล้ว", "Remembered"),
+        "memory_corrections_title": ("สิ่งที่คุณแก้", "Your corrections"),
+        "memory_corrections_hint": (
+            "เมื่อคุณกดยกเลิกหรือตอบว่าไม่ใช่ ระบบจะจดไว้ให้ AI ไม่ทำแบบเดิมซ้ำ",
+            "When you tap Undo or say No, it is noted here so the AI does not do the same again.",
+        ),
+        "memory_corrections_empty": ("ยังไม่มีการแก้ไข", "No corrections yet."),
+        "memory_rules_title": ("ขอบเขตของความจำ", "What the memory cannot do"),
+        "memory_rules_body": (
+            "ความจำไม่ใช่แหล่งตัวเลข ตัวเลขทุกตัวมาจากบันทึกรายรับรายจ่ายเท่านั้น ระบบปิดบังเลขบัญชี เลขบัตร และเบอร์โทรก่อนบันทึก การจำไม่ได้ฝึกโมเดล แต่เปลี่ยนสิ่งที่โมเดลได้อ่านในแต่ละครั้ง",
+            "A note is never a source of figures: every number comes from your records. Account, ID and phone numbers are hidden before a note is saved. This does not train the model; it changes what the model is told each time.",
+        ),
+        "memory_clear": ("ลบความจำทั้งหมด", "Forget everything"),
+        "memory_cleared": ("ลบความจำทั้งหมดแล้ว", "Everything was forgotten"),
+        "memory_forget": ("ลบข้อนี้", "Forget this"),
+        "memory_forgotten": ("ลบแล้ว", "Forgotten"),
+        "memory_by_ai": ("AI จดไว้", "noted by the AI"),
+        "memory_by_owner": ("คุณบอกไว้", "from you"),
+        "memory_kind_fact": ("ข้อเท็จจริง", "Fact"),
+        "memory_kind_preference": ("สิ่งที่ชอบ", "Preference"),
+        "memory_kind_correction": ("การแก้ไข", "Correction"),
+        "memory_from": ("จากข้อความ: “{text}”", "From: \u201c{text}\u201d"),
+    }
+)
+

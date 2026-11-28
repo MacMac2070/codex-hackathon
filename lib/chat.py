@@ -495,6 +495,7 @@ def _undo_expense(session: Session, worker_id: str, expense_id: str) -> None:
         worker_id,
     )
     messages.log(session, "expense_removed", f"ยกเลิกรายจ่าย {money(expense.amount_thb)} ตามที่คุณขอ", f"Removed a {money(expense.amount_thb)} expense at your request", worker_id)
+    _learn(session, f"Owner undid an expense of {money(expense.amount_thb)} filed as {expense.label}", expense.raw_text, worker_id)
 
 
 def _undo(session: Session, worker_id: str, line_id: str) -> None:
@@ -502,12 +503,38 @@ def _undo(session: Session, worker_id: str, line_id: str) -> None:
     if line is None or line.worker_id != worker_id or line.source_type not in ("self_declared", "checkin"):
         messages.text(session, "ไม่พบรายการนี้ หรือยกเลิกไปแล้ว", "That entry was not found, or was already removed.", None, worker_id)
         return
-    amount = line.amount_thb
+    amount, label, raw_text = line.amount_thb, line.label, line.raw_text
     session.delete(line)
     session.flush()
     matching.run_verification(session, worker_id)
     messages.text(session, f"ยกเลิกรายการ {money(amount)} แล้ว", f"Removed the {money(amount)} entry.", main_quick_replies(), worker_id)
     messages.log(session, "income_removed", f"ยกเลิกรายการ {money(amount)} ตามที่คุณขอ", f"Removed a {money(amount)} entry at your request", worker_id)
+    _learn(session, f"Owner undid {money(amount)} recorded as {label}", raw_text, worker_id)
+
+
+def _learn(session: Session, lesson: str, from_text: Optional[str], worker_id: str) -> None:
+    """Keep what the owner undid or turned down, so the model does not repeat it (lib/memory.py)."""
+    from lib import memory
+
+    memory.correction(session, lesson, from_text=from_text, worker_id=worker_id)
+
+
+def _declined_figure(session: Session, worker_id: str) -> None:
+    """The owner said No to recording a figure: find which one, from the question just asked."""
+    asked = (
+        session.query(db.ChatMessage)
+        .filter_by(worker_id=worker_id, sender="bot", kind="text")
+        .order_by(db.ChatMessage.id.desc())
+        .limit(5)
+        .all()
+    )
+    for row in asked:
+        for reply in (row.payload or {}).get("quick_replies") or []:
+            parts = str(reply.get("action", "")).split(":")
+            if parts[0] == "income_confirm" and len(parts) >= 3 and parts[1].isdigit():
+                source = parts[3] if len(parts) > 3 else "cash"
+                _learn(session, f"Owner said No to recording {money(int(parts[1]))} as {source} sales for {parts[2]}", None, worker_id)
+                return
 
 
 def _checkin(session: Session, worker_id: str, level: str, day: Optional[date] = None) -> None:
@@ -911,6 +938,7 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
     elif action in ("nudge_less", "nudge_more"):
         _preference(session, worker_id, action.removeprefix("nudge_"))
     elif action == "income_cancel":
+        _declined_figure(session, worker_id)
         messages.text(session, "ได้เลย ไม่ได้บันทึก", "No problem, nothing was recorded.", main_quick_replies(), worker_id)
     elif action.startswith("income_confirm:"):
         parts = action.split(":")

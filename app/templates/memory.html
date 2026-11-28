@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('memory_title') }}</h1>
+  <p>{{ t('memory_intro') }}</p>
+</div>
+
+<section class="card stack" aria-labelledby="memory-notes-h">
+  <h2 id="memory-notes-h">{{ t('memory_notes_title') }}</h2>
+  <p class="muted small">{{ t('memory_notes_hint') }}</p>
+  <ul class="stack" id="memory-notes" aria-live="polite" style="gap:0"></ul>
+</section>
+
+<form class="card stack" id="memory-add" autocomplete="off">
+  <h2>{{ t('memory_add_title') }}</h2>
+  <div class="field">
+    <label for="memory-text">{{ t('memory_add_label') }}</label>
+    <input class="input" id="memory-text" type="text" maxlength="160" placeholder="{{ t('memory_add_hint') }}">
+  </div>
+  <button class="btn" type="submit">{{ t('memory_add_button') }}</button>
+</form>
+
+<section class="card stack" aria-labelledby="memory-corrections-h">
+  <h2 id="memory-corrections-h">{{ t('memory_corrections_title') }}</h2>
+  <p class="muted small">{{ t('memory_corrections_hint') }}</p>
+  <ul class="stack" id="memory-corrections" aria-live="polite" style="gap:0"></ul>
+</section>
+
+<section class="card stack">
+  <h2>{{ t('memory_rules_title') }}</h2>
+  <p class="small">{{ t('memory_rules_body') }}</p>
+  <button class="btn btn-danger" type="button" id="memory-clear">{{ t('memory_clear') }}</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/memory.js') }}"></script>
+{% endblock %}

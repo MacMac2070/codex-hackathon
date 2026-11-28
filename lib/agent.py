@@ -10,6 +10,10 @@ Who does what (the reason a lender can still trust the numbers):
   change consent or contact settings (strict typed commands, handled by rules),
   record a figure the owner did not write, or show a number that is not in the
   ledger, a tool result or the owner's own message.
+- The model learns from use (lib/memory.py): it can look up any past record, and
+  keep short notes about the owner that it reads on every message. A note is
+  never a source of figures, and corrections are written by code when the owner
+  undoes something, never by the model.
 
 No model call happens while a database transaction is open. With no key the
 rule-based handler in `lib/chat.py` answers, and it also takes over if the
@@ -25,7 +29,7 @@ from typing import Callable, Optional
 
 from sqlalchemy.orm import Session
 
-from lib import capture, chat, clock, config, db, ledger, messages, parser
+from lib import capture, chat, clock, config, db, ledger, memory, messages, parser
 from lib.messages import B, money
 from lib.summary import unsupported_numbers
 from lib.types import DEMO_WORKER_ID
@@ -76,7 +80,7 @@ TOOLS = [
         "Record money the business spent.",
         {
             "amount_thb": _AMOUNT,
-            "note": {"type": "string", "description": "What it was spent on, in a few of the owner's own words."},
+            "note": {"type": "string", "description": "What it was spent on, in a few plain words. If your notes say what the owner's word means, write the meaning (for example charcoal, not their nickname for it)."},
             "date": _DATE,
         },
         ("amount_thb", "note"),
@@ -105,16 +109,56 @@ TOOLS = [
         "Show the owner an approval card for sharing their income record with a lender. This shares nothing by itself.",
         {"recipient_name": {"type": "string", "description": "The lender's name if the owner gave one."}},
     ),
+    _function(
+        "look_up",
+        "Read past records that are not in the ledger summary below: any date range, money in or out, or entries whose "
+        "name, source or note contains a word. Shows nothing to the owner. Returns the entries and their totals.",
+        {
+            "start": {"type": "string", "description": "First day, YYYY-MM-DD."},
+            "end": {"type": "string", "description": "Last day, YYYY-MM-DD."},
+            "direction": {"type": "string", "enum": ["in", "out"]},
+            "contains": {"type": "string", "description": "A word to look for, such as charcoal or Grab."},
+        },
+    ),
+    _function(
+        "remember",
+        "Keep one short, lasting note about this owner: a fact about the business, a preference, or what their words mean. "
+        "Set replaces to a note's id to rewrite it. Never store amounts or ID, account or phone numbers.",
+        {
+            "note": {"type": "string", "description": "One fact, under 160 characters, in the owner's language or English."},
+            "kind": {"type": "string", "enum": ["fact", "preference"]},
+            "replaces": {"type": "string", "description": "The id of a note this one rewrites."},
+        },
+        ("note", "kind"),
+    ),
+    _function(
+        "forget",
+        "Delete a note that is wrong or that the owner asks you to forget.",
+        {"note_id": {"type": "string"}},
+        ("note_id",),
+    ),
 ]
+
+#: Tools that change only what the model remembers. Their arguments and results
+#: never count as a source for numbers in a reply.
+_MEMORY_TOOLS = {"remember", "forget"}
+LOOK_UP_LIMIT = 60  # entries returned per look-up
 
 _SYSTEM = """You are Ruam, an assistant inside a chat app used by the owner of a small Thai business (a market stall, a food cart, a delivery rider). You keep their record of money in and money out and help them show it to a lender.
 
 How you work
 - Read the owner's message and decide what to do. To do anything, call a tool. Saying you did something does not do it.
 - One message can need several tools (a sale and an expense in one sentence): call each one.
-- Each tool result lists what the owner has now been shown. Never repeat it. When the tools have covered everything, reply with empty strings.
-- If the message is a question about their money, answer from the ledger below in one to three short sentences.
+- Each tool result lists what the owner has now been shown. Never repeat it. When the tools have covered everything, reply with empty strings. After remember or forget, confirm in one short line instead.
+- If the message is a question about their money, answer from the ledger below in one to three short sentences. The ledger holds totals and only the most recent entries: to see older or specific records, call look_up first.
 - If you cannot tell what they mean, ask one short question.
+
+Learning about this owner
+- Your notes below are what you learnt earlier. Use them to understand the owner better.
+- When the owner tells you something lasting (the stall is closed on Mondays, ถ่าน means charcoal for the grill, they want short replies), call remember with one short fact. To change a note, call remember with replaces set to its id. If a note is wrong, or the owner asks you to forget something, call forget.
+- Do not remember amounts or single sales: the ledger holds those. Never remember ID, account or phone numbers.
+- Notes are never a source of figures. Never quote a number from a note.
+- Corrections are things the owner undid or turned down. Do not make the same mistake again.
 
 Rules you must never break
 - Never invent or estimate a figure. Every number you write must appear in the ledger, in a tool result or in the owner's own message. Do not add up, subtract or average numbers yourself.
@@ -129,6 +173,9 @@ Reply with one JSON object and nothing else: {{"th": "<reply in Thai>", "en": "<
 
 Ledger (JSON)
 {ledger}
+
+Your notes about this owner (JSON)
+{memory}
 
 Recent conversation, oldest first
 {history}"""
@@ -189,10 +236,11 @@ def _context(session: Session, worker_id: str) -> dict:
     return context
 
 
-def _system(turn: _Turn, context: dict, history: list[str]) -> str:
+def _system(turn: _Turn, context: dict, history: list[str], notes: Optional[dict] = None) -> str:
     return _SYSTEM.format(
         today=turn.today.isoformat(),
         ledger=json.dumps(context, ensure_ascii=False),
+        memory=json.dumps(notes or {"notes": [], "corrections": []}, ensure_ascii=False),
         history="\n".join(history) or "(nothing yet)",
     )
 
@@ -299,6 +347,50 @@ def _start_share(session: Session, turn: _Turn, args: dict) -> dict:
     return {"ok": True, "note": "Nothing has been shared. Only the owner's tap on the approval card can share."}
 
 
+def _look_up(session: Session, turn: _Turn, args: dict) -> dict:
+    direction = args.get("direction") if args.get("direction") in ("in", "out") else None
+    try:
+        items = ledger.entries(session, turn.worker_id, start=args.get("start") or None, end=args.get("end") or None, direction=direction)
+    except ledger.LedgerError as exc:
+        raise _Refused(str(exc)) from exc
+    word = " ".join(str(args.get("contains") or "").split()).lower()
+    if word:
+        items = [i for i in items if any(word in str(i.get(f) or "").lower() for f in ("label", "source", "note"))]
+    shown = items[-LOOK_UP_LIMIT:]
+    fields = ("date", "direction", "amount_thb", "label", "source", "tier", "counted", "note")
+    return {
+        "ok": True,
+        "count": len(items),
+        "totals": ledger.totals(items),
+        "entries": [{f: i.get(f) for f in fields} for i in shown],
+        "truncated": len(items) > len(shown),
+    }
+
+
+def _remember(session: Session, turn: _Turn, args: dict) -> dict:
+    kind = args.get("kind") if args.get("kind") in ("fact", "preference") else "fact"
+    try:
+        note = memory.remember(
+            session,
+            str(args.get("note") or ""),
+            kind=kind,
+            source="model",
+            from_text=turn.text,
+            replaces=args.get("replaces") or None,
+            worker_id=turn.worker_id,
+        )
+    except memory.MemoryError as exc:
+        raise _Refused(str(exc)) from exc
+    return {"ok": True, "id": note.id}
+
+
+def _forget(session: Session, turn: _Turn, args: dict) -> dict:
+    note = memory.forget(session, str(args.get("note_id") or ""), turn.worker_id)
+    if note is None:
+        raise _Refused("There is no note with that id.")
+    return {"ok": True}
+
+
 _RUN: dict[str, Callable[[Session, _Turn, dict], dict]] = {
     "record_income": _record_income,
     "record_expense": _record_expense,
@@ -306,6 +398,9 @@ _RUN: dict[str, Callable[[Session, _Turn, dict], dict]] = {
     "take_payment": _take_payment,
     "show": _show,
     "start_share": _start_share,
+    "look_up": _look_up,
+    "remember": _remember,
+    "forget": _forget,
 }
 
 _ACTION_NAMES = {
@@ -315,11 +410,16 @@ _ACTION_NAMES = {
     "take_payment": B("รับเงินด้วย QR", "take a QR payment"),
     "show": B("แสดงข้อมูล", "show a card"),
     "start_share": B("ขออนุญาตแชร์", "ask to share"),
+    "look_up": B("ค้นบันทึกย้อนหลัง", "look up past records"),
+    "forget": B("ลบความจำหนึ่งข้อ", "forget a note"),
 }
 
 
 def _action_line(name: str, args: dict) -> dict:
     """One plain line saying what the model chose, shown in the chat and the activity log."""
+    if name == "remember":
+        note = " ".join(str(args.get("note") or "").split())[:memory.MAX_LENGTH]
+        return B(f"AI จำไว้: {note}", f"AI noted: {note}")
     label = _ACTION_NAMES.get(name, B(name, name))
     amount = args.get("amount_thb")
     detail = ""
@@ -396,7 +496,9 @@ def _checked_reply(content: str, turn: _Turn, context: dict) -> Optional[dict]:
     if len(th) > REPLY_LIMIT or len(en) > REPLY_LIMIT:
         logger.warning("The model's reply was too long; it was not shown")
         return None
-    allowed = {"ledger": context, "message": turn.text, "tools": turn.results}
+    # Notes are not a source of figures, so what the memory tools saw is left out.
+    sources = [r for r in turn.results if r["tool"] not in _MEMORY_TOOLS]
+    allowed = {"ledger": context, "message": turn.text, "tools": sources}
     extra = unsupported_numbers(th, allowed) or unsupported_numbers(en, allowed)
     if extra:
         logger.warning("The model's reply used numbers that are not in the ledger (%s); it was not shown", ", ".join(extra))
@@ -404,10 +506,10 @@ def _checked_reply(content: str, turn: _Turn, context: dict) -> Optional[dict]:
     return B(th, en)
 
 
-def _converse(turn: _Turn, context: dict, history: list[str]) -> Optional[dict]:
+def _converse(turn: _Turn, context: dict, history: list[str], notes: Optional[dict] = None) -> Optional[dict]:
     from lib import llm
 
-    thread: list = [{"role": "system", "content": _system(turn, context, history)}, {"role": "user", "content": turn.text}]
+    thread: list = [{"role": "system", "content": _system(turn, context, history, notes)}, {"role": "user", "content": turn.text}]
     calls = 0
     for _ in range(MAX_ROUNDS):
         step = llm.chat_with_tools(thread, TOOLS, timeout=MODEL_TIMEOUT)
@@ -426,6 +528,10 @@ def _converse(turn: _Turn, context: dict, history: list[str]) -> Optional[dict]:
             thread.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(outcome, ensure_ascii=False)})
     logger.warning("The model was still calling tools after %s rounds; the turn was ended", MAX_ROUNDS)
     return None
+
+
+def _learnt(turn: _Turn) -> bool:
+    return any(r["tool"] in _MEMORY_TOOLS and r["result"].get("ok") for r in turn.results)
 
 
 def _model_should_drive(session: Session, text: str, today: date, worker_id: str) -> bool:
@@ -458,10 +564,11 @@ def handle_message(text: str, worker_id: str = DEMO_WORKER_ID) -> str:
         said = messages.user_text(session, text, worker_id)
         context = _context(session, worker_id)
         history = _history(session, worker_id, said.id)
+        notes = memory.for_prompt(session, worker_id)
 
     turn = _Turn(text=text, worker_id=worker_id, today=today, amounts={amount for _, amount in parser.find_amounts(text)})
     try:
-        reply = _converse(turn, context, history)
+        reply = _converse(turn, context, history, notes)
     except llm.LLMError as exc:
         _note(str(exc))
         logger.warning("The model could not handle a message: %s", exc)
@@ -482,6 +589,10 @@ def handle_message(text: str, worker_id: str = DEMO_WORKER_ID) -> str:
     with db.session_scope() as session:
         if reply:
             messages.post(session, "bot", "text", {"text": reply, "ai": config.OPENAI_MODEL}, worker_id)
+        elif not turn.shown and _learnt(turn):
+            # The model only updated its notes and said nothing: acknowledge it, so
+            # the built-in rules do not answer a message that was understood.
+            messages.post(session, "bot", "text", {"text": B("รับทราบ จดไว้แล้วค่ะ", "Noted."), "ai": config.OPENAI_MODEL}, worker_id)
         elif not turn.shown:
             # The model did nothing and said nothing usable: the owner still gets an answer.
             chat.handle_text(session, text, worker_id, echo=False)

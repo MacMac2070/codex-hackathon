@@ -256,6 +256,26 @@ If the model is unreachable the built-in rules answer instead, and the failure i
 activity log. The demo panel in the chat (the sliders button, top right) shows which is answering
 and has a "Test the connection" link that makes one real call.
 
+### It learns from its owner
+
+Three more tools let the model get better with use (`lib/memory.py`):
+
+| Tool | What it does |
+| --- | --- |
+| `look_up` | Reads any past record by date, money in or out, or a word ("charcoal"), with totals worked out by code. So the whole history is reachable, not just the last 15 lines |
+| `remember` | Keeps one short note about the owner: "closed on Mondays", "tan means charcoal for the grill", "prefers short replies in Thai". It can rewrite a note by its id |
+| `forget` | Deletes a note that is wrong, or that the owner asks it to drop |
+
+The notes go into the model's instructions with every message. When the owner taps **Undo** or
+says **No** to a proposed figure, code (not the model) writes a correction, and the model is told
+not to repeat it. This does not train the model: it improves what the model is told each time,
+which is instant and can be undone.
+
+The fences: a note is never a source of figures (numbers in a reply still have to come from the
+ledger, a look-up or the owner's message); account, ID and phone numbers and e-mail addresses are
+masked before saving; notes are capped at 30, corrections at the newest 10; and the owner can read,
+add and delete every note on **More → What Ruam remembers** (`/memory`). Reset clears it.
+
 ## For developers
 
 - `PLAN.md` is the short build plan. `docs/API.md` is the API and page contract.

@@ -224,6 +224,12 @@ The ledger page is `/ledger`.
 | `POST /api/nudges/{id}/dismiss` | `{ status: "dismissed" }` |
 | `POST /api/contact` (`{ consent, paused_until? }`) | `{ contact_consent_at, paused_until }` |
 | `GET /api/activity` | `{ items: [{ id, kind, text: Bilingual, created_at }] }` |
+| `GET /api/memory` | `{ items: [MemoryNote], limits: { notes, corrections, length } }` |
+| `POST /api/memory` (`{ text, kind? }`, kind `fact` or `preference`) | `201` and the `MemoryNote` (written by the owner) |
+| `DELETE /api/memory/{id}` | `{ ok: true }`, or `404` |
+| `DELETE /api/memory` | `{ ok: true, forgotten }`: every note, at the owner's request |
+
+`MemoryNote` is `{ id, kind: "fact" \| "preference" \| "correction", text, source: "model" \| "owner", from_text, created_at, updated_at }`. Corrections are written by code when the owner taps Undo or says No; the model can add, rewrite and delete facts and preferences only. Page: `/memory`.
 
 `Nudge` is `{ id, type, item_ref, text: Bilingual, buttons: [{ label, action }], status, created_at }`.
 
