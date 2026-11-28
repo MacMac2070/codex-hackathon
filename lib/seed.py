@@ -39,6 +39,20 @@ def _add(session: Session, worker_id: str, day: date, **fields) -> db.IncomeLine
     return line
 
 
+def _spend(session: Session, worker_id: str, day: date, label: str, amount: int, text: str) -> None:
+    session.add(
+        db.Expense(
+            id=db.new_id("ex"),
+            worker_id=worker_id,
+            label=label,
+            amount_thb=amount,
+            spent_on=day.isoformat(),
+            raw_text=f"{text} {amount:,}",
+            created_at=f"{day.isoformat()}T11:00:00Z",
+        )
+    )
+
+
 def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
     """Reset the demo worker and load the full demo data set. Returns counts."""
     db.reset_worker(session, worker_id)
@@ -76,6 +90,13 @@ def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
             raw_text=f"{payments} PromptPay payments (simulated)",
         )
         daily_lines += 1
+        # Money out, as the owner would report it: ingredients most days, fuel
+        # once a week and the stall rent on the first of the month.
+        _spend(session, worker_id, day, "Ingredients", _round(rng.uniform(380, 520) * factor, 10), "จ่ายค่าของ")
+        if day.weekday() == 2:
+            _spend(session, worker_id, day, "Fuel", _round(rng.uniform(280, 360), 10), "เติมน้ำมัน")
+        if day.day == 1:
+            _spend(session, worker_id, day, "Stall rent", 3000, "จ่ายค่าเช่าที่")
         if day not in FORGOTTEN_CASH_DAYS:
             cash = _round(rng.uniform(430, 610) * factor, 10)
             if rng.random() < 0.6:
@@ -135,6 +156,7 @@ def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
         "lines": session.query(db.IncomeLine).filter_by(worker_id=worker_id).count(),
         "evidence": session.query(db.Evidence).filter_by(worker_id=worker_id).count(),
         "daily_lines": daily_lines,
+        "expenses": session.query(db.Expense).filter_by(worker_id=worker_id).count(),
         "synthetic_set": counts,
         "demo_now": clock.now_bkk(session).isoformat(timespec="minutes"),
     }

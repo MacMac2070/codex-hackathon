@@ -4,6 +4,7 @@
   <h1>{{ t('nav_more') }}</h1>
 </div>
 <nav class="menu" aria-label="{{ t('nav_more') }}">
+  <a href="{{ url('/ledger') }}"><span class="ico">{{ icon('coin') }}</span><span><strong>{{ t('ledger_title') }}</strong><span class="d">{{ t('more_ledger') }}</span></span>{{ icon('chevron', 'go') }}</a>
   <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
   <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
   <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>

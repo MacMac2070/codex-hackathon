@@ -8,6 +8,7 @@ Design rules (see PLAN.md):
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 from datetime import date, timedelta
@@ -164,38 +165,37 @@ def attention_text(items: dict) -> Optional[dict]:
 
 
 def summary_card(session: Session, worker_id: str = DEMO_WORKER_ID) -> db.ChatMessage:
-    today = clock.today_bkk(session)
-    week_start = (today - timedelta(days=6)).isoformat()
-    lines = (
-        session.query(db.IncomeLine)
-        .filter(db.IncomeLine.worker_id == worker_id, db.IncomeLine.counted.is_(True))
-        .all()
-    )
-    today_total = sum(
-        l.amount_thb for l in lines
-        if l.earned_on == today.isoformat() and not capture.is_statement_for_a_period(l)
-    )
-    by_label: dict[str, int] = {}
-    for line in lines:
-        # Monthly statements are left out: their whole amount lands on one date.
-        if week_start <= line.earned_on <= today.isoformat() and not capture.is_statement_for_a_period(line):
-            by_label[line.label] = by_label.get(line.label, 0) + line.amount_thb
-    week_total = sum(by_label.values())
+    """Money in, out and net: today, the last seven days and the month so far."""
+    from lib import ledger
+
+    figures = ledger.snapshot(session, worker_id)
+    today, week, month = figures["today"], figures["last_7_days"], figures["month_to_date"]
     passport = passport_lib.build_passport(session, worker_id)
-    rows = [{"label": B("วันนี้", "Today"), "value": money(today_total)}]
-    for label, amount in sorted(by_label.items(), key=lambda kv: -kv[1])[:4]:
-        rows.append({"label": messages.label_b(label), "value": money(amount)})
-    rows.append({"label": B("ยืนยันแล้ว (ทั้งหมด)", "Verified (all time)"), "value": _pct(passport["summary"]["verified_share"])})
+    rows = [
+        {"label": B("เงินเข้าวันนี้", "Money in today"), "value": money(today["in_thb"])},
+        {"label": B("เงินออกวันนี้", "Money out today"), "value": money(today["out_thb"])},
+        {"label": B("คงเหลือวันนี้", "Net today"), "value": money(today["net_thb"])},
+        {"label": B("เงินเข้า 7 วัน", "In, last 7 days"), "value": money(week["in_thb"])},
+        {"label": B("เงินออก 7 วัน", "Out, last 7 days"), "value": money(week["out_thb"])},
+        {"label": B("คงเหลือเดือนนี้", "Net this month so far"), "value": money(month["net_thb"])},
+        {"label": B("รายได้ที่ยืนยันแล้ว (ทั้งหมด)", "Income verified (all time)"), "value": _pct(passport["summary"]["verified_share"])},
+    ]
+    notes_th = ["เงินออกคือรายจ่ายที่คุณแจ้งเอง คงเหลือจึงเป็นตัวเลขสำหรับคุณ ไม่ใช่กำไรที่ยืนยันแล้ว"]
+    notes_en = ["Money out is what you have told me, so net is your own working figure, not verified profit."]
+    attention = attention_text(attention_items(session, worker_id))
+    if attention:
+        notes_th.append(attention["th"])
+        notes_en.append(attention["en"])
     return messages.card(
         session,
-        title=B("สรุปรายได้", "Income summary"),
-        subtitle=B("7 วันล่าสุด แยกตามแหล่งรายได้", "Last 7 days, by income source"),
+        title=B("สรุปเงินเข้าออก", "Money summary"),
+        subtitle=B("วันนี้ 7 วันล่าสุด และเดือนนี้", "Today, the last 7 days and this month"),
         rows=rows,
-        total={"label": B("รวม 7 วัน", "7-day total"), "value": money(week_total)},
-        note=attention_text(attention_items(session, worker_id)),
+        total={"label": B("คงเหลือ 7 วัน", "Net, last 7 days"), "value": money(week["net_thb"])},
+        note=B("\n".join(notes_th), "\n".join(notes_en)),
         buttons=[
+            {"label": B("ดูเงินเข้าออกทั้งหมด", "Open the ledger"), "url": "/ledger"},
             {"label": B("เปิดพาสปอร์ต", "Open Passport"), "url": "/passport"},
-            {"label": B("แชร์ให้ผู้ให้กู้", "Share with a lender"), "action": "share_start"},
         ],
         worker_id=worker_id,
     )
@@ -300,7 +300,6 @@ def help_message(session: Session, worker_id: str = DEMO_WORKER_ID, unknown: boo
 
 
 DUPLICATE_WINDOW_SECONDS = 120
-_NET_WORDS = ("net", "profit", "กำไร", "สุทธิ")
 _CONFIRM_LABELS = {"cash": capture.CASH_LABEL, "transfer": "Transfer sales", "delivery": "Delivery income"}
 
 
@@ -407,6 +406,77 @@ def _income(session: Session, worker_id: str, parsed: parser.ParsedMessage) -> N
         )
         return
     _record_income(session, worker_id, parsed.amount_thb, day, label, parsed.raw_text)
+
+
+def _expense(session: Session, worker_id: str, parsed: parser.ParsedMessage) -> None:
+    """Record money out from a typed message such as "จ่ายค่าของ 300"."""
+    from lib import ledger
+
+    today = clock.today_bkk(session)
+    day = parsed.date or today.isoformat()
+    cutoff = clock.iso(clock.now(session) - timedelta(seconds=DUPLICATE_WINDOW_SECONDS))
+    repeat = (
+        session.query(db.Expense)
+        .filter(
+            db.Expense.worker_id == worker_id,
+            db.Expense.spent_on == day,
+            db.Expense.amount_thb == parsed.amount_thb,
+            db.Expense.raw_text == parsed.raw_text,
+            db.Expense.created_at >= cutoff,
+        )
+        .first()
+    )
+    if repeat is not None:
+        messages.text(
+            session,
+            f"รายจ่าย {money(parsed.amount_thb)} นี้เพิ่งบันทึกไปแล้ว ฉันจึงไม่บันทึกซ้ำ",
+            f"I recorded this {money(parsed.amount_thb)} expense a moment ago, so I have not added it twice.",
+            main_quick_replies(),
+            worker_id,
+        )
+        return
+    try:
+        expense = ledger.add_expense(session, amount_thb=parsed.amount_thb, spent_on=day, raw_text=parsed.raw_text, worker_id=worker_id)
+    except ledger.LedgerError as exc:
+        messages.text(session, str(exc), str(exc), None, worker_id)
+        return
+    when = _day_phrase(day, today)
+    name = messages.label_b(expense.label)
+    figures = ledger.snapshot(session, worker_id)["today"]
+    messages.text(
+        session,
+        f"บันทึกรายจ่ายแล้ว {money(expense.amount_thb)} · {name['th']} · {when['th']}\n"
+        f"วันนี้: เงินเข้า {money(figures['in_thb'])} เงินออก {money(figures['out_thb'])} คงเหลือ {money(figures['net_thb'])}",
+        f"Recorded expense {money(expense.amount_thb)} · {name['en']} · {when['en']}\n"
+        f"Today: in {money(figures['in_thb'])}, out {money(figures['out_thb'])}, net {money(figures['net_thb'])}",
+        [quick("ยกเลิกรายการนี้", "Undo", f"undo_expense:{expense.id}"), quick("สรุปยอด", "Summary", "summary")],
+        worker_id,
+    )
+    messages.log(
+        session,
+        "expense_recorded",
+        f"บันทึกรายจ่าย {money(expense.amount_thb)} ({name['th']}) จากข้อความของคุณ",
+        f"Recorded an expense of {money(expense.amount_thb)} ({name['en']}) from your message",
+        worker_id,
+        expense_id=expense.id,
+    )
+
+
+def _undo_expense(session: Session, worker_id: str, expense_id: str) -> None:
+    from lib import ledger
+
+    expense = ledger.remove_expense(session, expense_id, worker_id)
+    if expense is None:
+        messages.text(session, "ไม่พบรายจ่ายนี้ หรือยกเลิกไปแล้ว", "That expense was not found, or was already removed.", None, worker_id)
+        return
+    messages.text(
+        session,
+        f"ยกเลิกรายจ่าย {money(expense.amount_thb)} แล้ว",
+        f"Removed the {money(expense.amount_thb)} expense.",
+        main_quick_replies(),
+        worker_id,
+    )
+    messages.log(session, "expense_removed", f"ยกเลิกรายจ่าย {money(expense.amount_thb)} ตามที่คุณขอ", f"Removed a {money(expense.amount_thb)} expense at your request", worker_id)
 
 
 def _undo(session: Session, worker_id: str, line_id: str) -> None:
@@ -740,6 +810,49 @@ def _llm_parse(text: str, today: date) -> Optional[parser.ParsedMessage]:
     )
 
 
+_ANSWER_SYSTEM = (
+    "You answer one question from the owner of a small Thai business about their own money, "
+    "using ONLY the JSON ledger context provided. Reply with JSON only: "
+    '{"th": "<answer in Thai>", "en": "<answer in English>"}. Two or three plain sentences in each language. '
+    "Use only numbers that appear in the context; never estimate, add up or invent a figure that is not there. "
+    "If the context cannot answer the question, say so plainly. "
+    "Never give financial advice, never recommend borrowing or any product, and never judge the owner."
+)
+
+
+def answer_question(text: str, context: dict) -> Optional[dict]:
+    """Let a model answer a free-form question from the ledger. Returns `{th, en}`
+    or None. Touches no database: run it before opening a session.
+
+    The model only words the answer. Plain code checks that every number in it
+    appears in the ledger context, and drops the answer if not.
+    """
+    if not config.llm_enabled():
+        return None
+    try:
+        from lib import llm
+        from lib.summary import unsupported_numbers
+
+        reply = llm.complete_json(
+            "Question: " + text + "\n\nLedger context:\n" + json.dumps(context, ensure_ascii=False),
+            system=_ANSWER_SYSTEM,
+            timeout=12,
+        )
+        th, en = reply.get("th"), reply.get("en")
+        if not isinstance(th, str) or not isinstance(en, str) or not th.strip() or not en.strip():
+            return None
+        if len(th) > 600 or len(en) > 600:
+            return None
+        allowed = {"context": context, "question": text}
+        if unsupported_numbers(th, allowed) or unsupported_numbers(en, allowed):
+            logger.warning("A model answer used numbers that are not in the ledger; it was not shown")
+            return None
+        return {"th": th.strip(), "en": en.strip()}
+    except Exception as exc:  # noqa: BLE001 - the built-in help is the fallback
+        logger.warning("Answering from the ledger failed: %s", exc)
+        return None
+
+
 def parse_text(text: str, today: date) -> parser.ParsedMessage:
     """Rules first; a model only if the rules cannot read the message and a key is set.
 
@@ -763,9 +876,12 @@ def handle_text(
     text: str,
     worker_id: str = DEMO_WORKER_ID,
     parsed: Optional[parser.ParsedMessage] = None,
+    answer: Optional[dict] = None,
 ) -> None:
     """Handle one typed message. Pass `parsed` (from `parse_text`, run outside the
-    session) to allow model help; without it only the rule-based parser is used."""
+    session) to allow model help; without it only the rule-based parser is used.
+    `answer` is an optional `{th, en}` reply from `answer_question`, used only
+    when the message is not something the app acts on."""
     text = (text or "").strip()[:MAX_TEXT]
     if not text:
         raise ChatError(422, "The message is empty.")
@@ -791,24 +907,12 @@ def handle_text(
     elif intent == "income":
         _income(session, worker_id, parsed)
     elif intent == "expense":
-        messages.text(
-            session,
-            "รับทราบ ต้นแบบนี้บันทึกเฉพาะรายได้ จึงยังไม่ได้บันทึกรายจ่ายรายการนี้",
-            "Noted. This prototype tracks income only, so I have not recorded this expense.",
-            main_quick_replies(),
-            worker_id,
-        )
+        _expense(session, worker_id, parsed)
     elif intent == "summary":
-        if any(word in text.lower() for word in _NET_WORDS):
-            # Be straight about what the figure is: income, not profit.
-            messages.text(
-                session,
-                "ตอนนี้ฉันบันทึกเฉพาะรายได้ ยังไม่ได้บันทึกรายจ่าย จึงยังบอกกำไรหรือยอดสุทธิไม่ได้ นี่คือรายได้ของคุณ",
-                "I record income only, not expenses, so I cannot give a net or profit figure yet. Here is your income.",
-                None,
-                worker_id,
-            )
         summary_card(session, worker_id)
+    elif intent == "unknown" and answer:
+        # A model answered a free-form question from the ledger; its numbers were checked.
+        messages.text(session, answer["th"], answer["en"], main_quick_replies(), worker_id)
     elif intent == "passport":
         passport_card(session, worker_id)
     elif intent == "share":
@@ -915,6 +1019,8 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
         if not (0 < amount_int <= parser.MAX_AMOUNT) or day > clock.today_bkk(session).isoformat():
             raise ChatError(422, "Malformed income_confirm action.")
         _record_income(session, worker_id, amount_int, day, label, f"confirmed in chat: {amount_int}")
+    elif action.startswith("undo_expense:"):
+        _undo_expense(session, worker_id, action.split(":", 1)[1])
     elif action.startswith("undo:"):
         _undo(session, worker_id, action.split(":", 1)[1])
     elif action.startswith("nudge:"):

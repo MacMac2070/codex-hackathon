@@ -223,6 +223,22 @@ class PendingAction(Base):
     created_at: Mapped[str] = mapped_column(String)
 
 
+class Expense(Base):
+    """Money out, as the owner reports it. Kept apart from income lines: the
+    Passport is evidence of income, while expenses are self-declared and are used
+    for the owner's own net figures and the ledger."""
+
+    __tablename__ = "expense"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    label: Mapped[str] = mapped_column(String)  # category, e.g. 'Ingredients'
+    amount_thb: Mapped[int] = mapped_column(Integer)
+    spent_on: Mapped[str] = mapped_column(String, index=True)
+    raw_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+
+
 class Charge(Base):
     """A payment request held by the (simulated) payment gateway.
 
@@ -357,6 +373,7 @@ def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
         PassportSnapshot,
         PendingAction,
         Charge,
+        Expense,
     ):
         session.execute(delete(model).where(model.worker_id == worker_id))
     session.execute(delete(Setting))

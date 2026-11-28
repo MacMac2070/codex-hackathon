@@ -29,6 +29,14 @@ def tick() -> int:
                 sent = nudges.tick(session, DEMO_WORKER_ID)
     except Exception:  # noqa: BLE001 - keep the scheduler alive
         logger.exception("Scheduler pass failed")
+    try:
+        # Keep the ledger files current for tools that read files rather than the API.
+        from lib import ledger
+
+        with db.session_scope() as session:
+            ledger.export_files(session, DEMO_WORKER_ID)
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not refresh the ledger files")
     if config.line_enabled():
         # Separate from the nudges on purpose: a failing LINE push must never undo
         # them, and replies to the owner's own uploads are delivered even when

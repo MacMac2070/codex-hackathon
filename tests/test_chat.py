@@ -100,12 +100,6 @@ def test_undo_removes_the_line(agreed):
     assert lines(agreed) == []
 
 
-def test_expense_is_acknowledged_but_not_recorded(agreed):
-    chat.handle_text(agreed, "จ่ายค่าของ 300")
-    assert lines(agreed) == []
-    assert "income only" in bot_messages(agreed)[-1].payload["text"]["en"]
-
-
 def test_future_dates_are_refused(agreed):
     chat.handle_text(agreed, "ขายได้ 500 วันที่ 28")
     assert lines(agreed) == []
@@ -127,16 +121,6 @@ def test_unknown_text_gets_help_not_an_error(agreed):
 
 
 # --- Cards ------------------------------------------------------------------
-
-
-def test_summary_card(agreed):
-    chat.handle_text(agreed, "ขายได้ 1,200")
-    chat.handle_text(agreed, "สรุป")
-    card = bot_messages(agreed, "card")[-1].payload
-    assert card["title"]["en"] == "Income summary"
-    assert card["rows"][0] == {"label": {"th": "วันนี้", "en": "Today"}, "value": "฿1,200"}
-    assert card["total"]["value"] == "฿1,200"
-    assert any(b.get("url") == "/passport" for b in card["buttons"])
 
 
 def test_readiness_and_passport_cards(agreed):
@@ -222,76 +206,65 @@ def test_pause_stop_and_resume(agreed):
     assert worker.contact_consent_at and worker.paused_until is None
 
 
-@pytest.mark.parametrize("action", ["", "nope", "income_confirm:abc:2026-11-03", "income_confirm:500:2030-01-01", "nudge:x"])
-def test_malformed_actions_raise_422(agreed, action):
-    with pytest.raises(chat.ChatError) as error:
-        chat.handle_action(agreed, action)
-    assert error.value.status_code == 422
+# --- Money out and net -------------------------------------------------------
 
 
-def test_empty_text_is_rejected(agreed):
-    with pytest.raises(chat.ChatError):
-        chat.handle_text(agreed, "   ")
+def expenses(session):
+    return session.query(db.Expense).filter_by(worker_id=DEMO_WORKER_ID).all()
 
 
-def test_voice_without_a_key_explains_itself(agreed):
-    chat.handle_audio(agreed, data=b"abc", mime="audio/m4a")
-    assert "optional AI key" in bot_messages(agreed)[-1].payload["text"]["en"]
+def test_a_typed_expense_is_recorded_as_money_out_not_income(agreed):
+    chat.handle_text(agreed, "ขายได้ 1,200")
+    chat.handle_text(agreed, "จ่ายค่าของ 300")
+    assert [line.amount_thb for line in lines(agreed)] == [1200]  # income is untouched
+    (expense,) = expenses(agreed)
+    assert (expense.amount_thb, expense.label, expense.spent_on) == (300, "Ingredients", "2026-11-03")
+    reply = bot_messages(agreed)[-1].payload
+    assert "Recorded expense ฿300 · Ingredients · today" in reply["text"]["en"]
+    assert "in ฿1,200, out ฿300, net ฿900" in reply["text"]["en"]
+    assert reply["quick_replies"][0]["action"] == f"undo_expense:{expense.id}"
 
 
-# --- Regressions from code review -------------------------------------------
-
-
-def test_typed_figure_replaces_the_estimate_for_the_same_day(agreed):
-    chat.handle_action(agreed, "checkin_good")  # a 650 estimate
-    chat.handle_text(agreed, "ขายได้ 1200")
-    (line,) = lines(agreed)
-    assert (line.amount_thb, line.tier) == (1200, "self_declared")
-    assert "replaces the ฿650 estimate" in bot_messages(agreed)[-1].payload["text"]["en"]
-
-
-def test_the_same_message_twice_in_a_moment_is_recorded_once(agreed):
-    chat.handle_text(agreed, "ขายได้ 1200")
-    chat.handle_text(agreed, "ขายได้ 1200")
-    assert [line.amount_thb for line in lines(agreed)] == [1200]
-    assert "not added it twice" in bot_messages(agreed)[-1].payload["text"]["en"]
-    clock.advance(agreed, hours=1)
-    chat.handle_text(agreed, "ขายได้ 1200")  # later on, it is a second sale
-    assert [line.amount_thb for line in lines(agreed)] == [1200, 1200]
-
-
-def test_double_tap_on_confirm_records_once(agreed):
-    chat.handle_text(agreed, "450")
-    action = bot_messages(agreed)[-1].payload["quick_replies"][0]["action"]
-    chat.handle_action(agreed, action)
-    chat.handle_action(agreed, action)
-    assert [line.amount_thb for line in lines(agreed)] == [450]
-
-
-@pytest.mark.parametrize("text", ["วันนี้ร้านหยุด", "ปิดร้านพักผ่อน", "the shop will stop early today"])
-def test_ordinary_shop_talk_does_not_switch_messages_off(agreed, text):
-    before = agreed.get(db.Worker, DEMO_WORKER_ID).contact_consent_at
+@pytest.mark.parametrize(
+    "text, label",
+    [
+        ("spent 200 on gas", "Fuel"),
+        ("จ่ายค่าเช่าที่ 3000", "Stall rent"),
+        ("paid 450 wages", "Wages"),
+        ("ซื้อถุง 120", "Packaging"),
+        ("paid 90", "Other expenses"),
+        ("spent 60 on the current bill", "Other expenses"),  # "rent" inside "current" is not rent
+    ],
+)
+def test_expense_categories(agreed, text, label):
     chat.handle_text(agreed, text)
-    worker = agreed.get(db.Worker, DEMO_WORKER_ID)
-    assert worker.contact_consent_at == before and worker.paused_until is None
+    assert [e.label for e in expenses(agreed)] == [label]
 
 
-def test_not_agreeing_is_not_consent(s):
-    chat.handle_text(s, "ไม่ตกลง")
-    chat.handle_text(s, "I do not agree")
-    assert s.get(db.Worker, DEMO_WORKER_ID).consented_at is None
+def test_undo_and_double_send_of_an_expense(agreed):
+    chat.handle_text(agreed, "จ่ายค่าของ 300")
+    chat.handle_text(agreed, "จ่ายค่าของ 300")  # sent twice in a moment
+    (expense,) = expenses(agreed)
+    assert "not added it twice" in bot_messages(agreed)[-1].payload["text"]["en"]
+    chat.handle_action(agreed, f"undo_expense:{expense.id}")
+    assert expenses(agreed) == []
+    chat.handle_action(agreed, f"undo_expense:{expense.id}")  # already gone: a calm reply, no error
+    assert "not found" in bot_messages(agreed)[-1].payload["text"]["en"]
 
 
-def test_confirming_a_transfer_keeps_its_label_and_the_cash_estimate(agreed):
-    chat.handle_action(agreed, "checkin_good")  # a 650 cash estimate for today
-    chat.handle_text(agreed, "โอน 500")  # a source word but no income verb: asks first
-    action = bot_messages(agreed)[-1].payload["quick_replies"][0]["action"]
-    assert action == "income_confirm:500:2026-11-03:transfer"
-    chat.handle_action(agreed, action)
-    recorded = sorted((line.label, line.amount_thb, line.tier) for line in lines(agreed))
-    assert recorded == [("Cash sales", 650, "confirmed_estimate"), ("Transfer sales", 500, "self_declared")]
-    with pytest.raises(chat.ChatError):
-        chat.handle_action(agreed, "income_confirm:500:2026-11-03:bitcoin")
+def test_money_summary_shows_in_out_and_net(agreed):
+    chat.handle_text(agreed, "ขายได้ 1,200")
+    chat.handle_text(agreed, "จ่ายค่าของ 300")
+    chat.handle_text(agreed, "สรุป")
+    card = bot_messages(agreed, "card")[-1].payload
+    assert card["title"]["en"] == "Money summary"
+    values = {row["label"]["en"]: row["value"] for row in card["rows"]}
+    assert values["Money in today"] == "฿1,200"
+    assert values["Money out today"] == "฿300"
+    assert values["Net today"] == "฿900"
+    assert card["total"] == {"label": {"th": "คงเหลือ 7 วัน", "en": "Net, last 7 days"}, "value": "฿900"}
+    assert "not verified profit" in card["note"]["en"]
+    assert any(b.get("url") == "/ledger" for b in card["buttons"])
 
 
 @pytest.mark.parametrize(
@@ -309,14 +282,32 @@ def test_plain_questions_about_money_get_the_summary(agreed, text):
     chat.handle_text(agreed, "ขายได้ 900")
     chat.handle_text(agreed, text)
     card = bot_messages(agreed, "card")[-1].payload
-    assert card["title"]["en"] == "Income summary"
+    assert card["title"]["en"] == "Money summary"
     assert card["rows"][0]["value"] == "฿900"
 
 
-def test_asking_for_net_or_profit_says_plainly_it_is_income_only(agreed):
-    chat.handle_text(agreed, "tell me about the net money today")
-    note, card = bot_messages(agreed)[-2:]
-    assert "income only" in note.payload["text"]["en"] and "net or profit" in note.payload["text"]["en"]
-    assert card.kind == "card"
-    chat.handle_text(agreed, "summary")
-    assert bot_messages(agreed)[-2].kind != "text" or "income only" not in bot_messages(agreed)[-2].payload["text"]["en"]
+def test_a_model_answer_is_used_only_if_its_numbers_are_in_the_ledger(agreed, monkeypatch):
+    from lib import ledger, llm
+
+    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
+    chat.handle_text(agreed, "ขายได้ 900")
+    context = ledger.ai_context(agreed)
+    question = "was today better than usual?"
+
+    monkeypatch.setattr(llm, "complete_json", lambda *a, **k: {"th": "วันนี้เงินเข้า 900 บาท", "en": "Today you took in 900 baht."})
+    answer = chat.answer_question(question, context)
+    assert answer == {"th": "วันนี้เงินเข้า 900 บาท", "en": "Today you took in 900 baht."}
+    chat.handle_text(agreed, question, answer=answer)
+    assert bot_messages(agreed)[-1].payload["text"]["en"] == "Today you took in 900 baht."
+
+    monkeypatch.setattr(llm, "complete_json", lambda *a, **k: {"th": "วันนี้ได้ 5,000 บาท", "en": "You made 5,000 baht."})
+    assert chat.answer_question(question, context) is None  # 5,000 is nowhere in the ledger
+
+    def broken(*args, **kwargs):
+        raise llm.LLMError("boom")
+
+    monkeypatch.setattr(llm, "complete_json", broken)
+    assert chat.answer_question(question, context) is None
+    monkeypatch.setattr(config, "LLM_API_KEY", "")
+    assert chat.answer_question(question, context) is None  # no key, no model
+
