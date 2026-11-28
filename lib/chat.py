@@ -63,11 +63,16 @@ def _pct(share_value: float) -> str:
 
 
 def main_quick_replies() -> list[dict]:
+    # Five quick actions, like a LINE rich menu, so no feature is reachable only by
+    # typing. Sharing is not here: it sits at the top of Settings and on the Passport
+    # page, and the Passport card in the chat has its own "Share with a lender" button.
+    # Keep in step with MENU in app/static/js/chat.js.
     return [
         quick("รับเงิน", "Take payment", "charge_start"),
         quick("สรุปยอด", "Summary", "summary"),
         quick("ดูพาสปอร์ต", "Passport", "open_passport"),
-        quick("แชร์ให้ผู้ให้กู้", "Share with a lender", "share_start"),
+        quick("ความพร้อม", "Readiness", "readiness"),
+        quick("ใบสรุปรายได้", "Statements", "statement"),
     ]
 
 
@@ -284,13 +289,26 @@ def help_message(session: Session, worker_id: str = DEMO_WORKER_ID, unknown: boo
         if unknown
         else B("ฉันช่วยได้ดังนี้", "Here is what I can do.")
     )
+    # Voice notes only work with the optional AI key, so they are offered only then.
+    voice = (
+        B("• หรือส่งข้อความเสียง เช่น “วันนี้ขายได้ 850”\n", "• Or send a voice note, for example “sold 850 today”\n")
+        if config.llm_enabled()
+        else B("", "")
+    )
     messages.text(
         session,
-        lead["th"] + "\n• พิมพ์ยอดขาย เช่น “ขายได้ 1,200” แล้วฉันจะบันทึกให้\n"
-        "• ส่งรายการเดินบัญชีหรือภาพหน้าจอรายได้ ฉันจะอ่านและจับคู่ให้เอง\n• แตะปุ่มด้านล่างเพื่อดูสรุปหรือแชร์",
-        lead["en"] + "\n• Type your sales, for example “sold 1,200”, and I will record it\n"
-        "• Send a bank statement or an earnings screenshot and I will read and match it\n"
-        "• Tap a button below for a summary or to share",
+        lead["th"] + "\n• พิมพ์ยอดขาย เช่น “ขายได้ 1,200” แล้วฉันจะบันทึกให้\n" + voice["th"]
+        + "• ส่งรายการเดินบัญชีหรือภาพหน้าจอรายได้ ฉันจะอ่านและจับคู่ให้เอง\n"
+        "• แตะ “รับเงิน” เพื่อสร้างคิวอาร์ให้ลูกค้าจ่าย แล้วรายได้จะถูกบันทึกเอง\n"
+        "• แตะ “ความพร้อม” เพื่อดูว่าบันทึกของคุณพร้อมขอสินเชื่อแค่ไหน\n"
+        "• แตะ “ใบสรุปรายได้” เพื่อเปิดรายงานรายเดือนแบบ PDF\n"
+        "• แตะ “แชร์ให้ผู้ให้กู้” แล้วกด “ดูแบบที่ผู้ให้กู้เห็น” เพื่อดูสินเชื่อที่เหมาะและเครื่องคิดดอกเบี้ยที่แท้จริง",
+        lead["en"] + "\n• Type your sales, for example “sold 1,200”, and I will record it\n" + voice["en"]
+        + "• Send a bank statement or an earnings screenshot and I will read and match it\n"
+        "• Tap “Take payment” for a QR code the customer pays; the income records itself\n"
+        "• Tap “Readiness” to see how ready your record is for a loan\n"
+        "• Tap “Statements” for a monthly income report as a PDF\n"
+        "• Tap “Share with a lender”, then “See what the lender sees”, for matching loans and a true-cost calculator",
         main_quick_replies(),
         worker_id,
     )

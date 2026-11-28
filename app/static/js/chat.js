@@ -24,6 +24,20 @@
   var pollCount = 0;
   var clockOffsetMs = 0; // demo clock minus this device's clock
 
+  // A link such as /chat?do=readiness (from the More page) opens that card once.
+  // Only actions that show something are allowed: a link can never share or move money.
+  var DEEP_LINK_ACTIONS = ['charge_start', 'summary', 'open_passport', 'readiness', 'statement'];
+  var deepLink = (function () {
+    var params = new URLSearchParams(window.location.search);
+    var action = params.get('do');
+    if (!action) return null;
+    params.delete('do');
+    var query = params.toString();
+    // Drop it from the address so a reload does not ask again.
+    window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    return DEEP_LINK_ACTIONS.indexOf(action) === -1 ? null : action;
+  })();
+
   function serverNow() {
     return Date.now() + clockOffsetMs;
   }
@@ -132,6 +146,13 @@
     );
   }
 
+  // Amounts, counts and percentages are printed in the figure face; words are not.
+  function figureSpan(value) {
+    var text = String(value == null ? '' : value);
+    var isFigure = /^[\s฿+\-−]*[\d,.]+\s*(%|฿)?\s*$/.test(text);
+    return el('span', { class: isFigure ? 'num' : null, text: text });
+  }
+
   function drawCard(msg) {
     var p = msg.payload;
     return wrap(
@@ -143,7 +164,7 @@
           ? el('dl', { class: 'rows' }, p.rows.map(function (row) {
               return el('div', {}, [
                 el('dt', { text: TT.pick(row.label) }),
-                el('dd', {}, [el('span', { text: TT.pickField(row, 'value') }), row.tier ? TT.tierBadge(row.tier) : null]),
+                el('dd', {}, [figureSpan(TT.pickField(row, 'value')), row.tier ? TT.tierBadge(row.tier) : null]),
               ]);
             }))
           : null,
@@ -345,12 +366,24 @@
   // Once the owner has agreed, the main actions are always one tap away (like a
   // LINE rich menu), so the next sale never needs typing.
   var consented = false;
+  // Keep in step with main_quick_replies() in lib/chat.py.
   var MENU = [
     { label: t('menu_take_payment'), action: 'charge_start' },
     { label: t('menu_summary'), action: 'summary' },
     { label: t('menu_passport'), action: 'open_passport' },
-    { label: t('menu_share'), action: 'share_start' },
+    { label: t('menu_readiness'), action: 'readiness' },
+    { label: t('menu_statements'), action: 'statement' },
   ];
+
+  // The tray's main actions carry an icon so they can be found without reading.
+  var QUICK_ICON = {
+    charge_start: 'coin',
+    summary: 'summary',
+    open_passport: 'passport',
+    readiness: 'check',
+    statement: 'file',
+    share_start: 'share',
+  };
 
   function setQuick(msg) {
     var replies = msg && msg.sender === 'bot' && msg.kind === 'text' && msg.payload ? msg.payload.quick_replies : null;
@@ -370,15 +403,19 @@
     TT.fill(
       quick,
       replies.map(function (reply) {
-        return el('button', {
-          class: 'chip',
-          type: 'button',
-          text: TT.pickField(reply, 'label'),
-          onclick: function () {
-            quick.hidden = true;
-            sendAction(reply.action, msg ? msg.id : null);
+        var iconName = QUICK_ICON[reply.action];
+        return el(
+          'button',
+          {
+            class: 'chip' + (reply.action === 'charge_start' ? ' is-main' : ''),
+            type: 'button',
+            onclick: function () {
+              quick.hidden = true;
+              sendAction(reply.action, msg ? msg.id : null);
+            },
           },
-        });
+          [iconName ? TT.icon(iconName, 'icon-sm') : null, el('span', { text: TT.pickField(reply, 'label') })]
+        );
       })
     );
     quick.hidden = false;
@@ -476,6 +513,10 @@
           loadedOnce = true;
           showEmpty();
           scrollDown();
+          if (deepLink) {
+            sendAction(deepLink);
+            deepLink = null;
+          }
         }
         if (pollCount % 10 === 0 && Object.keys(approvals).length) return reconcile();
       })

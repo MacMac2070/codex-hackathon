@@ -10,4 +10,4 @@ router = APIRouter()
 
 @router.get("/ledger")
 def ledger(request: Request):
-    return render(request, "ledger.html", page="ledger", tab="more", title_key="ledger_title")
+    return render(request, "ledger.html", page="ledger", tab="summary", title_key="nav_summary")

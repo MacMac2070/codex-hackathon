@@ -3,14 +3,36 @@
 <div class="page-head">
   <h1>{{ t('nav_more') }}</h1>
 </div>
-<nav class="menu" aria-label="{{ t('nav_more') }}">
-  <a href="{{ url('/ledger') }}"><span class="ico">{{ icon('coin') }}</span><span><strong>{{ t('ledger_title') }}</strong><span class="d">{{ t('more_ledger') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/activity') }}"><span class="ico">{{ icon('list') }}</span><span><strong>{{ t('activity_title') }}</strong><span class="d">{{ t('more_activity') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="/api/dev/mock-data" target="_blank" rel="noopener"><span class="ico">{{ icon('file') }}</span><span><strong>{{ t('more_mock_title') }}</strong><span class="d">{{ t('more_mock') }}</span></span>{{ icon('chevron', 'go') }}</a>
-  <a href="{{ url('/admin') }}"><span class="ico">{{ icon('settings') }}</span><span><strong>{{ t('admin_title') }}</strong><span class="d">{{ t('more_admin') }}</span></span>{{ icon('chevron', 'go') }}</a>
-</nav>
+
+{# Three groups, each with one job. Sharing lives here now (it was its own tab), at the
+   top, with the loan tools that are otherwise only reachable by typing in the chat. #}
+<section class="stack" aria-labelledby="more-share-h">
+  <h2 id="more-share-h">{{ t('more_group_share') }}</h2>
+  <nav class="menu" aria-labelledby="more-share-h">
+    <a href="{{ url('/consent') }}"><span class="ico">{{ icon('share') }}</span><span><strong>{{ t('more_share_title') }}</strong><span class="d">{{ t('more_share') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/chat?do=readiness') }}"><span class="ico">{{ icon('check') }}</span><span><strong>{{ t('more_readiness_title') }}</strong><span class="d">{{ t('more_readiness') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/chat?do=statement') }}"><span class="ico">{{ icon('file') }}</span><span><strong>{{ t('more_statements_title') }}</strong><span class="d">{{ t('more_statements') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/passport') }}"><span class="ico">{{ icon('shield') }}</span><span><strong>{{ t('more_verify_title') }}</strong><span class="d">{{ t('more_verify') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
+<section class="stack" aria-labelledby="more-records-h">
+  <h2 id="more-records-h">{{ t('more_group_records') }}</h2>
+  <nav class="menu" aria-labelledby="more-records-h">
+    <a href="{{ url('/upload') }}"><span class="ico">{{ icon('upload') }}</span><span><strong>{{ t('upload_title') }}</strong><span class="d">{{ t('more_upload') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/review') }}"><span class="ico">{{ icon('edit') }}</span><span><strong>{{ t('review_title') }}</strong><span class="d">{{ t('more_review') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/messages') }}"><span class="ico">{{ icon('bell') }}</span><span><strong>{{ t('messages_title') }}</strong><span class="d">{{ t('more_messages') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="{{ url('/activity') }}"><span class="ico">{{ icon('list') }}</span><span><strong>{{ t('activity_title') }}</strong><span class="d">{{ t('more_activity') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
+<section class="stack" aria-labelledby="more-demo-h">
+  <h2 id="more-demo-h">{{ t('more_group_demo') }}</h2>
+  <nav class="menu" aria-labelledby="more-demo-h">
+    <a href="{{ url('/admin') }}"><span class="ico">{{ icon('clock') }}</span><span><strong>{{ t('admin_title') }}</strong><span class="d">{{ t('more_admin') }}</span></span>{{ icon('chevron', 'go') }}</a>
+    <a href="/api/dev/mock-data" target="_blank" rel="noopener"><span class="ico">{{ icon('file') }}</span><span><strong>{{ t('more_mock_title') }}</strong><span class="d">{{ t('more_mock') }}</span></span>{{ icon('chevron', 'go') }}</a>
+  </nav>
+</section>
+
 <div class="note">{{ icon('info') }}<span>{{ t('more_about') }}</span></div>
 {% endblock %}
