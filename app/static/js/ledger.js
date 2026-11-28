@@ -14,6 +14,8 @@
   var root = document.getElementById('ledger-root');
   var range = '7'; // today | 7 | month | all: drives the headline and the entries
   var valueRange = 'all'; // 30 | 90 | all: the money-kept chart's window
+  var showAll = false; // entries: the latest 25 until "Show more"
+  var ENTRY_CAP = 25;
   var saving = false;
   var form = null; // built once, so typing is never interrupted by a refresh
   var loaded = false;
@@ -79,33 +81,13 @@
     ]);
   }
 
-  // ---------- Headline: the one big number ----------
+  // ---------- Headline: money kept, the one big number ----------
 
-  function pills() {
-    return el(
-      'div',
-      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
-      RANGES.map(function (r) {
-        return el('button', {
-          type: 'button',
-          class: range === r[0] ? 'is-on' : '',
-          'aria-pressed': range === r[0] ? 'true' : 'false',
-          text: t(r[1]),
-          onclick: function () {
-            range = r[0];
-            load();
-          },
-        });
-      })
-    );
-  }
-
-  function hero(snapshot) {
-    var r = currentRange();
-    var f = snapshot[r[2]] || { in_thb: 0, out_thb: 0, net_thb: 0, verified_in_thb: 0, entries: 0 };
+  function keptCard(snapshot) {
+    var f = snapshot.all_time || { in_thb: 0, out_thb: 0, net_thb: 0, verified_in_thb: 0, entries: 0 };
     var share = f.in_thb ? Math.round((f.verified_in_thb / f.in_thb) * 100) : 0;
-    return el('section', { class: 'card dash-card dash-hero' }, [
-      el('div', { class: 'dash-head' }, [label(t('ledger_net') + ' · ' + t(r[1]), true), pills()]),
+    return el('section', { class: 'card dash-card dash-kept' }, [
+      label(t('dash_kept_label'), true),
       el('p', { class: 'dash-figure' + (f.net_thb < 0 ? ' is-neg' : ''), text: TT.baht(f.net_thb) }),
       el('div', { class: 'dash-chips' }, [
         el('span', { class: 'dash-chip is-in' }, [el('span', { 'aria-hidden': 'true', text: '▲ ' }), el('span', { text: t('dash_chip_in', { amount: TT.baht(f.in_thb) }) })]),
@@ -115,8 +97,29 @@
         el('div', {}, [el('dt', { text: t('dash_verified_row') }), el('dd', { text: TT.baht(f.verified_in_thb) + ' · ' + share + '%' })]),
         el('div', {}, [el('dt', { text: t('dash_entries_row') }), el('dd', { text: String(f.entries || 0) })]),
       ]),
-      f.statements_thb ? el('p', { class: 'muted dash-small', text: t('ledger_statements_note', { amount: TT.baht(f.statements_thb) }) }) : null,
     ]);
+  }
+
+  // Today / 7 days / This month / All, as small pills in the entries card's header.
+  function periodPills() {
+    return el(
+      'div',
+      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
+      RANGES.map(function (r) {
+        var on = range === r[0];
+        return el('button', {
+          type: 'button',
+          class: on ? 'is-on' : '',
+          'aria-pressed': on ? 'true' : 'false',
+          text: t(r[1]),
+          onclick: function () {
+            range = r[0];
+            showAll = false;
+            load();
+          },
+        });
+      })
+    );
   }
 
   // ---------- Money in per day: line chart, money out dotted ----------
@@ -136,11 +139,15 @@
   }
 
   // Draw at the size it will show, so the labels stay a readable size on every screen.
-  function plotWidth(fullWidth) {
+  // The page is one column at every size, so a chart is as wide as its card's inside.
+  function plotWidth() {
     var rootW = root.clientWidth || 360;
-    var twoColumns = !fullWidth && window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
-    var inner = twoColumns ? ((rootW - 16) * 1.3) / 2.3 - 48 : rootW - 48;
-    return Math.round(Math.max(260, Math.min(960, inner)));
+    return Math.round(Math.max(260, Math.min(960, rootW - 48)));
+  }
+
+  // The value chart sits in the right half of the top row once there is room (44rem).
+  function halfRow() {
+    return !!(window.matchMedia && window.matchMedia('(min-width: 44rem)').matches);
   }
 
   // ---------- Money kept: the business's own "portfolio value" ----------
@@ -167,8 +174,8 @@
   }
 
   function valueChart(points) {
-    var W = plotWidth(true);
-    var H = Math.round(Math.max(170, Math.min(260, W * 0.32)));
+    var W = halfRow() ? Math.round(Math.max(220, ((root.clientWidth || 360) - 16) / 2 - 48)) : plotWidth();
+    var H = Math.round(Math.max(170, Math.min(260, W * (halfRow() ? 0.62 : 0.5))));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var values = points.map(function (p) { return p.value; });
     var lo = Math.min.apply(null, values);
@@ -239,8 +246,7 @@
     if (all.length < 2) return null;
     var windowDays = valueRange === 'all' ? all.length : Number(valueRange);
     var points = all.slice(-windowDays);
-    var now = all[all.length - 1].value;
-    var change = now - points[0].value;
+    var change = all[all.length - 1].value - points[0].value;
     var options = [['30', 'dash_range_1m'], ['90', 'dash_range_3m'], ['all', 'ledger_range_all']];
     var rangePills = el(
       'div',
@@ -259,23 +265,23 @@
       })
     );
     return el('section', { class: 'card dash-card dash-value' }, [
-      el('div', { class: 'dash-head' }, [label(t('dash_value_label', { since: day(all[0].date) }), true), rangePills]),
-      el('div', { class: 'dash-value-top' }, [
-        el('p', { class: 'dash-figure' + (now < 0 ? ' is-neg' : ''), text: TT.baht(now) }),
-        el('span', { class: 'dash-chip ' + (change < 0 ? 'is-out' : 'is-in') }, [
-          el('span', { 'aria-hidden': 'true', text: change < 0 ? '▼ ' : '▲ ' }),
-          el('span', { text: t('dash_value_change', { amount: TT.baht(Math.abs(change)), days: points.length }) }),
+      el('div', { class: 'dash-head' }, [
+        label(t('dash_value_chart', { since: day(points[0].date) }), false),
+        el('div', { class: 'dash-head-right' }, [
+          el('span', { class: 'dash-chip ' + (change < 0 ? 'is-out' : 'is-in') }, [
+            el('span', { 'aria-hidden': 'true', text: change < 0 ? '▼ ' : '▲ ' }),
+            el('span', { text: t('dash_value_change', { amount: TT.baht(Math.abs(change)), days: points.length }) }),
+          ]),
+          rangePills,
         ]),
       ]),
       valueChart(points),
-      el('p', { class: 'muted dash-small', text: t('dash_value_note') }),
     ]);
   }
 
   function lineChart(series) {
     var W = plotWidth();
-    var wide = window.matchMedia && window.matchMedia('(min-width: 44rem)').matches;
-    var H = Math.round(Math.max(170, W * (wide ? 0.6 : 0.46)));
+    var H = Math.round(Math.max(170, Math.min(260, W * 0.46)));
     var pad = { l: 8, r: 8, t: 28, b: 24 };
     var max = Math.max.apply(null, series.map(function (d) { return Math.max(d.in, d.out); })) || 1;
     max = Math.ceil((max * 1.15) / 100) * 100;
@@ -436,7 +442,7 @@
       )),
     ]);
     return el('section', { class: 'card dash-card dash-months' }, [
-      el('div', { class: 'dash-head' }, [label(t('dash_months_title'), false), el('span', { class: 'muted dash-small', text: t('dash_months_note') })]),
+      el('div', { class: 'dash-head' }, [label(t('dash_months_title'), false)]),
       bars,
       el('p', { class: 'muted dash-small', text: t('dash_months_caption', { n: kept, m: list.length }) }),
       table,
@@ -480,7 +486,6 @@
       },
       [
         label(t('ledger_expense_title'), false),
-        el('p', { class: 'muted', text: t('ledger_expense_hint') }),
         el('div', { class: 'field' }, [el('label', { for: 'exp-amount', text: t('ledger_expense_amount') }), amount]),
         el('div', { class: 'field' }, [el('label', { for: 'exp-note', text: t('ledger_expense_note') }), note]),
         button,
@@ -520,23 +525,32 @@
     if (!items.length) {
       return el('p', { class: 'muted', text: t('ledger_empty') });
     }
+    var newest = items.slice().reverse();
+    var shown = showAll ? newest : newest.slice(0, ENTRY_CAP);
     var byDay = {};
     var days = [];
-    items.forEach(function (item) {
+    shown.forEach(function (item) {
       if (!byDay[item.date]) {
         byDay[item.date] = [];
         days.push(item.date);
       }
       byDay[item.date].push(item);
     });
-    days.sort().reverse();
-    return el(
-      'div',
-      { class: 'stack', style: 'gap:var(--s3)' },
-      days.map(function (d) {
-        return el('section', { class: 'ledger-day' }, [el('h3', { text: d }), el('ul', {}, byDay[d].slice().reverse().map(entryRow))]);
-      })
-    );
+    return el('div', { class: 'stack', style: 'gap:var(--s3)' }, days.map(function (d) {
+      return el('section', { class: 'ledger-day' }, [el('h3', { text: day(d) }), el('ul', {}, byDay[d].map(entryRow))]);
+    }).concat(
+      newest.length > shown.length
+        ? el('button', {
+            class: 'btn btn-2 btn-sm dash-more',
+            type: 'button',
+            text: t('dash_show_more', { n: newest.length - shown.length }),
+            onclick: function () {
+              showAll = true;
+              load();
+            },
+          })
+        : null
+    ));
   }
 
   function aiCard() {
@@ -545,7 +559,6 @@
     }
     return el('section', { class: 'card dash-card stack' }, [
       label(t('ledger_ai_title'), false),
-      el('p', { class: 'muted', text: t('ledger_ai_body') }),
       el('div', { class: 'ledger-links' }, [
         link('/api/ai/context', t('ledger_ai_context')),
         link('/api/ledger.jsonl', t('ledger_ai_jsonl')),
@@ -558,19 +571,21 @@
 
   function paint(data, days, months) {
     var snap = data.snapshot;
-    var entries = el('section', { class: 'card dash-card stack' }, [
-      label(t('ledger_entries_title') + ' · ' + t(currentRange()[1]), false),
+    var entries = el('section', { class: 'card dash-card' }, [
+      el('div', { class: 'dash-head' }, [label(t('ledger_entries_title'), false), periodPills()]),
       entryList(data.items || []),
-      data.truncated ? el('p', { class: 'muted', text: t('ledger_truncated') }) : null,
     ]);
     if (!form) form = buildForm();
     TT.fill(root, [
-      valueCard(days.items || [], snap),
-      el('div', { class: 'dash-grid-top' }, [hero(snap), chartCard(days.items || [], snap.as_of)]),
-      el('div', { class: 'dash-grid-mid' }, [monthsCard(months.items || [], snap.as_of), form]),
-      el('div', { class: 'note' }, [TT.icon('info'), el('span', { text: t('ledger_net_note') })]),
-      entries,
-      aiCard(),
+      // Row 1, as on the dashboard: the headline figure beside its value chart
+      el('div', { class: 'dash-row dash-row-1' }, [keptCard(snap), valueCard(days.items || [], snap)]),
+      // Row 3: day by day, and month by month
+      el('div', { class: 'dash-row dash-row-3' }, [chartCard(days.items || [], snap.as_of), monthsCard(months.items || [], snap.as_of)]),
+      // Row 4: the entries, with recording and exports beside them
+      el('div', { class: 'dash-row dash-row-4' }, [
+        entries,
+        el('div', { class: 'dash-side' }, [form, aiCard()]),
+      ]),
     ]);
   }
 

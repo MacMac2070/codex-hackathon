@@ -475,18 +475,57 @@ body,
    period pills, a value line with the high and low marked, month-by-month bars.
    Kept: Ruam's light surfaces and its one blue. */
 
-.dash-grid-top,
-.dash-grid-mid {
+/* Rows stack in one column, the same width as every other tab */
+.dash-row {
   display: grid;
   gap: var(--s4);
+  align-items: stretch;
 }
+/* The top two cards share a row, half each: the value left, its chart right */
 @media (min-width: 44rem) {
-  .dash-grid-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  .dash-row-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dash-grid-mid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  .dash-row-1 .dash-figure {
+    font-size: clamp(2.25rem, 4.6vw, 3.1rem);
   }
+}
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+.dash-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.dash-kept .dash-figure {
+  margin-top: var(--s1);
+}
+.dash-kept .dash-small {
+  margin-top: auto;
+}
+
+/* Entries, compact: what and where on one line, the tier as a small tag */
+.dash-row-4 .ledger-row {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+.dash-row-4 .ledger-row .what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+}
+.dash-row-4 .ledger-row .what .badge {
+  font-size: 0.72rem;
+  padding: 0 0.4rem;
+}
+.dash-more {
+  align-self: center;
 }
 .dash-card {
   display: flex;
@@ -817,6 +856,12 @@ html[lang="th"] .dash-label {
 }
 .dash-bar .m {
   color: var(--muted);
+}
+/* In the paired row the bars take the card's spare height */
+.dash-months .dash-bars {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 11rem;
 }
 .dash-table summary {
   cursor: pointer;

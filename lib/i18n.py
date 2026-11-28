@@ -1001,6 +1001,10 @@ S.update(
         ),
         "dash_value_tip": ("{date} · {amount}", "{date} · {amount}"),
         "dash_high": ("สูงสุด {amount}", "high {amount}"),
+        "dash_kept_label": ("เงินที่เก็บได้ · ทั้งหมด", "Money kept · all time"),
+        "dash_value_chart": ("มูลค่าตั้งแต่ {since}", "Value since {since}"),
+        "dash_show_more": ("ดูอีก {n} รายการ", "Show {n} more"),
+        "dash_entries_hint": ("แตะช่วงเวลาด้านบนเพื่อเปลี่ยน", "Tap a period above to change"),
         "dash_range_1m": ("1 เดือน", "1M"),
         "dash_range_3m": ("3 เดือน", "3M"),
     }
