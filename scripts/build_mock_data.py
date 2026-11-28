@@ -26,6 +26,14 @@ import make_expected  # noqa: E402  (the evidence documents come from the same s
 
 OUT = ROOT / "mock_data.json"
 
+# The owner's linked accounts (synthetic). The stall QR pays into the first; a
+# second QR on the delivery bag pays into the second. Bank names are plain text.
+BANK_ACCOUNTS = [
+    {"bank": "KBANK", "last4": "1234", "promptpay_kind": "phone", "promptpay_last4": "5678", "nickname": "Shop account", "on_qr": True},
+    {"bank": "SCB", "last4": "5521", "promptpay_kind": "id_card", "promptpay_last4": "0912", "nickname": "Delivery bag QR", "on_qr": False},
+    {"bank": "KTB", "last4": "8830", "promptpay_kind": "none", "promptpay_last4": None, "nickname": "Savings", "on_qr": False},
+]
+
 FIRST_DAY = date(2026, 8, 1)
 TODAY = date(2026, 11, 3)  # a Tuesday on the demo clock
 DEMO_NOW = "2026-11-03T18:30:00+07:00"
@@ -149,6 +157,9 @@ def daily_data() -> tuple[list[dict], list[dict], list[dict]]:
                 "amount_thb": _round(rng.uniform(300, 460) * factor, 5),
                 "source_type": "promptpay",
                 "note": f"{payments} PromptPay payments (simulated)",
+                # Weekend orders come in on the delivery-bag QR, which pays into SCB.
+                # Decided by the day, not the random generator, so every amount stays as it was.
+                "into": "SCB:5521" if day.weekday() >= 5 else "KBANK:1234",
             }
         )
         # Ingredients are roughly a third of a day's sales; fuel once a week; the
@@ -230,6 +241,15 @@ def build() -> dict:
             "used_by_app": True,
             "how": "Load demo data records each row as money out. Expenses are self-declared and feed the net figures and the ledger, not the Passport.",
             "items": expenses,
+        },
+        "bank_accounts": {
+            "used_by_app": True,
+            "how": (
+                "Load demo data links these accounts (simulated; synthetic numbers, bank names as text only). The first is the "
+                "default for QR payments. PromptPay rows go into the account named in each row's 'into', or the default. "
+                "The bank statements in the sample files are for ****1234, so their deposits show under that account."
+            ),
+            "items": BANK_ACCOUNTS,
         },
         "loan_products": {
             "used_by_app": True,

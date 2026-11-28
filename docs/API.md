@@ -111,7 +111,7 @@ as `payment_verified` with no typing and no statement.
 
 | Method and path | Body | Response |
 | --- | --- | --- |
-| `POST /api/payments/request` | `{ amount_thb }` | Charge (below). Also posts a `payment_request` message in the chat |
+| `POST /api/payments/request` | `{ amount_thb, account_id? }` (default account when left out) | Charge (below). Also posts a `payment_request` message in the chat |
 | `POST /webhook/payment` | The gateway's event, raw; header `X-Gateway-Signature` (HMAC-SHA256 of the raw body, hex) | `{ ok: true, line_id }`, or `{ ok: true, duplicate: true, line_id }` if already handled. `401` bad or missing signature, `400` body is not a payment event, `404` unknown charge, `409` not paid or amount differs |
 | `GET /api/gateway/charges/{id}` | | Charge. Simulated gateway, demo-only |
 | `GET /api/gateway/charges/{id}/qr.svg` | | QR image of the customer's payment page |
@@ -145,7 +145,7 @@ All of these return `403` when `ALLOW_DEV_ENDPOINTS` is off.
 | --- | --- | --- |
 | `GET /api/gateway/stall` | | `{ merchant_name, accepting: bool, currency: "THB", presets_thb: [int], max_amount_thb, qr_url, pay_url, simulated: true }`. `accepting` is true once the owner has agreed to the consent message |
 | `GET /api/gateway/stall/qr.svg` | | QR image of the page `/stall` |
-| `POST /api/gateway/stall/pay` | `{ amount_thb, payer_name? }` | `{ status: "successful", charge_id, amount_thb, line_id }`. `amount_thb` has the same limits as `POST /api/payments/request` (`422` otherwise). `409` before consent. `502` if the payment went through but the webhook could not be told |
+| `POST /api/gateway/stall/pay` | `{ amount_thb, payer_name?, account_id? }` (the account of the QR scanned; `422` if it is not on the QR) | `{ status: "successful", charge_id, amount_thb, line_id }`. `amount_thb` has the same limits as `POST /api/payments/request` (`422` otherwise). `409` before consent. `502` if the payment went through but the webhook could not be told |
 | `GET /api/gateway/events` | `after` (step id), `limit` (1 to 200, default 100) | `{ items: [Step], oldest_id, latest_id, summary: { recorded, recorded_thb, duplicates_ignored, rejected } }`. Steps are oldest first. With `after`, only steps with a greater id; without it, the most recent `limit` steps. `oldest_id` is null when the log is empty |
 | `POST /api/gateway/demo/replay` | `{ charge_id? }` (default: the most recently paid charge) | `{ charge_id, amount_thb, duplicate: bool, line_id }`. Sends that charge's notification again; it is ignored as a duplicate. `409` when nothing has been paid yet |
 | `POST /api/gateway/demo/forge` | | `{ status_code, charge_id, amount_thb, signature, recorded: bool }`. Sends the webhook a notification for a charge that was never made, signed with the wrong key. `status_code` is what the webhook answered (`401`), and `recorded` is false |
@@ -228,6 +228,13 @@ The ledger page is `/ledger`.
 | `POST /api/memory` (`{ text, kind? }`, kind `fact` or `preference`) | `201` and the `MemoryNote` (written by the owner) |
 | `DELETE /api/memory/{id}` | `{ ok: true }`, or `404` |
 | `DELETE /api/memory` | `{ ok: true, forgotten }`: every note, at the owner's request |
+| `GET /api/accounts` | `{ items: [BankAccount], banks: [{ code, short, name }], limits: { accounts, on_qr } }` |
+| `POST /api/accounts` (`{ bank, last4, promptpay_kind?, promptpay_last4?, nickname? }`) | `201` and the `BankAccount` (simulated linking; `409` before consent or for a repeat) |
+| `PATCH /api/accounts/{id}` (`{ is_default?, on_qr?, nickname? }`) | the listing, as `GET` |
+| `DELETE /api/accounts/{id}` | the listing; the next account becomes the default |
+| `GET /api/gateway/stall/qr.svg?account={id}` | the standee QR for one account on the QR (`404` otherwise) |
+
+`BankAccount` is `{ id, bank, bank_name: Bilingual, bank_short, last4, label, promptpay_kind, promptpay_last4, nickname, is_default, on_qr, linked_at, simulated }`. Only the last four digits are kept. The first account linked is the default and is on the QR; at most 3 can be on the QR, and the default always is. Charges, payment messages and ledger entries carry the account (`account_id`, `account`), and the chat's QR card offers `charge_switch:<charge_id>:<account_id>` to move a waiting QR to another account. Page: `/accounts`.
 
 `MemoryNote` is `{ id, kind: "fact" \| "preference" \| "correction", text, source: "model" \| "owner", from_text, created_at, updated_at }`. Corrections are written by code when the owner taps Undo or says No; the model can add, rewrite and delete facts and preferences only. Page: `/memory`.
 

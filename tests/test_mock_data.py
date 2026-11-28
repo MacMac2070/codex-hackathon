@@ -42,7 +42,7 @@ def test_every_section_says_whether_the_app_uses_it(data):
     sections = {name: value for name, value in data.items() if name != "about"}
     assert set(sections) == {
         "owner", "demo_clock", "evidence_documents", "self_declared_lines", "daily_income",
-        "todays_payments", "expenses", "loan_products", "expected_results",
+        "todays_payments", "expenses", "bank_accounts", "loan_products", "expected_results",
     }
     for name, value in sections.items():
         assert isinstance(value["used_by_app"], bool), name

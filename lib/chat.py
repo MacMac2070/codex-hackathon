@@ -185,6 +185,10 @@ def summary_card(session: Session, worker_id: str = DEMO_WORKER_ID) -> db.ChatMe
         {"label": B("คงเหลือเดือนนี้", "Net this month so far"), "value": money(month["net_thb"])},
         {"label": B("รายได้ที่ยืนยันแล้ว (ทั้งหมด)", "Income verified (all time)"), "value": _pct(passport["summary"]["verified_share"])},
     ]
+    from lib import accounts  # imported here: accounts imports messages, as this module does
+
+    for part in accounts.money_in_by_account(session, worker_id, start=week.get("from"), end=week.get("to")):
+        rows.append({"label": B(f"เข้าบัญชี {part['label']} (7 วัน)", f"Into {part['label']} (7 days)"), "value": money(part["in_thb"])})
     notes_th = ["เงินออกคือรายจ่ายที่คุณแจ้งเอง คงเหลือจึงเป็นตัวเลขสำหรับคุณ ไม่ใช่กำไรที่ยืนยันแล้ว"]
     notes_en = ["Money out is what you have told me, so net is your own working figure, not verified profit."]
     attention = attention_text(attention_items(session, worker_id))
@@ -575,10 +579,14 @@ def _ask_charge_amount(session: Session, worker_id: str) -> None:
     else:
         row.value = until
     session.flush()
+    from lib import accounts  # imported here: accounts imports messages, as this module does
+
+    into = accounts.default(session, worker_id)
+    where = accounts.label(into) if into else None
     messages.text(
         session,
-        "รับเงินเท่าไร แตะจำนวนเงิน หรือพิมพ์ตัวเลขได้เลย",
-        "How much is the sale? Tap an amount, or just type the number.",
+        "รับเงินเท่าไร แตะจำนวนเงิน หรือพิมพ์ตัวเลขได้เลย" + (f"\nเงินจะเข้าบัญชี {where['th']}" if where else ""),
+        "How much is the sale? Tap an amount, or just type the number." + (f"\nIt goes into {where['en']}." if where else ""),
         [quick(money(amount), money(amount), f"charge:{amount}") for amount in CHARGE_PRESETS],
         worker_id,
     )
@@ -595,11 +603,30 @@ def _awaiting_charge_amount(session: Session, worker_id: str, clear: bool = True
     return waiting
 
 
-def _take_payment(session: Session, worker_id: str, amount: int) -> None:
+def _switch_account(session: Session, worker_id: str, charge_id: str, account_id: str) -> None:
+    """The owner tapped "Into another account" on a QR card: close that QR and show
+    a new one for the same amount, paying into the chosen account."""
+    from lib import gateway, payments  # imported here: both import capture and messages
+
+    try:
+        charge = gateway.get_charge(session, charge_id)
+    except gateway.GatewayError as exc:
+        raise ChatError(exc.status_code, exc.message) from exc
+    if charge.worker_id != worker_id:
+        raise ChatError(404, "This payment request does not exist.")
+    if charge.status != "pending":
+        messages.text(session, "QR นี้ปิดไปแล้ว", "That QR is already closed.", main_quick_replies(), worker_id)
+        return
+    charge.status = "expired"
+    payments._mark_request(session, charge.id, "expired")
+    _take_payment(session, worker_id, charge.amount_thb, account_id)
+
+
+def _take_payment(session: Session, worker_id: str, amount: int, account_id: Optional[str] = None) -> None:
     from lib import payments  # imported here: payments imports capture and messages
 
     try:
-        payments.request_payment(session, amount, worker_id)
+        payments.request_payment(session, amount, worker_id, account_id)
     except payments.PaymentError as exc:
         raise ChatError(exc.status_code, exc.message) from exc
 
@@ -916,6 +943,11 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
         _checkin(session, worker_id, action.removeprefix("checkin_"))
     elif action == "charge_start":
         _ask_charge_amount(session, worker_id)
+    elif action.startswith("charge_switch:"):
+        parts = action.split(":")
+        if len(parts) != 3 or not parts[1] or not parts[2]:
+            raise ChatError(422, "Malformed charge_switch action.")
+        _switch_account(session, worker_id, parts[1], parts[2])
     elif action.startswith("charge:"):
         try:
             amount_int = int(action.split(":", 1)[1])

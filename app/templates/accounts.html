@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t('accounts_title') }}</h1>
+  <p>{{ t('accounts_intro') }}</p>
+</div>
+
+<section class="card stack" aria-labelledby="accounts-list-h">
+  <h2 id="accounts-list-h">{{ t('accounts_linked_title') }}</h2>
+  <ul class="stack" id="accounts-list" aria-live="polite" style="gap:0"></ul>
+</section>
+
+<section class="card stack" aria-labelledby="accounts-qr-h">
+  <h2 id="accounts-qr-h">{{ t('accounts_qr_title') }}</h2>
+  <p class="muted small">{{ t('accounts_qr_hint') }}</p>
+  <div class="row wrap" id="accounts-qr" style="gap:var(--s4)" aria-live="polite"></div>
+</section>
+
+<form class="card stack simulated" id="accounts-link" autocomplete="off" novalidate>
+  <h2>{{ t('accounts_link_title') }}</h2>
+  <p class="muted small">{{ t('accounts_link_hint') }}</p>
+  <div class="field">
+    <label for="acct-bank">{{ t('accounts_bank') }}</label>
+    <select class="input" id="acct-bank" required></select>
+  </div>
+  <div class="field">
+    <label for="acct-last4">{{ t('accounts_last4') }}</label>
+    <input class="input num" id="acct-last4" inputmode="numeric" maxlength="4" placeholder="1234">
+  </div>
+  <div class="field">
+    <label for="acct-pp-kind">{{ t('accounts_pp_kind') }}</label>
+    <select class="input" id="acct-pp-kind">
+      <option value="phone">{{ t('accounts_pp_phone') }}</option>
+      <option value="id_card">{{ t('accounts_pp_id_card') }}</option>
+      <option value="none">{{ t('accounts_pp_none') }}</option>
+    </select>
+  </div>
+  <div class="field" id="acct-pp-field">
+    <label for="acct-pp-last4">{{ t('accounts_pp_last4') }}</label>
+    <input class="input num" id="acct-pp-last4" inputmode="numeric" maxlength="4" placeholder="5678">
+  </div>
+  <div class="field">
+    <label for="acct-nickname">{{ t('accounts_nickname') }}</label>
+    <input class="input" id="acct-nickname" maxlength="40" placeholder="{{ t('accounts_nickname_hint') }}">
+  </div>
+  <button class="btn" type="submit">{{ t('accounts_link_button') }}</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset('js/accounts.js') }}"></script>
+{% endblock %}

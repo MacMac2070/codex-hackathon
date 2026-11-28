@@ -9,6 +9,8 @@
   var t = TT.t;
 
   var root = document.getElementById('stall-root');
+  // The QR the customer scanned names the owner's account it pays into (?account=).
+  var accountId = new URLSearchParams(window.location.search).get('account');
   var stall = null; // what GET /api/gateway/stall last said
   var shown = ''; // which screen is drawn, so a poll never redraws a form in use
   var receipt = null; // the last payment, while its slip is on screen
@@ -24,9 +26,17 @@
     return el('div', { class: 'payscreen-head' }, [
       el('span', { class: 'eyebrow', text: t('pay_bank_app') }),
       el('p', { class: 'payscreen-to', text: t('pay_to', { name: (stall && stall.merchant_name) || '-' }) }),
+      intoAccount() ? el('p', { class: 'muted small', text: t('payreq_into', { account: intoAccount().label }) }) : null,
       paid ? el('p', { class: 'payscreen-amount', text: TT.baht(paid.amount_thb) }) : null,
       paid ? el('p', { class: 'payscreen-ref', text: t('pay_reference', { id: paid.charge_id }) }) : null,
     ]);
+  }
+
+  // The account this QR pays into: the one named in the link, or the default.
+  function intoAccount() {
+    var list = (stall && stall.accounts) || [];
+    var named = list.filter(function (a) { return a.id === accountId; })[0];
+    return named || list.filter(function (a) { return a.is_default; })[0] || list[0] || null;
   }
 
   // A whole number of baht within the gateway's limits, or null.
@@ -145,7 +155,8 @@
       return;
     }
     paying = true;
-    TT.busy(button, TT.post('/api/gateway/stall/pay', { amount_thb: value }))
+    var into = intoAccount();
+    TT.busy(button, TT.post('/api/gateway/stall/pay', into ? { amount_thb: value, account_id: into.id } : { amount_thb: value }))
       .then(function (paid) {
         paying = false;
         receipt = paid;

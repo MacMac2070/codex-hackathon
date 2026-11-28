@@ -53,12 +53,17 @@ def record_payment(
     worker_id: str = DEMO_WORKER_ID,
     reference: Optional[str] = None,
     announce: bool = True,
+    account_id: Optional[str] = None,
 ) -> db.IncomeLine:
     """Record one payment that payment data told us about. No owner input.
 
     `reference` is the payment gateway's charge id when the payment came through
     the gateway webhook; it is kept on the line as its source reference.
+    `account_id` is the bank account it landed in; without one, the default.
     """
+    from lib import accounts  # imported here: accounts imports messages, as this module does
+
+    account = accounts.get(session, account_id, worker_id) or accounts.default(session, worker_id)
     payer = (payer or "customer").strip()[:40]
     now = clock.now_bkk(session)
     via_gateway = bool(reference)
@@ -78,7 +83,9 @@ def record_payment(
     )
     if via_gateway:
         line.line_ref = reference
-        session.flush()
+    line.account_id = account.id if account else None
+    session.flush()
+    into = accounts.label(account) if account else None
     if announce:
         messages.post(
             session,
@@ -91,6 +98,7 @@ def record_payment(
                     if via_gateway
                     else B("พร้อมเพย์ (จำลอง)", "PromptPay (simulated)")
                 ),
+                "account": into,
                 "time": f"{now:%H:%M}",
                 "line_id": line.id,
                 "tier": line.tier,

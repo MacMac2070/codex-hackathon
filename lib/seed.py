@@ -13,7 +13,7 @@ from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
-from lib import capture, clock, config, db, matching, messages, mockdata, pipeline
+from lib import accounts, capture, clock, config, db, matching, messages, mockdata, pipeline
 from lib.types import DEMO_WORKER_ID
 
 _SOURCE_NAMES = {
@@ -41,7 +41,30 @@ def _amount(row: dict, what: str) -> int:
     return amount
 
 
-def _income_row(session: Session, worker_id: str, row: dict, what: str) -> None:
+def _link_accounts(session: Session, worker_id: str) -> dict[str, str]:
+    """Link the demo's bank accounts. Returns "BANK:last4" -> account id."""
+    linked: dict[str, str] = {}
+    for index, row in enumerate(mockdata.items("bank_accounts")):
+        what = f"bank_accounts row {index + 1}"
+        try:
+            account = accounts.link(
+                session,
+                bank=str(row.get("bank") or ""),
+                last4=str(row.get("last4") or ""),
+                promptpay_kind=str(row.get("promptpay_kind") or "none"),
+                promptpay_last4=row.get("promptpay_last4"),
+                nickname=row.get("nickname"),
+                worker_id=worker_id,
+            )
+            if row.get("on_qr") and not account.on_qr:
+                accounts.set_on_qr(session, account.id, True, worker_id)
+        except accounts.AccountError as exc:
+            raise SeedError(f"mock_data.json: {what}: {exc.message}") from exc
+        linked[f"{account.bank}:{account.last4}"] = account.id
+    return linked
+
+
+def _income_row(session: Session, worker_id: str, row: dict, what: str, linked: dict[str, str]) -> None:
     day = _day(row.get("date"), what)
     source_type = row.get("source_type")
     if source_type not in _SOURCE_NAMES:
@@ -61,6 +84,12 @@ def _income_row(session: Session, worker_id: str, row: dict, what: str) -> None:
     except pipeline.ValidationError as exc:
         raise SeedError(f"mock_data.json: {what}: {exc}") from exc
     line.created_at = f"{day.isoformat()}T12:00:00Z"
+    if source_type == "promptpay":
+        into = row.get("into")
+        if into and into not in linked:
+            raise SeedError(f"mock_data.json: {what} goes into {into!r}, which is not in bank_accounts")
+        default = accounts.default(session, worker_id)
+        line.account_id = linked.get(into) if into else (default.id if default else None)
 
 
 def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
@@ -93,12 +122,13 @@ def seed_demo(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
     finally:
         config.LLM_API_KEY = saved_key
 
+    linked = _link_accounts(session, worker_id)
     daily = mockdata.items("daily_income")
     today_rows = mockdata.items("todays_payments")
     for index, row in enumerate(daily):
-        _income_row(session, worker_id, row, f"daily_income row {index + 1}")
+        _income_row(session, worker_id, row, f"daily_income row {index + 1}", linked)
     for index, row in enumerate(today_rows):
-        _income_row(session, worker_id, row, f"todays_payments row {index + 1}")
+        _income_row(session, worker_id, row, f"todays_payments row {index + 1}", linked)
 
     expenses = mockdata.items("expenses")
     for index, row in enumerate(expenses):

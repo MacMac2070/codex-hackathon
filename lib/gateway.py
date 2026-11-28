@@ -32,7 +32,7 @@ from typing import Optional
 
 from sqlalchemy.orm import Session
 
-from lib import clock, config, db, gateway_log
+from lib import accounts, clock, config, db, gateway_log
 from lib.types import DEMO_WORKER_ID
 
 logger = logging.getLogger("ruam.gateway")
@@ -96,12 +96,22 @@ def create_charge(
     worker_id: str = DEMO_WORKER_ID,
     *,
     via: str = "owner_request",
+    account_id: Optional[str] = None,
 ) -> db.Charge:
     """Open a charge. `via` says where it came from, for the step log only:
     `owner_request` (the owner asked for a QR in chat) or `stall_qr` (a customer
-    scanned the stall's standing QR)."""
+    scanned the stall's standing QR).
+
+    The money goes into `account_id`, or the owner's default account when it is
+    not given. With no account linked at all the charge still works."""
     if isinstance(amount_thb, bool) or not isinstance(amount_thb, int) or not 1 <= amount_thb <= MAX_CHARGE_THB:
         raise GatewayError(422, f"The amount must be a whole number of baht from 1 to {MAX_CHARGE_THB:,}.")
+    if account_id:
+        account = accounts.get(session, account_id, worker_id)
+        if account is None:
+            raise GatewayError(422, "That bank account is not linked.")
+    else:
+        account = accounts.default(session, worker_id)
     now = clock.now(session)
     charge = db.Charge(
         id=db.new_id("chrg", 12),
@@ -110,6 +120,7 @@ def create_charge(
         status="pending",
         created_at=clock.iso(now),
         expires_at=clock.iso(now + timedelta(minutes=CHARGE_TTL_MINUTES)),
+        account_id=account.id if account else None,
     )
     session.add(charge)
     session.flush()
@@ -148,8 +159,14 @@ def charge_to_dict(session: Session, charge: db.Charge) -> dict:
         "paid_at": charge.paid_at,
         "qr_url": f"/api/gateway/charges/{charge.id}/qr.svg",
         "pay_url": pay_url(charge.id),
+        "account": _account_dict(session, charge.account_id, charge.worker_id),
         "simulated": True,
     }
+
+
+def _account_dict(session: Session, account_id: Optional[str], worker_id: str) -> Optional[dict]:
+    account = accounts.get(session, account_id, worker_id)
+    return accounts.to_dict(account) if account else None
 
 
 def _qr(link: str) -> bytes:
@@ -177,6 +194,7 @@ def build_event(charge: db.Charge) -> dict:
             "status": charge.status,
             "paid_at": charge.paid_at,
             "payer_name": charge.payer_name,
+            "account_id": charge.account_id,
         },
     }
 
@@ -233,9 +251,10 @@ def stall_url() -> str:
     return f"{config.BASE_URL}/stall"
 
 
-def stall_qr_svg() -> bytes:
-    """The stall's standing QR: it opens the customer's payment screen for the stall."""
-    return _qr(stall_url())
+def stall_qr_svg(account_id: Optional[str] = None) -> bytes:
+    """The stall's standing QR: it opens the customer's payment screen for the stall,
+    paying into `account_id` when one is given (one standee QR per account)."""
+    return _qr(stall_url() + (f"?account={account_id}" if account_id else ""))
 
 
 def _stall_is_open(session: Session, worker_id: str) -> bool:
@@ -253,6 +272,7 @@ def stall_to_dict(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
         "currency": "THB",
         "presets_thb": list(STALL_PRESETS_THB),
         "max_amount_thb": MAX_CHARGE_THB,
+        "accounts": [accounts.to_dict(a) for a in accounts.on_qr(session, worker_id)],
         "qr_url": "/api/gateway/stall/qr.svg",
         "pay_url": stall_url(),
         "simulated": True,
@@ -264,8 +284,12 @@ def pay_stall(
     amount_thb: int,
     payer_name: Optional[str] = None,
     worker_id: str = DEMO_WORKER_ID,
+    account_id: Optional[str] = None,
 ) -> dict:
     """A customer scans the standing QR, keys in the amount and pays (simulated).
+
+    `account_id` is the account of the QR they scanned; it must be one the owner
+    shows on the QR. Without it the payment goes into the default account.
 
     The gateway opens the charge and takes the payment in one go. Returns the
     event to send to the merchant, exactly as `pay` does. The amount has the
@@ -273,7 +297,9 @@ def pay_stall(
     """
     if not _stall_is_open(session, worker_id):
         raise GatewayError(409, "This stall is not taking QR payments yet.")
-    charge = create_charge(session, amount_thb, worker_id, via="stall_qr")
+    if account_id and account_id not in {a.id for a in accounts.on_qr(session, worker_id)}:
+        raise GatewayError(422, "This QR is not shown at the stall any more. Please scan the stall's QR again.")
+    charge = create_charge(session, amount_thb, worker_id, via="stall_qr", account_id=account_id)
     return pay(session, charge.id, payer_name or random.choice(_PAYERS))
 
 

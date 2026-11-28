@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Callable, Optional
@@ -94,8 +95,12 @@ TOOLS = [
     ),
     _function(
         "take_payment",
-        "Show a QR code for a customer to pay now. Leave amount_thb out if the owner did not say how much.",
-        {"amount_thb": _AMOUNT},
+        "Show a QR code for a customer to pay now. Leave amount_thb out if the owner did not say how much. "
+        "The money goes into the default account in bank_accounts unless the owner names another one.",
+        {
+            "amount_thb": _AMOUNT,
+            "account": {"type": "string", "description": "Only if the owner names an account: the bank, its nickname or its last four digits, such as SCB or 5521."},
+        },
     ),
     _function(
         "show",
@@ -314,6 +319,15 @@ def _check_in(session: Session, turn: _Turn, args: dict) -> dict:
 
 
 def _take_payment(session: Session, turn: _Turn, args: dict) -> dict:
+    from lib import accounts
+
+    account_id = None
+    if args.get("account"):
+        account = accounts.resolve(session, str(args["account"]), turn.worker_id)
+        if account is None:
+            linked = ", ".join(accounts.label(a)["en"] for a in accounts.accounts(session, turn.worker_id)) or "none"
+            raise _Refused(f"No linked account matches {args['account']!r}. Linked accounts: {linked}. Ask the owner which one.")
+        account_id = account.id
     if args.get("amount_thb") is None:
         chat._ask_charge_amount(session, turn.worker_id)
         return {"ok": True}
@@ -321,7 +335,7 @@ def _take_payment(session: Session, turn: _Turn, args: dict) -> dict:
     if amount not in turn.amounts:
         chat._ask_charge_amount(session, turn.worker_id)
         return {"ok": True, "note": "That figure is not written in the owner's message, so the owner was asked for the amount."}
-    chat._take_payment(session, turn.worker_id, amount)
+    chat._take_payment(session, turn.worker_id, amount, account_id)
     return {"ok": True}
 
 
@@ -474,6 +488,18 @@ def _run_tool(session: Session, turn: _Turn, name: str, args: dict) -> dict:
 # --- The conversation -----------------------------------------------------------
 
 
+_THAI = re.compile(r"[\u0e00-\u0e7f]")
+
+
+def _split_languages(content: str) -> dict:
+    """A plain-text reply that holds both languages: Thai lines to `th`, the rest to
+    `en`. A reply in one language only is used for both."""
+    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    th = "\n".join(line for line in lines if _THAI.search(line))
+    en = "\n".join(line for line in lines if not _THAI.search(line))
+    return {"th": th or en, "en": en or th}
+
+
 def _checked_reply(content: str, turn: _Turn, context: dict) -> Optional[dict]:
     """The model's own words, or None if there are none or they fail a check."""
     from lib import llm
@@ -484,7 +510,7 @@ def _checked_reply(content: str, turn: _Turn, context: dict) -> Optional[dict]:
     try:
         data = llm._parse_json_object(content)
     except llm.LLMBadResponse:
-        data = {"th": content, "en": content}  # plain text instead of JSON: use it as it is
+        data = _split_languages(content)  # plain text instead of JSON: sort its lines by language
     th, en = data.get("th"), data.get("en")
     if not isinstance(th, str) or not isinstance(en, str):
         logger.warning("The model's reply was not text in both languages; it was not shown")

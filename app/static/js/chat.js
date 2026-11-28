@@ -142,7 +142,8 @@
   // Income recorded with no typing: amount, source and time, with its tier.
   function drawPayment(msg) {
     var p = msg.payload;
-    var detail = [TT.pick(p.source), payTime(p.time)].filter(Boolean).join(' · ');
+    var into = p.account ? t('payreq_into', { account: TT.pick(p.account) }) : null;
+    var detail = [TT.pick(p.source), into, payTime(p.time)].filter(Boolean).join(' · ');
     var href = p.line_id ? TT.url('/passport') + '#line-' + encodeURIComponent(p.line_id) : TT.url('/passport');
     return wrap(
       msg,
@@ -318,13 +319,26 @@
       rel: 'noopener',
       text: t('payreq_open_customer'),
     });
+    // Which of the owner's accounts this QR pays into, and a one-tap switch to the others.
+    var switches = el('div', { class: 'btns payreq-switch' }, (p.switch || []).map(function (other) {
+      return el('button', {
+        class: 'btn btn-2 btn-sm',
+        type: 'button',
+        text: t('payreq_switch', { account: TT.pick(other.label) }),
+        onclick: function (event) {
+          sendAction('charge_switch:' + p.charge_id + ':' + other.account_id, msg.id, event.currentTarget);
+        },
+      });
+    }));
     var card = el('article', { class: 'payreq' }, [
       el('span', { class: 'eyebrow' }, [TT.icon('coin', 'icon-sm'), t('payreq_eyebrow')]),
       el('h3', { text: TT.pick(p.title) }),
       el('p', { class: 'payreq-amount', text: TT.baht(p.amount_thb) }),
+      p.account ? el('p', { class: 'payreq-into', text: t('payreq_into', { account: TT.pick(p.account) }) }) : null,
       qr,
       statusNode,
       link,
+      switches,
       p.note ? el('p', { class: 'memo', text: TT.pick(p.note) }) : null,
     ]);
 
@@ -333,6 +347,7 @@
       card.setAttribute('data-status', status);
       qr.hidden = !open;
       link.hidden = !open;
+      switches.hidden = !open || !(p.switch || []).length;
       var icon = status === 'paid' ? 'check' : 'clock';
       TT.fill(statusNode, [TT.icon(icon, 'icon-sm'), t('payreq_' + status)]);
     }

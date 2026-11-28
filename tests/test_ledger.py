@@ -110,7 +110,7 @@ def test_json_lines_and_csv_hold_every_entry(filled):
     items = ledger.entries(filled)
     lines = [json.loads(line) for line in ledger.to_jsonl(items).splitlines()]
     assert len(lines) == 7 and lines[0]["date"] == "2026-10-01" and lines[0]["direction"] == "out"
-    assert set(lines[0]) == {"date", "direction", "amount_thb", "label", "source", "tier", "counted", "covers_a_period", "note", "recorded_at", "id"}
+    assert set(lines[0]) == {"date", "direction", "amount_thb", "label", "source", "tier", "counted", "covers_a_period", "note", "account", "recorded_at", "id"}
     rows = list(csv.DictReader(io.StringIO(ledger.to_csv(items))))
     assert len(rows) == 7 and rows[-1]["amount_thb"] in ("300", "350", "1200")
 

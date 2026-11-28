@@ -305,3 +305,11 @@ def test_status_and_send_report_who_is_driving(client, monkeypatch):
     assert "start_share" in status["tools"] and "test-key" not in json.dumps(status)
     monkeypatch.setattr(config, "ALLOW_DEV_ENDPOINTS", False)
     assert client.post("/api/ai/probe").status_code == 403
+
+
+def test_a_plain_text_reply_in_both_languages_is_split_by_language(ready, model):
+    model.plan(step("สวัสดีค่ะ ยินดีช่วย\nHello, happy to help."))
+    assert agent.handle_message("hi") == "model"
+    text = rows(db.ChatMessage, worker_id=DEMO_WORKER_ID)[-1].payload["text"]
+    assert text == {"th": "สวัสดีค่ะ ยินดีช่วย", "en": "Hello, happy to help."}
+

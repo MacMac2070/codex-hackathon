@@ -9,6 +9,7 @@ UTC strings ending in `Z` (see `lib.clock.iso`).
 """
 from __future__ import annotations
 
+import logging
 import secrets
 from contextlib import contextmanager
 from pathlib import Path
@@ -31,6 +32,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sess
 
 from lib import config
 from lib.types import DEMO_WORKER_ID, DEMO_WORKER_NAME
+
+
+logger = logging.getLogger("ruam.db")
 
 
 class Base(DeclarativeBase):
@@ -125,6 +129,8 @@ class IncomeLine(Base):
     period_end: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     raw_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # what the owner typed or said
     created_at: Mapped[str] = mapped_column(String)
+    # The owner's bank account a payment landed in (lib/accounts.py), when known.
+    account_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
 
 class ShareGrant(Base):
@@ -257,6 +263,7 @@ class Charge(Base):
     created_at: Mapped[str] = mapped_column(String)
     expires_at: Mapped[str] = mapped_column(String)
     paid_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    account_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # the account it pays into
 
 
 class GatewayEvent(Base):
@@ -281,6 +288,27 @@ class GatewayEvent(Base):
     amount_thb: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     detail: Mapped[dict] = mapped_column(JSON, default=dict)  # e.g. {signature, line_id, tier}
     created_at: Mapped[str] = mapped_column(String)
+
+
+class BankAccount(Base):
+    """One of the owner's bank accounts, linked so payments can land in it (lib/accounts.py).
+
+    Only the bank, the last four digits and the PromptPay ID type are kept, never a
+    full number. Linking is simulated in the prototype.
+    """
+
+    __tablename__ = "bank_account"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    bank: Mapped[str] = mapped_column(String)  # a key of lib.accounts.BANKS
+    last4: Mapped[str] = mapped_column(String)
+    promptpay_kind: Mapped[str] = mapped_column(String, default="phone")  # phone | id_card | none
+    promptpay_last4: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    nickname: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    on_qr: Mapped[bool] = mapped_column(Boolean, default=False)
+    linked_at: Mapped[str] = mapped_column(String)
 
 
 class MemoryNote(Base):
@@ -390,10 +418,27 @@ def ensure_demo_worker(session: Session) -> Worker:
     return worker
 
 
+#: Columns added after the first release. `create_all` makes new tables but never
+#: changes an existing one, so a database from an earlier run gets these here.
+_ADDED_COLUMNS = (("income_line", "account_id", "VARCHAR"), ("charge", "account_id", "VARCHAR"))
+
+
+def _add_missing_columns() -> None:
+    from sqlalchemy import inspect
+
+    with engine().begin() as conn:  # one connection: a second one would wait for this lock
+        inspector = inspect(conn)
+        for table, column, kind in _ADDED_COLUMNS:
+            if column not in {c["name"] for c in inspector.get_columns(table)}:
+                conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                logger.info("Added column %s.%s to an existing database", table, column)
+
+
 def init_db() -> None:
     """Create tables and the single demo worker. Safe to call repeatedly."""
     config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(engine())
+    _add_missing_columns()
     with session_scope() as session:
         ensure_demo_worker(session)
 
@@ -419,6 +464,7 @@ def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
         GatewayEvent,
         Expense,
         MemoryNote,
+        BankAccount,
     ):
         session.execute(delete(model).where(model.worker_id == worker_id))
     session.execute(delete(Setting))

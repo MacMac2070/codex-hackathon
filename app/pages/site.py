@@ -85,6 +85,11 @@ def messages(request: Request):
     return render(request, "messages.html", page="messages", tab="more", title_key="messages_title")
 
 
+@router.get("/accounts")
+def accounts_page(request: Request):
+    return render(request, "accounts.html", page="accounts", tab="more", title_key="accounts_title")
+
+
 @router.get("/memory")
 def memory_page(request: Request):
     return render(request, "memory.html", page="memory", tab="more", title_key="memory_title")

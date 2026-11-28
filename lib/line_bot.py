@@ -120,7 +120,9 @@ def to_line_messages(items: list[dict], lang: str = "th") -> list:
             label = "เปิดหน้าจ่ายเงินของลูกค้า" if lang == "th" else "Open the customer's pay screen"
             button = {"type": "button", "style": "primary", "height": "sm", "action": {"type": "uri", "label": label[:40], "uri": _absolute(f"/pay/{payload.get('charge_id', '')}")}}
             title = _t(payload.get("title"), lang)
-            out.append(_flex(f"{title} {amount}", _bubble(title, amount, [], None, _t(payload.get("note"), lang), [button])))
+            into = _t(payload.get("account"), lang)
+            subtitle = f"{amount} · {into}" if into else amount
+            out.append(_flex(f"{title} {amount}", _bubble(title, subtitle, [], None, _t(payload.get("note"), lang), [button])))
         elif kind in ("text", "status"):
             out.append(TextMessage(text=_t(payload.get("text"), lang)[:5000] or " ", quick_reply=_quick_reply(payload.get("quick_replies") or [], lang)))
         elif kind == "payment":

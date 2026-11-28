@@ -144,6 +144,29 @@ def _check_range(start: Optional[str], end: Optional[str]) -> None:
         raise LedgerError("The start date is after the end date.")
 
 
+def _account_namer(session: Session, worker_id: str):
+    """A function giving the bank account ("KBank ****1234") an income line landed
+    in, or None. Accounts and statement credits are read once, not per line."""
+    from lib import accounts  # imported here: accounts imports messages, which imports db
+
+    linked = accounts.accounts(session, worker_id)
+    by_id = {a.id: accounts.label(a)["en"] for a in linked}
+    by_last4 = {a.last4: accounts.label(a)["en"] for a in linked}
+    credit_last4 = {}
+    for credit in session.query(db.Credit.id, db.Credit.account_name).join(db.Evidence).filter(db.Evidence.worker_id == worker_id):
+        digits = "".join(ch for ch in (credit.account_name or "") if ch.isdigit())[-4:]
+        credit_last4[credit.id] = digits
+
+    def name(line: db.IncomeLine) -> Optional[str]:
+        if line.account_id:
+            return by_id.get(line.account_id)
+        if line.matched_credit_id:
+            return by_last4.get(credit_last4.get(line.matched_credit_id, ""))
+        return None
+
+    return name
+
+
 def entries(
     session: Session,
     worker_id: str = DEMO_WORKER_ID,
@@ -157,6 +180,7 @@ def entries(
     if direction not in (None, "in", "out"):
         raise LedgerError("direction must be 'in' or 'out'.")
     items: list[dict] = []
+    account_of = _account_namer(session, worker_id)
     if direction in (None, "in"):
         query = session.query(db.IncomeLine).filter(db.IncomeLine.worker_id == worker_id)
         if start:
@@ -177,6 +201,7 @@ def entries(
                     "covers_a_period": capture.is_statement_for_a_period(line),
                     "note": line.match_reason or None,
                     "recorded_at": line.created_at,
+                    "account": account_of(line),
                 }
             )
     if direction in (None, "out"):
@@ -269,7 +294,7 @@ def snapshot(session: Session, worker_id: str = DEMO_WORKER_ID, items: Optional[
 
 # --- Exports ----------------------------------------------------------------
 
-_FIELDS = ["date", "direction", "amount_thb", "label", "source", "tier", "counted", "covers_a_period", "note", "recorded_at", "id"]
+_FIELDS = ["date", "direction", "amount_thb", "label", "source", "tier", "counted", "covers_a_period", "note", "account", "recorded_at", "id"]
 
 
 def to_jsonl(items: list[dict]) -> str:
@@ -301,6 +326,23 @@ def _breakdown(items: list[dict], direction: str) -> list[dict]:
     return [{"label": label, "amount_thb": amount} for label, amount in sorted(sums.items(), key=lambda kv: -kv[1])]
 
 
+def _accounts_for_ai(session: Session, worker_id: str) -> list[dict]:
+    from lib import accounts
+
+    return [
+        {"account": accounts.label(a)["en"], "nickname": a.nickname, "default_for_qr": bool(a.is_default), "shown_on_qr": bool(a.on_qr)}
+        for a in accounts.accounts(session, worker_id)
+    ]
+
+
+def _by_account(items: list[dict]) -> list[dict]:
+    sums: dict[str, int] = {}
+    for item in items:
+        if item["direction"] == "in" and item.get("counted") and item.get("account"):
+            sums[item["account"]] = sums.get(item["account"], 0) + item["amount_thb"]
+    return [{"account": name, "in_thb": amount} for name, amount in sorted(sums.items(), key=lambda kv: -kv[1])]
+
+
 def ai_context(session: Session, worker_id: str = DEMO_WORKER_ID, recent: int = 40) -> dict:
     """One compact, self-explaining document about the owner's money, for a model.
 
@@ -330,6 +372,8 @@ def ai_context(session: Session, worker_id: str = DEMO_WORKER_ID, recent: int = 
         "by_week": periods(session, worker_id, "week", items)[-12:],
         "by_day_last_14": periods(session, worker_id, "day", [i for i in items if i["date"] >= (today - timedelta(days=13)).isoformat()]),
         "income_by_source_last_30_days": _breakdown(last_30, "in"),
+        "bank_accounts": _accounts_for_ai(session, worker_id),
+        "income_by_account_last_30_days": _by_account(last_30),
         "expenses_by_category_last_30_days": _breakdown(last_30, "out"),
         "recent_entries": [{field: item.get(field) for field in _FIELDS} for item in items[-recent:]],
         "full_history": {"entries": len(items), "first_date": items[0]["date"] if items else None, "json_lines": "/api/ledger.jsonl", "csv": "/api/ledger.csv", "api": "/api/ledger"},

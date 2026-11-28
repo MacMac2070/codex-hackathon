@@ -40,13 +40,16 @@ class PaymentError(Exception):
 # --- Asking for a payment ---------------------------------------------------
 
 
-def request_payment(session: Session, amount_thb: int, worker_id: str = DEMO_WORKER_ID) -> dict:
-    """Create a charge at the gateway and show its QR in the chat."""
+def request_payment(session: Session, amount_thb: int, worker_id: str = DEMO_WORKER_ID, account_id: Optional[str] = None) -> dict:
+    """Create a charge at the gateway and show its QR in the chat. The money goes into
+    `account_id`, or the default account; the card offers a switch to the others."""
+    from lib import accounts  # imported here: accounts imports messages, as this module does
+
     worker = session.get(db.Worker, worker_id)
     if worker is None or not worker.consented_at:
         raise PaymentError(409, "Please agree to the consent message in chat first.")
     try:
-        charge = gateway.create_charge(session, amount_thb, worker_id)
+        charge = gateway.create_charge(session, amount_thb, worker_id, account_id=account_id)
     except gateway.GatewayError as exc:
         raise PaymentError(exc.status_code, exc.message) from exc
     details = gateway.charge_to_dict(session, charge)
@@ -61,6 +64,12 @@ def request_payment(session: Session, amount_thb: int, worker_id: str = DEMO_WOR
             "pay_url": details["pay_url"],
             "expires_at": charge.expires_at,
             "status": "waiting",
+            "account": accounts.label(accounts.get(session, charge.account_id, worker_id)) if charge.account_id else None,
+            "switch": [
+                {"account_id": other.id, "label": accounts.label(other)}
+                for other in accounts.accounts(session, worker_id)
+                if other.id != charge.account_id
+            ][:2],
             "title": B("ให้ลูกค้าสแกนเพื่อจ่าย", "Ask the customer to scan and pay"),
             "note": B(
                 "เมื่อลูกค้าจ่ายแล้ว ฉันจะบันทึกรายได้ให้เองทันที ไม่ต้องพิมพ์อะไร (เกตเวย์ชำระเงินจำลอง)",
@@ -202,6 +211,7 @@ def _record_paid_charge(session: Session, charge_id: str, claimed_amount, shown_
         charge.payer_name,
         worker_id=charge.worker_id,
         reference=charge.id,
+        account_id=charge.account_id,  # from the gateway's own record, not the notification
     )
     _mark_request(session, charge.id, "paid")
     gateway_log.record(session, "income_recorded", line_id=line.id, tier=line.tier, **step)

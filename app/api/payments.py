@@ -23,7 +23,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.api.dev import require_dev
-from lib import db, gateway, gateway_log, payments
+from lib import accounts, db, gateway, gateway_log, payments
 from lib.types import DEMO_WORKER_ID
 
 logger = logging.getLogger("ruam.api.payments")
@@ -45,6 +45,7 @@ _busy_thread: Optional[threading.Thread] = None
 
 class RequestBody(BaseModel):
     amount_thb: int = Field(ge=1, le=gateway.MAX_CHARGE_THB)
+    account_id: Optional[str] = Field(default=None, max_length=64)  # default account when left out
 
 
 class PayBody(BaseModel):
@@ -69,7 +70,7 @@ def request_payment(body: RequestBody):
     """Show a payment QR in the chat. The income is recorded when the customer pays."""
     try:
         with db.session_scope() as session:
-            return payments.request_payment(session, body.amount_thb, DEMO_WORKER_ID)
+            return payments.request_payment(session, body.amount_thb, DEMO_WORKER_ID, body.account_id)
     except payments.PaymentError as exc:
         raise HTTPException(exc.status_code, exc.message) from exc
 
@@ -138,14 +139,14 @@ def pay_charge(charge_id: str, body: Optional[PayBody] = None):
 # --- The stall's standing QR (simulated) ------------------------------------
 
 
-def _stall_charge(amount_thb: int, payer_name: Optional[str] = None) -> dict:
+def _stall_charge(amount_thb: int, payer_name: Optional[str] = None, account_id: Optional[str] = None) -> dict:
     """A customer pays the standing QR: the charge is opened, paid and committed.
 
     Returns the event to send. The notification goes out afterwards, with no
     transaction open, as it would from a separate system.
     """
     with db.session_scope() as session:
-        return gateway.pay_stall(session, amount_thb, payer_name, DEMO_WORKER_ID)
+        return gateway.pay_stall(session, amount_thb, payer_name, DEMO_WORKER_ID, account_id)
 
 
 @router.get("/api/gateway/stall")
@@ -157,10 +158,15 @@ def get_stall():
 
 
 @router.get("/api/gateway/stall/qr.svg")
-def stall_qr():
+def stall_qr(account: Optional[str] = None):
+    """The standee QR; `?account=<id>` gives the QR for one of the owner's accounts."""
     require_dev()
+    if account:
+        with db.session_scope() as session:
+            if account not in {a.id for a in accounts.on_qr(session, DEMO_WORKER_ID)}:
+                raise HTTPException(404, "This account is not shown on the stall's QR.")
     return Response(
-        content=gateway.stall_qr_svg(),
+        content=gateway.stall_qr_svg(account),
         media_type="image/svg+xml",
         headers={"Cache-Control": "private, max-age=600"},
     )
@@ -172,7 +178,7 @@ def pay_stall(body: StallPayBody):
     webhook, which records the income. The owner does nothing."""
     require_dev()
     try:
-        event = _stall_charge(body.amount_thb, body.payer_name)
+        event = _stall_charge(body.amount_thb, body.payer_name, body.account_id)
     except gateway.GatewayError as exc:
         raise HTTPException(exc.status_code, exc.message) from exc
     try:

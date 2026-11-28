@@ -1052,3 +1052,58 @@ S.update(
     }
 )
 
+
+# The owner's bank accounts (/accounts, lib/accounts.py) and the QR's account.
+S.update(
+    {
+        "accounts_title": ("บัญชีธนาคารของฉัน", "My bank accounts"),
+        "more_accounts": ("ผูกหลายบัญชี เลือกว่า QR จะให้เงินเข้าบัญชีไหน", "Link several accounts and choose which one your QR pays into"),
+        "accounts_intro": (
+            "รวมทุกบัญชีไว้ที่เดียว เลือกบัญชีหลักที่เงินจาก QR จะเข้า และเลือกว่าจะโชว์ QR ของบัญชีไหนที่ร้าน (จำลอง)",
+            "All your accounts in one place. Choose the main account QR payments go into, and which accounts your stall's QR shows (simulated).",
+        ),
+        "accounts_linked_title": ("บัญชีที่ผูกไว้", "Linked accounts"),
+        "accounts_empty": ("ยังไม่ได้ผูกบัญชี ผูกบัญชีแรกได้ด้านล่าง", "No account linked yet. Link your first one below."),
+        "accounts_default": ("บัญชีหลัก", "Default"),
+        "accounts_on_qr": ("อยู่บน QR", "On the QR"),
+        "accounts_make_default": ("ตั้งเป็นบัญชีหลัก", "Make default"),
+        "accounts_show_qr": ("โชว์บน QR ด้วย", "Show on the QR too"),
+        "accounts_hide_qr": ("เอาออกจาก QR", "Take off the QR"),
+        "accounts_unlink": ("ยกเลิกการผูก", "Unlink"),
+        "accounts_unlinked": ("ยกเลิกการผูก {account} แล้ว", "Unlinked {account}"),
+        "accounts_linked": ("ผูก {account} แล้ว (จำลอง)", "Linked {account} (simulated)"),
+        "accounts_pp_phone_ending": ("พร้อมเพย์เบอร์โทรลงท้าย {last4}", "PromptPay phone ending {last4}"),
+        "accounts_pp_id_ending": ("พร้อมเพย์เลขบัตรลงท้าย {last4}", "PromptPay ID card ending {last4}"),
+        "accounts_pp_not_set": ("ไม่ได้ผูกพร้อมเพย์", "No PromptPay ID"),
+        "accounts_qr_title": ("QR ที่ร้านของคุณ", "Your stall's QR"),
+        "accounts_qr_hint": (
+            "ลูกค้าธนาคารไหนก็สแกนจ่ายได้ทุก QR เพราะพร้อมเพย์ใช้ข้ามธนาคาร",
+            "A customer with any bank's app can pay any of these: PromptPay works between all Thai banks.",
+        ),
+        "accounts_qr_none": ("ยังไม่มีบัญชีบน QR", "No account is on the QR yet."),
+        "accounts_qr_many": (
+            "หลาย QR อาจทำให้ลูกค้างง ร้านส่วนใหญ่ใช้ QR เดียว",
+            "Several QR codes can confuse customers. Most stalls show just one.",
+        ),
+        "accounts_qr_alt": ("QR ที่ให้เงินเข้า {account} (จำลอง)", "QR paying into {account} (simulated)"),
+        "accounts_qr_try": ("ลองจ่ายแบบลูกค้า", "Try paying as a customer"),
+        "accounts_link_title": ("ผูกบัญชีเพิ่ม (จำลอง)", "Link an account (simulated)"),
+        "accounts_link_hint": (
+            "เก็บเพียงชื่อธนาคารและเลข 4 ตัวท้าย ในการใช้งานจริงการผูกบัญชีจะผ่านระบบ Your Data ของธนาคารแห่งประเทศไทย หรือการโอนทดสอบยอดเล็ก ๆ",
+            "Only the bank and the last four digits are kept. In real use, linking would go through the Bank of Thailand's Your Data consent, or a small test transfer you confirm.",
+        ),
+        "accounts_bank": ("ธนาคาร", "Bank"),
+        "accounts_last4": ("เลขบัญชี 4 ตัวท้าย", "Last four digits of the account"),
+        "accounts_pp_kind": ("พร้อมเพย์ที่ผูกกับบัญชีนี้", "PromptPay ID on this account"),
+        "accounts_pp_phone": ("เบอร์โทรศัพท์", "Phone number"),
+        "accounts_pp_id_card": ("เลขบัตรประชาชน", "ID card number"),
+        "accounts_pp_none": ("ไม่มี", "None"),
+        "accounts_pp_last4": ("4 ตัวท้ายของเบอร์โทรหรือเลขบัตร", "Last four digits of that phone or ID number"),
+        "accounts_nickname": ("ชื่อเรียก (ไม่บังคับ)", "Nickname (optional)"),
+        "accounts_nickname_hint": ("เช่น บัญชีร้าน", "For example: Shop account"),
+        "accounts_link_button": ("ผูกบัญชี", "Link account"),
+        "payreq_into": ("เข้าบัญชี {account}", "Into {account}"),
+        "payreq_switch": ("ให้เข้า {account} แทน", "Use {account} instead"),
+    }
+)
+

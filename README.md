@@ -256,6 +256,22 @@ If the model is unreachable the built-in rules answer instead, and the failure i
 activity log. The demo panel in the chat (the sliders button, top right) shows which is answering
 and has a "Test the connection" link that makes one real call.
 
+### Several bank accounts, one place
+
+Ruam (รวม) means "to combine". The owner links each of their accounts (**More → My bank
+accounts**, `/accounts`; simulated, with only the bank and the last four digits kept) and chooses:
+
+- **a default account** that every QR pays into;
+- **which accounts the stall's QR shows**, up to three. The page warns that one is easiest for
+  customers, since PromptPay works between all Thai banks.
+
+When the owner taps **Take payment**, the QR card says which account it pays into and offers a
+one-tap switch to the others. The model can do it too ("show a QR for 150 into my SCB account").
+Every payment remembers where it landed, so the summary card, the ledger and the model's briefing
+pack split money in by account. Statement deposits are matched to a linked account by its last four
+digits. The demo data links three synthetic accounts (KBank, SCB, Krungthai) and files weekend QR
+sales under SCB. Bank names are plain text, with no logos.
+
 ### It learns from its owner
 
 Three more tools let the model get better with use (`lib/memory.py`):
