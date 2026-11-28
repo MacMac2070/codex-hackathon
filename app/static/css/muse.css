@@ -475,18 +475,127 @@ body,
    period pills, a value line with the high and low marked, month-by-month bars.
    Kept: Ruam's light surfaces and its one blue. */
 
-.dash-grid-top,
-.dash-grid-mid {
+/* Rows, as on the dashboard: one column on a phone, two from 52rem */
+.dash-row {
   display: grid;
   gap: var(--s4);
+  align-items: stretch;
 }
-@media (min-width: 44rem) {
-  .dash-grid-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+@media (min-width: 52rem) {
+  .dash-row-1 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
   }
-  .dash-grid-mid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  .dash-row-3 {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
+  .dash-row-4 {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* On a wide screen the Summary uses the room, like the dashboard does */
+@media (min-width: 64rem) {
+  .page-ledger .shell {
+    max-width: 72rem;
+  }
+}
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+.dash-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.dash-kept .dash-figure {
+  margin-top: var(--s1);
+}
+.dash-kept .dash-small {
+  margin-top: auto;
+}
+
+/* Period tiles, like the dashboard's region tiles; the chosen one is outlined */
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+@media (min-width: 52rem) {
+  .dash-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.dash-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.dash-tile:hover {
+  border-color: var(--rule-strong);
+}
+.dash-tile.is-on {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 1px var(--navy), var(--shadow-1);
+}
+.dash-tile.is-on .dash-label {
+  color: var(--navy);
+}
+.dash-tile-net {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.dash-tile-net.is-neg {
+  color: var(--red);
+}
+.dash-tile-io {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dash-tile-io .is-in {
+  color: var(--navy-strong);
+}
+.dash-tile-io .is-out {
+  color: #8a1c12;
+}
+
+/* Entries, compact: what and where on one line, the tier as a small tag */
+.dash-row-4 .ledger-row {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+.dash-row-4 .ledger-row .what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+}
+.dash-row-4 .ledger-row .what .badge {
+  font-size: 0.72rem;
+  padding: 0 0.4rem;
+}
+.dash-more {
+  align-self: center;
 }
 .dash-card {
   display: flex;
@@ -817,6 +926,12 @@ html[lang="th"] .dash-label {
 }
 .dash-bar .m {
   color: var(--muted);
+}
+/* In the paired row the bars take the card's spare height */
+.dash-months .dash-bars {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 11rem;
 }
 .dash-table summary {
   cursor: pointer;
