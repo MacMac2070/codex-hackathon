@@ -518,14 +518,17 @@ body,
   margin-top: auto;
 }
 
-/* Period tiles, like the dashboard's region tiles; the chosen one is outlined */
-.dash-tiles {
+/* The four periods in one panel: sections divided by hairlines, the chosen one tinted */
+.dash-periods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s3);
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--rule); /* shows through the 1px gaps as the dividers */
 }
 @media (min-width: 52rem) {
-  .dash-tiles {
+  .dash-periods {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -534,21 +537,21 @@ body,
   flex-direction: column;
   align-items: flex-start;
   gap: 0.35rem;
-  min-height: 0;
   padding: var(--s3) var(--s4);
-  border: 1px solid var(--rule);
+  border: 0;
+  background: var(--sheet);
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  transition: background-color 0.15s var(--ease);
 }
 .dash-tile:hover {
-  border-color: var(--rule-strong);
+  background: var(--sheet-2);
 }
 .dash-tile.is-on {
-  border-color: var(--navy);
-  box-shadow: 0 0 0 1px var(--navy), var(--shadow-1);
+  background: var(--navy-soft);
+  box-shadow: inset 0 -3px 0 var(--navy);
 }
 .dash-tile.is-on .dash-label {
   color: var(--navy);

@@ -97,15 +97,14 @@
         el('div', {}, [el('dt', { text: t('dash_verified_row') }), el('dd', { text: TT.baht(f.verified_in_thb) + ' · ' + share + '%' })]),
         el('div', {}, [el('dt', { text: t('dash_entries_row') }), el('dd', { text: String(f.entries || 0) })]),
       ]),
-      el('p', { class: 'muted dash-small', text: t('dash_value_note') }),
     ]);
   }
 
-  // Four period tiles, like the dashboard's region tiles. Tapping one picks the entries shown.
+  // The four periods in one panel, split into sections. Tapping one picks the entries shown.
   function tiles(snapshot) {
     return el(
-      'div',
-      { class: 'dash-tiles', role: 'group', 'aria-label': t('ledger_range_label') },
+      'section',
+      { class: 'card dash-periods', role: 'group', 'aria-label': t('ledger_range_label') },
       RANGES.map(function (r) {
         var f = snapshot[r[2]] || { in_thb: 0, out_thb: 0, net_thb: 0 };
         var on = range === r[0];
@@ -113,7 +112,7 @@
           'button',
           {
             type: 'button',
-            class: 'card dash-tile' + (on ? ' is-on' : ''),
+            class: 'dash-tile' + (on ? ' is-on' : ''),
             'aria-pressed': on ? 'true' : 'false',
             onclick: function () {
               range = r[0];
@@ -454,7 +453,7 @@
       )),
     ]);
     return el('section', { class: 'card dash-card dash-months' }, [
-      el('div', { class: 'dash-head' }, [label(t('dash_months_title'), false), el('span', { class: 'muted dash-small', text: t('dash_months_note') })]),
+      el('div', { class: 'dash-head' }, [label(t('dash_months_title'), false)]),
       bars,
       el('p', { class: 'muted dash-small', text: t('dash_months_caption', { n: kept, m: list.length }) }),
       table,
@@ -498,7 +497,6 @@
       },
       [
         label(t('ledger_expense_title'), false),
-        el('p', { class: 'muted', text: t('ledger_expense_hint') }),
         el('div', { class: 'field' }, [el('label', { for: 'exp-amount', text: t('ledger_expense_amount') }), amount]),
         el('div', { class: 'field' }, [el('label', { for: 'exp-note', text: t('ledger_expense_note') }), note]),
         button,
@@ -572,7 +570,6 @@
     }
     return el('section', { class: 'card dash-card stack' }, [
       label(t('ledger_ai_title'), false),
-      el('p', { class: 'muted', text: t('ledger_ai_body') }),
       el('div', { class: 'ledger-links' }, [
         link('/api/ai/context', t('ledger_ai_context')),
         link('/api/ledger.jsonl', t('ledger_ai_jsonl')),
@@ -586,7 +583,7 @@
   function paint(data, days, months) {
     var snap = data.snapshot;
     var entries = el('section', { class: 'card dash-card' }, [
-      el('div', { class: 'dash-head' }, [label(t('ledger_entries_title') + ' · ' + t(currentRange()[1]), false), el('span', { class: 'muted dash-small', text: t('dash_entries_hint') })]),
+      el('div', { class: 'dash-head' }, [label(t('ledger_entries_title') + ' · ' + t(currentRange()[1]), false)]),
       entryList(data.items || []),
     ]);
     if (!form) form = buildForm();
@@ -600,7 +597,7 @@
       // Row 4: the entries, with recording and exports beside them
       el('div', { class: 'dash-row dash-row-4' }, [
         entries,
-        el('div', { class: 'dash-side' }, [form, el('div', { class: 'note' }, [TT.icon('info'), el('span', { text: t('ledger_net_note') })]), aiCard()]),
+        el('div', { class: 'dash-side' }, [form, aiCard()]),
       ]),
     ]);
   }
