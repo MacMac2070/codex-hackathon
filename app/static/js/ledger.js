@@ -100,35 +100,24 @@
     ]);
   }
 
-  // The four periods in one panel, split into sections. Tapping one picks the entries shown.
-  function tiles(snapshot) {
+  // Today / 7 days / This month / All, as small pills in the entries card's header.
+  function periodPills() {
     return el(
-      'section',
-      { class: 'card dash-periods', role: 'group', 'aria-label': t('ledger_range_label') },
+      'div',
+      { class: 'dash-pills', role: 'group', 'aria-label': t('ledger_range_label') },
       RANGES.map(function (r) {
-        var f = snapshot[r[2]] || { in_thb: 0, out_thb: 0, net_thb: 0 };
         var on = range === r[0];
-        return el(
-          'button',
-          {
-            type: 'button',
-            class: 'dash-tile' + (on ? ' is-on' : ''),
-            'aria-pressed': on ? 'true' : 'false',
-            onclick: function () {
-              range = r[0];
-              showAll = false;
-              load();
-            },
+        return el('button', {
+          type: 'button',
+          class: on ? 'is-on' : '',
+          'aria-pressed': on ? 'true' : 'false',
+          text: t(r[1]),
+          onclick: function () {
+            range = r[0];
+            showAll = false;
+            load();
           },
-          [
-            el('span', { class: 'dash-label' }, [el('span', { text: t(r[1]) })]),
-            el('span', { class: 'dash-tile-net' + (f.net_thb < 0 ? ' is-neg' : ''), text: TT.baht(f.net_thb) }),
-            el('span', { class: 'dash-tile-io' }, [
-              el('span', { class: 'is-in', text: '▲ ' + TT.baht(f.in_thb) }),
-              el('span', { class: 'is-out', text: '▼ ' + TT.baht(f.out_thb) }),
-            ]),
-          ]
-        );
+        });
       })
     );
   }
@@ -583,15 +572,13 @@
   function paint(data, days, months) {
     var snap = data.snapshot;
     var entries = el('section', { class: 'card dash-card' }, [
-      el('div', { class: 'dash-head' }, [label(t('ledger_entries_title') + ' · ' + t(currentRange()[1]), false)]),
+      el('div', { class: 'dash-head' }, [label(t('ledger_entries_title'), false), periodPills()]),
       entryList(data.items || []),
     ]);
     if (!form) form = buildForm();
     TT.fill(root, [
       // Row 1, as on the dashboard: the headline figure beside its value chart
       el('div', { class: 'dash-row dash-row-1' }, [keptCard(snap), valueCard(days.items || [], snap)]),
-      // Row 2: the period tiles, which also choose the entries shown below
-      tiles(snap),
       // Row 3: day by day, and month by month
       el('div', { class: 'dash-row dash-row-3' }, [chartCard(days.items || [], snap.as_of), monthsCard(months.items || [], snap.as_of)]),
       // Row 4: the entries, with recording and exports beside them
