@@ -1,0 +1,41 @@
+{
+  "document_kind": "platform_earnings",
+  "source_name": "Ride-hailing app",
+  "period_start": "2026-10-01",
+  "period_end": "2026-10-31",
+  "stated_total_thb": 10200,
+  "lines": [
+    {
+      "label": "Week 1",
+      "amount_thb": 2500,
+      "date": "2026-10-07",
+      "page_ref": 1,
+      "line_ref": "row 1",
+      "confidence": 0.99
+    },
+    {
+      "label": "Week 2",
+      "amount_thb": 2600,
+      "date": "2026-10-14",
+      "page_ref": 1,
+      "line_ref": "row 2",
+      "confidence": 0.98
+    },
+    {
+      "label": "Week 3",
+      "amount_thb": 2450,
+      "date": "2026-10-21",
+      "page_ref": 1,
+      "line_ref": "row 3",
+      "confidence": 0.97
+    },
+    {
+      "label": "Week 4",
+      "amount_thb": 2650,
+      "date": "2026-10-31",
+      "page_ref": 1,
+      "line_ref": "row 4",
+      "confidence": 0.98
+    }
+  ]
+}

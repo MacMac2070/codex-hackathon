@@ -1,0 +1,25 @@
+{
+  "document_kind": "bank_statement",
+  "source_name": "Bank acct ****1234",
+  "period_start": "2026-10-01",
+  "period_end": "2026-10-31",
+  "stated_total_thb": null,
+  "lines": [
+    {
+      "label": "เงินโอนเข้า: ride-hailing payout",
+      "amount_thb": 9800,
+      "date": "2026-10-02",
+      "page_ref": 1,
+      "line_ref": "row 1",
+      "confidence": 0.98
+    },
+    {
+      "label": "เงินโอนเข้า: อื่น ๆ",
+      "amount_thb": 7900,
+      "date": "2026-10-03",
+      "page_ref": 1,
+      "line_ref": "row 2",
+      "confidence": 0.98
+    }
+  ]
+}

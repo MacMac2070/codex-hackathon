@@ -1,0 +1,33 @@
+{
+  "document_kind": "bank_statement",
+  "source_name": "Bank acct ****1234",
+  "period_start": "2026-09-01",
+  "period_end": "2026-09-30",
+  "stated_total_thb": null,
+  "lines": [
+    {
+      "label": "Transfer in: ride-hailing payout",
+      "amount_thb": 9400,
+      "date": "2026-09-02",
+      "page_ref": 1,
+      "line_ref": "row 1",
+      "confidence": 0.98
+    },
+    {
+      "label": "Transfer in: delivery payout",
+      "amount_thb": 6900,
+      "date": "2026-09-03",
+      "page_ref": 1,
+      "line_ref": "row 2",
+      "confidence": 0.98
+    },
+    {
+      "label": "Transfer in: family",
+      "amount_thb": 1200,
+      "date": "2026-09-10",
+      "page_ref": 1,
+      "line_ref": "row 3",
+      "confidence": 0.98
+    }
+  ]
+}

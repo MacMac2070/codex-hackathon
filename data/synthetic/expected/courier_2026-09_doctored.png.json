@@ -1,0 +1,33 @@
+{
+  "document_kind": "platform_earnings",
+  "source_name": "Courier app",
+  "period_start": "2026-09-01",
+  "period_end": "2026-09-30",
+  "stated_total_thb": 6500,
+  "lines": [
+    {
+      "label": "Week 1",
+      "amount_thb": 2150,
+      "date": "2026-09-07",
+      "page_ref": 1,
+      "line_ref": "row 1",
+      "confidence": 0.93
+    },
+    {
+      "label": "Week 2",
+      "amount_thb": 1800,
+      "date": "2026-09-14",
+      "page_ref": 1,
+      "line_ref": "row 2",
+      "confidence": 0.9
+    },
+    {
+      "label": "Week 3",
+      "amount_thb": 1650,
+      "date": "2026-09-21",
+      "page_ref": 1,
+      "line_ref": "row 3",
+      "confidence": 0.92
+    }
+  ]
+}

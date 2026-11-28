@@ -1,0 +1,41 @@
+{
+  "document_kind": "platform_earnings",
+  "source_name": "Delivery app",
+  "period_start": "2026-08-01",
+  "period_end": "2026-08-31",
+  "stated_total_thb": 6900,
+  "lines": [
+    {
+      "label": "Week 1",
+      "amount_thb": 1700,
+      "date": "2026-08-07",
+      "page_ref": 1,
+      "line_ref": "row 1",
+      "confidence": 0.96
+    },
+    {
+      "label": "Week 2",
+      "amount_thb": 1750,
+      "date": "2026-08-14",
+      "page_ref": 1,
+      "line_ref": "row 2",
+      "confidence": 0.95
+    },
+    {
+      "label": "Week 3",
+      "amount_thb": 1650,
+      "date": "2026-08-21",
+      "page_ref": 1,
+      "line_ref": "row 3",
+      "confidence": 0.97
+    },
+    {
+      "label": "Week 4",
+      "amount_thb": 1800,
+      "date": "2026-08-31",
+      "page_ref": 1,
+      "line_ref": "row 4",
+      "confidence": 0.96
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+# TangTua AI: API and page contract
+
+This is the contract every part of the app builds against. Do not rename fields or paths.
+Additions must be additive. Errors always return `{ "error": "message" }`.
+
+Conventions: money is whole Thai baht (`amount_thb`, int). Dates are `YYYY-MM-DD`. Timestamps are
+ISO 8601 UTC ending in `Z`. Bilingual text is `{ "th": "...", "en": "..." }`. There is one demo
+worker, `demo-worker-1` ("Somchai K."), and no login. Types live in `lib/types.py`, tables in
+`lib/db.py`. The Passport shape is `fixtures/passport.json`.
+
+## 1. Core API (Income Passport contract)
+
+| Method and path | Purpose | Response |
+| --- | --- | --- |
+| `POST /api/evidence` (multipart: `file`, optional `source_type`) | Upload evidence. Type is auto-detected when `source_type` is omitted. Processing runs in the background | `202 { evidence_id, status: "processing" }` |
+| `GET /api/evidence` | List evidence | `{ items: [{ id, source_type, source_name, filename, status, period_start, period_end, uploaded_at, line_count, error, used_fallback, tamper_score, flags }] }` |
+| `GET /api/evidence/{id}/file` | Owner-only download of the original file | the file |
+| `POST /api/lines/self-declared` (`{ label, amount_thb, month: "YYYY-MM" }`) | Add a self-declared line (`earned_on` = last day of the month) | the new line (Passport line shape) |
+| `PATCH /api/lines/{id}` (`{ label?, amount_thb? }`) | Correct a line; sets `edited_by_worker` | the updated line |
+| `GET /api/passport` | The Passport, always current, with an `integrity` block | Passport |
+| `POST /api/share` (`{ recipient_name, expires_in_days }`) | Create a share link | `{ token, url, expires_at, id }` |
+| `GET /api/share` | List links with access logs | `{ items: [{ id, token_hint, recipient_name, created_at, expires_at, revoked_at, status, access_log: [{ viewed_at }] }] }` |
+| `GET /api/share/{token}` | Verifier view; logs the view | Passport without file links, plus `share: { recipient_name, expires_at }`; `404` if missing, `410` if expired or revoked |
+| `POST /api/share/{token_or_id}/revoke` | Revoke a link | `{ revoked_at }` |
+| `POST /api/dev/reset` | Clear the demo worker's data | `{ ok: true }` |
+| `POST /api/line/webhook` (alias `POST /webhook/line`) | LINE bot webhook | `200` |
+
+Notes:
+- Only the SHA-256 hash of a share token is stored, so the list returns `id` and `token_hint`
+  (last 4 characters), never the token. `status` is `active`, `expired` or `revoked`.
+- `url` is `${BASE_URL}/share/<token>`.
+- Owner Passport lines carry `source.file_url` (`/api/evidence/{id}/file`) when a file exists.
+  The verifier view never includes `file_url`.
+- The frontend polls `GET /api/evidence` every 2 seconds until nothing is `processing`, then calls
+  `GET /api/passport`.
+
+### Tiers
+
+| Tier | Meaning | Counted | Verified |
+| --- | --- | --- | --- |
+| `bank_verified` | A bank credit matches the platform line | yes | yes |
+| `payment_verified` | Came from payment data with no owner input (simulated PromptPay) | yes | yes |
+| `platform_reported` | Platform record, no matching bank credit | yes | no |
+| `confirmed_estimate` | Owner tapped once to confirm an estimate | yes | no |
+| `self_declared` | Typed, spoken or entered by hand | yes | no |
+| `flagged` | Possible issue, not counted. Never an accusation | no | no |
+
+Flags: `possible_edit`, `duplicate`, `date_mismatch`, `total_mismatch` (always listed in this order).
+
+Passport line order: `earned_on` ascending, then `source.name`, then `amount_thb`, then `id`.
+
+## 2. Chat (the front door)
+
+The simulator at `/chat` and the real LINE webhook share one handler. The client polls
+`GET /api/chat/messages?after=<last id>` every 1.5 seconds.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `GET /api/chat/messages?after=<id>` | | `{ items: [Message], worker: { consented: bool, language } }` |
+| `POST /api/chat/send` | `{ text }` | `{ ok: true }` |
+| `POST /api/chat/upload` | multipart `file` | `202 { evidence_id, status: "processing" }` |
+| `POST /api/chat/action` | `{ action, message_id? }` | `{ ok: true }` |
+| `POST /api/actions/{action_id}/decide` | `{ decision: "yes" or "no" or "later" }` | `{ status }` |
+
+`Message` is `{ id: int, sender: "bot" or "user", kind, payload, created_at }`.
+
+| `kind` | `payload` |
+| --- | --- |
+| `text` | `{ text: Bilingual or string, quick_replies?: [{ label: Bilingual, action }] }` |
+| `status` | `{ text: Bilingual, state: "working" or "done" or "warn" }` (small, low-key line) |
+| `file` | `{ filename, mime, size, evidence_id? }` (sent by the user) |
+| `payment` | `{ amount_thb, source: Bilingual, time, line_id, tier }` (income recorded automatically) |
+| `card` | `{ title: Bilingual, subtitle?: Bilingual, rows: [{ label: Bilingual, value: string, tier? }], total?: { label: Bilingual, value: string }, note?: Bilingual, buttons: [{ label: Bilingual, url?, action? }] }` |
+| `approval` | `{ action_id, title: Bilingual, rows: [{ label: Bilingual, value: string }], expires_at, status: "pending" or "approved" or "declined" or "expired", buttons: [{ label: Bilingual, decision }] }` |
+
+Quick-reply and button `action` values the client just passes back to `POST /api/chat/action`:
+`consent_agree`, `checkin_good`, `checkin_okay`, `checkin_slow`, `checkin_same`, `summary`,
+`open_passport`, `share_start`, `nudge_less`, `nudge_more`, `pause`, `resume`, `stop`,
+and `nudge:<id>:<action>`. Buttons with a `url` are plain links.
+
+An `approval` is fixed UI: only a tap on its button (`POST /api/actions/{id}/decide`) can run the
+action. Typed text never can.
+
+## 3. Automatic capture and demo controls
+
+All of these are simulated integrations and must be labelled "simulated" in the UI.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `POST /api/dev/simulate-payment` | `{ amount_thb?, payer? }` | `{ line }` (a `payment_verified` line, and a `payment` chat message) |
+| `POST /api/checkin` | `{ level: "good" or "okay" or "slow" or "same" }` | `{ line }` (a `confirmed_estimate` line) |
+| `POST /api/dev/seed` (alias `GET or POST /admin/seed`) | | `{ ok: true, lines, evidence }` |
+| `POST /api/dev/advance-time` | `{ days?, hours? }` | `{ now, now_bkk }` |
+| `POST /api/dev/run-job` | `{ job: "morning_brief" or "evening_checkin" or "weekly_brief" or "nudges" }` | `{ ok: true, sent: int }` |
+| `GET /api/dev/clock` | | `{ now, now_bkk, quiet_hours: bool }` |
+| `GET /api/me` | | `{ worker: { display_name, language, consented_at, contact_consent_at, paused_until, nudge_level }, llm_enabled, line_enabled, clock: { now_bkk } }` |
+| `POST /api/consent` | `{ agree: true }` | `{ consented_at }` |
+
+## 4. Signed Passport
+
+`GET /api/passport` includes
+`integrity: { passport_id, sha256, signature, public_key, key_id, signed_at, verify_url }`.
+
+| Method and path | Response |
+| --- | --- |
+| `GET /api/verify/{passport_id}` | `{ passport_id, valid: bool, checks: { hash_matches, signature_valid }, sha256_signed, sha256_recomputed, signed_at, key_id, public_key, tampered_demo: bool, payload: Passport }` |
+| `POST /api/dev/tamper/{passport_id}` (`{ field?, value? }`) | Edits one number in the stored copy. `{ ok: true, field, old, new }` |
+| `POST /api/dev/tamper/{passport_id}/restore` | `{ ok: true }` |
+
+## 5. Lender view
+
+| Method and path | Response |
+| --- | --- |
+| `GET /api/lender/{token}/products` | `{ items: [{ id, name: Bilingual, kind, max_amount_thb, rate_ceiling_pct, term_months, requirements: Bilingual, indicative: { status: "likely" or "possible" or "not_yet", indicative_amount_thb, reasons: [Bilingual] } }], disclaimer: Bilingual }` |
+| `GET /api/readiness` | `{ percent: int, items: [{ key, label: Bilingual, met: bool, detail: Bilingual, tip: Bilingual }], disclaimer: Bilingual }` |
+| `GET /api/apr/default` | same shape as `POST /api/apr`, plus `inputs` |
+| `POST /api/apr` (`{ principal_thb, informal: { daily_payment_thb, days }, regulated: { apr_pct, months } }`) | `{ informal: { total_repaid_thb, interest_thb, apr_pct }, regulated: { monthly_payment_thb, total_repaid_thb, interest_thb, apr_pct }, saving_thb, method: Bilingual }` |
+
+## 6. Statements, nudges, activity
+
+| Method and path | Response |
+| --- | --- |
+| `GET /api/statements` | `{ items: [{ month, counted_thb, url }] }` |
+| `GET /api/statement/{YYYY-MM}.pdf` | the monthly income statement PDF |
+| `GET /api/nudges` | `{ items: [Nudge] }` |
+| `POST /api/nudges/{id}/act` (`{ action }`) | `{ status }` |
+| `POST /api/nudges/{id}/dismiss` | `{ status: "dismissed" }` |
+| `POST /api/contact` (`{ consent, paused_until? }`) | `{ contact_consent_at, paused_until }` |
+| `GET /api/activity` | `{ items: [{ id, kind, text: Bilingual, created_at }] }` |
+
+`Nudge` is `{ id, type, item_ref, text: Bilingual, buttons: [{ label, action }], status, created_at }`.
+
+## 7. Pages
+
+| Path | What it is |
+| --- | --- |
+| `/` | redirects to `/chat` |
+| `/chat` | LINE-style chat simulator with a collapsible "Demo controls (simulated)" panel |
+| `/upload` | One drop zone, evidence list with status, small self-declared form |
+| `/passport` | Metric cards, months, every line with a tier badge, source-trail panel |
+| `/review` | Low-confidence and flagged lines; edit amount or label |
+| `/consent` | What is shared, create a link, list of links with access log and Revoke |
+| `/share/{token}` (alias `/lender/{token}`) | Read-only lender view: Passport, verification status, loan products, APR calculator |
+| `/verify/{passport_id}` | Public signature check, with the tamper demo button |
+| `/messages` | Nudges with their buttons |
+| `/activity` | Log of every automatic action, pause and reset |
+| `/admin` | Demo controls: seed, reset, clock, run jobs |
+
+Language: Thai by default, English toggle. The choice is stored in the `lang` cookie (`th` or `en`)
+and `?lang=` switches it. Footer on every page: "Prototype, synthetic data, not a credit decision."

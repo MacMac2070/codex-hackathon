@@ -130,6 +130,9 @@ class LineSource(BaseModel):
     period_start: Optional[str] = None
     period_end: Optional[str] = None
     uploaded_at: Optional[str] = None
+    # addition: owner-only link to the original file. Never sent to a verifier,
+    # and omitted from the JSON entirely when there is no file.
+    file_url: Optional[str] = None
 
 
 class MatchedDeposit(BaseModel):
@@ -187,6 +190,7 @@ VOLATILE_PASSPORT_KEYS: tuple[str, ...] = (
     "generated_at",
     "integrity",
     "summary_text",
+    "file_url",
 )
 
 
