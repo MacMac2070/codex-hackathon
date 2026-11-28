@@ -425,6 +425,11 @@ def process_evidence(evidence_id: str) -> None:
             if evidence is None:
                 logger.warning("Evidence %s was removed while it was being read", evidence_id)
                 return
+            if evidence.status != "processing":
+                # Checked again under the lock: two runs for the same file must
+                # never both store its lines.
+                logger.warning("Evidence %s was already %s, so it was not stored twice", evidence_id, evidence.status)
+                return
             _store(session, evidence, doc, tamper_result, used_fallback)
             matching.run_verification(session, evidence.worker_id)
             evidence.status = "done"

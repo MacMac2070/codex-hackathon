@@ -299,6 +299,7 @@ def help_message(session: Session, worker_id: str = DEMO_WORKER_ID, unknown: boo
 
 
 DUPLICATE_WINDOW_SECONDS = 120
+_CONFIRM_LABELS = {"cash": capture.CASH_LABEL, "transfer": "Transfer sales", "delivery": "Delivery income"}
 
 
 def _same_message_just_recorded(
@@ -395,7 +396,9 @@ def _income(session: Session, worker_id: str, parsed: parser.ParsedMessage) -> N
             f"บันทึก {money(parsed.amount_thb)} เป็นยอดขายของ{when['th']}ใช่ไหม",
             f"Record {money(parsed.amount_thb)} as sales for {when['en']}?",
             [
-                quick("ใช่ บันทึกเลย", "Yes, record it", f"income_confirm:{parsed.amount_thb}:{day}"),
+                # The source travels with the button, so a transfer or delivery
+                # figure is not recorded as cash when the owner confirms it.
+                quick("ใช่ บันทึกเลย", "Yes, record it", f"income_confirm:{parsed.amount_thb}:{day}:{parsed.source_hint or 'cash'}"),
                 quick("ไม่ใช่", "No", "income_cancel"),
             ],
             worker_id,
@@ -627,7 +630,10 @@ def decide(session: Session, action_id: str, decision: str, worker_id: str = DEM
             grant_id=grant.id,
         )
     elif action.action == "share_extend":
-        grant = share.extend(session, action.params["grant_id"], int(action.params.get("days", DEFAULT_SHARE_DAYS)))
+        try:
+            grant = share.extend(session, action.params["grant_id"], int(action.params.get("days", DEFAULT_SHARE_DAYS)))
+        except (share.ShareNotFound, share.ShareGone) as exc:
+            raise ChatError(410, str(exc)) from exc
         messages.text(
             session,
             f"ขยายเวลาลิงก์ของ {grant.recipient_name} แล้ว",
@@ -686,8 +692,12 @@ def _llm_parse(text: str, today: date) -> Optional[parser.ParsedMessage]:
     )
 
 
-def _parse(session: Session, text: str) -> parser.ParsedMessage:
-    today = clock.today_bkk(session)
+def parse_text(text: str, today: date) -> parser.ParsedMessage:
+    """Rules first; a model only if the rules cannot read the message and a key is set.
+
+    Touches no database, so callers run it BEFORE opening a session: a model call
+    must never happen while a database transaction is open.
+    """
     parsed = parser.parse_message(text, today)
     if parsed.intent == "unknown" and config.llm_enabled():
         try:
@@ -700,7 +710,14 @@ def _parse(session: Session, text: str) -> parser.ParsedMessage:
 # --- Entry points -----------------------------------------------------------
 
 
-def handle_text(session: Session, text: str, worker_id: str = DEMO_WORKER_ID) -> None:
+def handle_text(
+    session: Session,
+    text: str,
+    worker_id: str = DEMO_WORKER_ID,
+    parsed: Optional[parser.ParsedMessage] = None,
+) -> None:
+    """Handle one typed message. Pass `parsed` (from `parse_text`, run outside the
+    session) to allow model help; without it only the rule-based parser is used."""
     text = (text or "").strip()[:MAX_TEXT]
     if not text:
         raise ChatError(422, "The message is empty.")
@@ -712,7 +729,8 @@ def handle_text(session: Session, text: str, worker_id: str = DEMO_WORKER_ID) ->
             send_consent_request(session, worker_id)
         return
 
-    parsed = _parse(session, text)
+    if parsed is None or parsed.raw_text != text:
+        parsed = parser.parse_message(text, clock.today_bkk(session))
     intent = parsed.intent
     if intent == "income":
         _income(session, worker_id, parsed)
@@ -809,18 +827,22 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
     elif action == "income_cancel":
         messages.text(session, "ได้เลย ไม่ได้บันทึก", "No problem, nothing was recorded.", main_quick_replies(), worker_id)
     elif action.startswith("income_confirm:"):
+        parts = action.split(":")
         try:
-            _, amount, day = action.split(":", 2)
-            amount_int = int(amount)
+            if len(parts) not in (3, 4):
+                raise ValueError("wrong number of parts")
+            amount_int = int(parts[1])
+            day = parts[2]
             date.fromisoformat(day)
-        except ValueError as exc:
+            label = _CONFIRM_LABELS[parts[3] if len(parts) == 4 else "cash"]
+        except (ValueError, KeyError) as exc:
             raise ChatError(422, "Malformed income_confirm action.") from exc
         if not (0 < amount_int <= parser.MAX_AMOUNT) or day > clock.today_bkk(session).isoformat():
             raise ChatError(422, "Malformed income_confirm action.")
-        _record_income(session, worker_id, amount_int, day, capture.CASH_LABEL, f"confirmed in chat: {amount_int}")
+        _record_income(session, worker_id, amount_int, day, label, f"confirmed in chat: {amount_int}")
     elif action.startswith("undo:"):
         _undo(session, worker_id, action.split(":", 1)[1])
-    elif action.startswith("missing_day:") or action.startswith("nudge:"):
+    elif action.startswith("nudge:"):
         from lib import nudges  # imported here to avoid a circular import
 
         nudges.handle_chat_action(session, action, worker_id)
@@ -853,8 +875,31 @@ def handle_file(
     return evidence
 
 
-def handle_audio(session: Session, *, data: bytes, mime: str, worker_id: str = DEMO_WORKER_ID) -> None:
-    """A voice note: transcribed only when an AI key is set."""
+def transcribe(data: bytes, mime: str) -> Optional[str]:
+    """Voice note to text. Returns None when it could not be heard. Touches no
+    database: run it before opening a session."""
+    try:
+        from lib import llm
+
+        return llm.transcribe(data, mime).strip()
+    except Exception as exc:  # noqa: BLE001 - the caller tells the owner plainly
+        logger.warning("Transcription failed: %s", exc)
+        return None
+
+
+_NOT_TRANSCRIBED = object()
+
+
+def handle_audio(
+    session: Session,
+    *,
+    data: bytes = b"",
+    mime: str = "",
+    worker_id: str = DEMO_WORKER_ID,
+    transcript=_NOT_TRANSCRIBED,
+) -> None:
+    """A voice note: transcribed only when an AI key is set. Callers that can
+    should pass `transcript` from `transcribe()`, run outside the session."""
     if not config.llm_enabled():
         messages.text(
             session,
@@ -864,12 +909,9 @@ def handle_audio(session: Session, *, data: bytes, mime: str, worker_id: str = D
             worker_id,
         )
         return
-    try:
-        from lib import llm
-
-        transcript = llm.transcribe(data, mime).strip()
-    except Exception as exc:  # noqa: BLE001 - tell the owner plainly, never fail silently
-        logger.warning("Transcription failed: %s", exc)
+    if transcript is _NOT_TRANSCRIBED:
+        transcript = transcribe(data, mime)
+    if transcript is None:
         messages.text(session, "ฟังข้อความเสียงนี้ไม่ได้ ลองพิมพ์แทนได้ไหม", "I could not hear that voice note. Could you type it instead?", None, worker_id)
         return
     if not transcript:

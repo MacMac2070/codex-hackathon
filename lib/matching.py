@@ -67,6 +67,8 @@ class LineInput:
     stated_total_thb: Optional[int] = None
     #: Extracted items as (date, amount_thb); None when there is no document.
     items: Optional[tuple[tuple[str, int], ...]] = None
+    #: True when the owner corrected the amount or label by hand.
+    edited: bool = False
 
 
 @dataclass(frozen=True)
@@ -133,9 +135,23 @@ def _has_date_mismatch(line: LineInput) -> bool:
 
 
 def _has_total_mismatch(line: LineInput) -> bool:
-    if not line.items or line.stated_total_thb is None:
+    """The itemised lines must add up to the amount on the line.
+
+    The line's own amount is checked as well as the printed total, so an amount
+    the owner edits on the review page cannot drift away from the document
+    without being flagged, and correcting a misread total to match the items
+    clears the flag.
+    """
+    if not line.items:
         return False
-    return sum(amount for _, amount in line.items) != line.stated_total_thb
+    items_sum = sum(amount for _, amount in line.items)
+    if items_sum != line.amount_thb:
+        return True
+    return (
+        not line.edited
+        and line.stated_total_thb is not None
+        and items_sum != line.stated_total_thb
+    )
 
 
 def _has_possible_edit(line: LineInput) -> bool:
@@ -192,11 +208,14 @@ def verify(lines: Iterable[LineInput], credits: Iterable[CreditInput]) -> dict[s
         key = (line.source_name, line.period_end, line.amount_thb)
         if key in seen:
             flags.append("duplicate")
-        seen.add(key)
         if _has_date_mismatch(line):
             flags.append("date_mismatch")
         if _has_total_mismatch(line):
             flags.append("total_mismatch")
+        if not flags:
+            # Only a line that counts can make a later copy a duplicate. A flagged
+            # file must never block the clean original the owner sends to replace it.
+            seen.add(key)
         flags_by_id[line.id] = ordered_flags(flags)
 
     # 3. Bank matching for unflagged platform lines. A credit is used at most once.
@@ -208,43 +227,60 @@ def verify(lines: Iterable[LineInput], credits: Iterable[CreditInput]) -> dict[s
             continue
         parsed_credits.append((credit, credit_day))
     used: set[str] = set()
-
-    for line in sorted(
+    ordered = sorted(
         platform_lines, key=lambda row: (row.earned_on, row.amount_thb, row.created_at, row.id)
-    ):
+    )
+    unflagged = []
+    for line in ordered:
         flags = flags_by_id[line.id]
         if flags:
             results[line.id] = LineResult(id=line.id, tier="flagged", counted=False, flags=flags)
-            continue
+        else:
+            unflagged.append(line)
 
+    def best_credit(line: LineInput, exact_only: bool):
         period_end = _parse_date(line.period_end) or _parse_date(line.earned_on)
         best = None
-        if period_end is not None and line.amount_thb > 0:
-            for credit, credit_day in parsed_credits:
-                if credit.id in used:
-                    continue
-                days_after = (credit_day - period_end).days
-                if days_after < 0 or days_after > MATCH_WINDOW_DAYS:
-                    continue
-                if not _within_tolerance(line.amount_thb, credit.amount_thb):
-                    continue
-                rank = (abs(credit.amount_thb - line.amount_thb), credit_day, credit.id)
-                if best is None or rank < best[0]:
-                    best = (rank, credit, days_after)
+        if period_end is None or line.amount_thb <= 0:
+            return None
+        for credit, credit_day in parsed_credits:
+            if credit.id in used:
+                continue
+            days_after = (credit_day - period_end).days
+            if days_after < 0 or days_after > MATCH_WINDOW_DAYS:
+                continue
+            if exact_only and credit.amount_thb != line.amount_thb:
+                continue
+            if not _within_tolerance(line.amount_thb, credit.amount_thb):
+                continue
+            rank = (abs(credit.amount_thb - line.amount_thb), credit_day, credit.id)
+            if best is None or rank < best[0]:
+                best = (rank, credit, days_after)
+        return best
 
-        if best is None:
+    # Two passes over the lines, in the same order: exact amounts first, then
+    # amounts within the tolerance. Otherwise a smaller line could take, as a
+    # near match, the very deposit that matches a larger line exactly.
+    for exact_only in (True, False):
+        for line in unflagged:
+            if line.id in results:
+                continue
+            best = best_credit(line, exact_only)
+            if best is None:
+                continue
+            _, credit, days_after = best
+            used.add(credit.id)
+            results[line.id] = LineResult(
+                id=line.id,
+                tier="bank_verified",
+                counted=True,
+                matched_credit_id=credit.id,
+                match_reason=match_reason(line.amount_thb, credit.amount_thb, days_after),
+            )
+
+    for line in unflagged:
+        if line.id not in results:
             results[line.id] = LineResult(id=line.id, tier="platform_reported", counted=True)
-            continue
-
-        _, credit, days_after = best
-        used.add(credit.id)
-        results[line.id] = LineResult(
-            id=line.id,
-            tier="bank_verified",
-            counted=True,
-            matched_credit_id=credit.id,
-            match_reason=match_reason(line.amount_thb, credit.amount_thb, days_after),
-        )
 
     return results
 
@@ -264,6 +300,52 @@ def _items_of(evidence: Optional[db.Evidence]) -> Optional[tuple[tuple[str, int]
                 "Evidence %s has an extracted item that could not be read: %r", evidence.id, item
             )
     return tuple(items)
+
+
+def usable_credits(credit_rows: list, evidence_by_id: dict) -> list:
+    """The bank credits that may be used to verify income.
+
+    - Credits from a statement with a possible-edit signal are left out: a
+      statement that may have been changed cannot verify anything.
+    - The same deposit seen in two uploads of the same statement (the file sent
+      twice, or as both PDF and CSV) counts once, so one real deposit can never
+      verify two payouts. Two identical deposits inside ONE statement both count.
+    """
+    by_evidence: dict[str, list] = {}
+    for credit in credit_rows:
+        evidence = evidence_by_id.get(credit.evidence_id)
+        if evidence is None:
+            continue
+        possibly_edited = "possible_edit" in (evidence.tamper_flags or ()) or (
+            evidence.tamper_score is not None and evidence.tamper_score >= TAMPER_THRESHOLD
+        )
+        if possibly_edited:
+            continue
+        by_evidence.setdefault(credit.evidence_id, []).append(credit)
+
+    def key(credit) -> tuple:
+        return (credit.account_name, credit.date, credit.amount_thb)
+
+    allowed: dict[tuple, int] = {}
+    for rows in by_evidence.values():
+        counts: dict[tuple, int] = {}
+        for credit in rows:
+            counts[key(credit)] = counts.get(key(credit), 0) + 1
+        for item, count in counts.items():
+            allowed[item] = max(allowed.get(item, 0), count)
+
+    # Earliest upload first, so a line keeps the same matched credit run after run.
+    upload_order = sorted(
+        by_evidence, key=lambda eid: (evidence_by_id[eid].uploaded_at or "", eid)
+    )
+    taken: dict[tuple, int] = {}
+    out = []
+    for evidence_id in upload_order:
+        for credit in sorted(by_evidence[evidence_id], key=lambda c: (c.date, c.id)):
+            if taken.get(key(credit), 0) < allowed[key(credit)]:
+                taken[key(credit)] = taken.get(key(credit), 0) + 1
+                out.append(credit)
+    return out
 
 
 def run_verification(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
@@ -304,10 +386,12 @@ def run_verification(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
                 tamper_flags=tuple(evidence.tamper_flags or ()) if evidence else (),
                 stated_total_thb=evidence.stated_total_thb if evidence else None,
                 items=_items_of(evidence),
+                edited=bool(row.edited_by_worker),
             )
         )
     credit_inputs = [
-        CreditInput(id=c.id, date=c.date, amount_thb=c.amount_thb) for c in credit_rows
+        CreditInput(id=c.id, date=c.date, amount_thb=c.amount_thb)
+        for c in usable_credits(credit_rows, evidence_by_id)
     ]
 
     results = verify(line_inputs, credit_inputs)

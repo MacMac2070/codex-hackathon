@@ -141,7 +141,9 @@ def attach_integrity(session: Session, worker_id: str, passport: dict) -> dict:
     digest = sha256_hex(data)
     snapshot = (
         session.query(db.PassportSnapshot)
-        .filter_by(worker_id=worker_id, sha256=digest)
+        # Same contents AND the current key: a snapshot signed by an older key is
+        # never handed out next to the current public key.
+        .filter_by(worker_id=worker_id, sha256=digest, key_id=key_id())
         .order_by(db.PassportSnapshot.created_at.desc())
         .first()
     )

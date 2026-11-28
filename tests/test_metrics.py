@@ -153,3 +153,20 @@ def test_verified_share_counts_bank_and_payment_verified_only():
     result = compute_metrics(lines)
     assert result["summary"]["verified_share"] == 0.5
     assert result["months"][0]["verified_thb"] == 200
+
+
+def test_a_month_with_no_income_counts_as_zero():
+    from lib.metrics import compute_metrics
+
+    lines = [
+        {"tier": "self_declared", "counted": True, "amount_thb": 20000, "earned_on": "2026-08-31", "label": "Cash sales"},
+        {"tier": "flagged", "counted": False, "amount_thb": 6500, "earned_on": "2026-09-30", "label": "Courier app payouts"},
+        {"tier": "self_declared", "counted": True, "amount_thb": 20000, "earned_on": "2026-10-31", "label": "Cash sales"},
+    ]
+    result = compute_metrics(lines)
+    assert [m["month"] for m in result["months"]] == ["2026-08", "2026-09", "2026-10"]
+    assert result["months"][1] == {"month": "2026-09", "counted_thb": 0, "verified_thb": 0, "in_progress": False}
+    summary = result["summary"]
+    assert summary["avg_monthly_income_thb"] == 13333
+    assert summary["min_month_thb"] == 0 and summary["months_covered"] == 3
+    assert summary["stable_months"] == 2

@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.evidence import MAX_UPLOAD_BYTES, allowed_mime
-from lib import chat, db, messages, pipeline
+from lib import chat, clock, config, db, messages, pipeline
 from lib.types import DEMO_WORKER_ID
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -55,9 +55,15 @@ def list_messages(after: int = 0):
 
 @router.post("/chat/send")
 def send(body: SendBody):
+    parsed = None
+    if config.llm_enabled():
+        # Any model call happens here, before the transaction that records the message.
+        with db.session_scope() as session:
+            today = clock.today_bkk(session)
+        parsed = chat.parse_text(body.text.strip()[: chat.MAX_TEXT], today)
     try:
         with db.session_scope() as session:
-            chat.handle_text(session, body.text, DEMO_WORKER_ID)
+            chat.handle_text(session, body.text, DEMO_WORKER_ID, parsed=parsed)
     except chat.ChatError as exc:
         _raise(exc)
     return {"ok": True}
@@ -83,8 +89,10 @@ def upload(background: BackgroundTasks, file: UploadFile = File(...)):
     declared = (file.content_type or "").lower()
 
     if declared.startswith("audio/"):
+        # Transcribe first, outside any transaction, then record the result.
+        transcript = chat.transcribe(data, declared) if config.llm_enabled() else None
         with db.session_scope() as session:
-            chat.handle_audio(session, data=data, mime=declared, worker_id=DEMO_WORKER_ID)
+            chat.handle_audio(session, worker_id=DEMO_WORKER_ID, transcript=transcript)
         return JSONResponse({"evidence_id": None, "status": "done"}, status_code=202)
 
     filename = pipeline.display_filename(file.filename)

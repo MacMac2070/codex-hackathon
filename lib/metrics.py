@@ -33,6 +33,22 @@ def _twice_median(values: list[int]) -> int:
     return ordered[middle - 1] + ordered[middle]
 
 
+def _months_between(first: str, last: str) -> list[str]:
+    """Every YYYY-MM from `first` to `last` inclusive. Empty if either is malformed."""
+    try:
+        year, month = int(first[:4]), int(first[5:7])
+        end_year, end_month = int(last[:4]), int(last[5:7])
+    except (ValueError, IndexError):
+        return []
+    if not (1 <= month <= 12 and 1 <= end_month <= 12) or (end_year - year) > 50:
+        return []
+    out = []
+    while (year, month) <= (end_year, end_month):
+        out.append(f"{year:04d}-{month:02d}")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return out
+
+
 def compute_metrics(lines: Iterable[Any], as_of_month: Optional[str] = None) -> dict:
     """Return `{"summary": {...numbers...}, "months": [...]}` in the Passport shape.
 
@@ -62,6 +78,11 @@ def compute_metrics(lines: Iterable[Any], as_of_month: Optional[str] = None) -> 
         if tier in VERIFIED_TIERS:
             verified_total += amount
             verified_by_month[month] = verified_by_month.get(month, 0) + amount
+
+    # A month with no counted income between two months that have some is a real
+    # zero. Leaving it out would overstate the average and hide the gap from a lender.
+    for month in _months_between(min(counted_by_month), max(counted_by_month)) if counted_by_month else ():
+        counted_by_month.setdefault(month, 0)
 
     months = [
         {

@@ -49,6 +49,14 @@ Flags: `possible_edit`, `duplicate`, `date_mismatch`, `total_mismatch` (always l
 
 Passport line order: `earned_on` ascending, then `source.name`, then `amount_thb`, then `id`.
 
+Rules worth knowing:
+- A platform line's amount must equal the sum of its document's items. If the owner edits it to
+  anything else it is flagged `total_mismatch` and not counted; editing it to match clears the flag.
+- A flagged line never makes a later upload a `duplicate`, so a clean original can replace it.
+- Bank credits from a statement with a possible-edit signal verify nothing. The same deposit seen in
+  two uploads of one statement counts once. Exact-amount matches are made before near matches.
+- A month with no counted income between two months that have some appears as a zero.
+
 ## 2. Chat (the front door)
 
 The simulator at `/chat` and the real LINE webhook share one handler. The client polls
@@ -103,7 +111,7 @@ All of these are simulated integrations and must be labelled "simulated" in the 
 
 | Method and path | Response |
 | --- | --- |
-| `GET /api/verify/{passport_id}` | `{ passport_id, valid: bool, checks: { hash_matches, signature_valid }, sha256_signed, sha256_recomputed, signed_at, key_id, public_key, tampered_demo: bool, payload: Passport }` |
+| `GET /api/verify/{passport_id}` | `{ passport_id, valid: bool, checks: { hash_matches, signature_valid }, sha256_signed, sha256_recomputed, signed_at, key_id, public_key, tampered_demo: bool, payload: null }`. Public, and it never returns the Passport's contents: those come only from `GET /api/share/{token}`, which enforces expiry and revocation and logs every view |
 | `POST /api/dev/tamper/{passport_id}` (`{ field?, value? }`) | Edits one number in the stored copy. `{ ok: true, field, old, new }` |
 | `POST /api/dev/tamper/{passport_id}/restore` | `{ ok: true }` |
 

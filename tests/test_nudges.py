@@ -63,7 +63,7 @@ def test_link_viewed_and_link_expiring():
     }
     specs = {s.type: s for s in nudges.evaluate_nudges(state, MORNING)}
     assert set(specs) == {"link_viewed", "link_expiring"}
-    assert specs["link_expiring"].item_ref == "g1" and specs["link_expiring"].data["days_left"] == 2
+    assert specs["link_expiring"].item_ref == "g1:2026-11-05" and specs["link_expiring"].data["days_left"] == 2
     assert specs["link_viewed"].data == {"recipient_name": "Lender B", "viewed_at_bkk": "10:00", "grant_id": "g2"}
 
 
@@ -352,3 +352,57 @@ def test_a_monthly_statement_does_not_inflate_the_weekly_figure():
     assert week["statements_thb"] == 10200
     assert week["verified_share_pct"] == 44
     assert [item["label"] for item in week["by_source"]] == ["Cash sales", "PromptPay sales"]
+
+
+# --- Regressions from the cross-model review ----------------------------------
+
+
+def test_extending_a_revoked_link_fails_cleanly_and_an_extended_link_is_reminded_again(loaded):
+    allow(loaded)
+    grant, _token = share.create_grant(loaded, "Lender A", 2)
+    nudges.sync(loaded)
+    first = loaded.query(db.Nudge).filter_by(type="link_expiring").one()
+    assert nudges.act(loaded, first.id, "extend") == "acted"
+    clock.advance(loaded, days=30)  # the new expiry is now two days away
+    nudges.sync(loaded)
+    reminders = loaded.query(db.Nudge).filter_by(type="link_expiring").order_by(db.Nudge.created_at).all()
+    assert len(reminders) == 2 and reminders[1].status == "pending"
+
+    share.revoke(loaded, grant.id)
+    with pytest.raises(nudges.NudgeError) as error:
+        nudges.act(loaded, reminders[1].id, "extend")
+    assert error.value.status_code == 410
+    assert loaded.get(db.Nudge, reminders[1].id).status == "dismissed"
+
+
+def test_a_demo_job_is_not_repeated_by_the_scheduler(loaded):
+    allow(loaded)
+    clock.set_now(loaded, datetime(2026, 11, 3, 19, 30, tzinfo=BKK))  # inside the check-in window
+    assert nudges.run_job(loaded, "evening_checkin")["sent"] == 1
+    prompts = lambda: sum(  # noqa: E731
+        1 for m in loaded.query(db.ChatMessage).filter_by(sender="bot", kind="text")
+        if any(r["action"] == "checkin_same" for r in m.payload.get("quick_replies", []))
+    )
+    assert prompts() == 1
+    nudges.tick(loaded)
+    assert prompts() == 1  # the scheduler does not ask again
+
+
+def test_a_waiting_nudge_keeps_its_facts_current(loaded):
+    grant, _token = share.create_grant(loaded, "Lender A", 3)
+    nudges.sync(loaded)  # no contact consent, so it waits
+    waiting = loaded.query(db.Nudge).filter_by(type="link_expiring").one()
+    assert waiting.data["days_left"] == 3
+    clock.advance(loaded, days=1, hours=12)
+    nudges.sync(loaded)
+    assert loaded.get(db.Nudge, waiting.id).data["days_left"] == 2
+
+
+def test_an_alert_does_not_use_up_the_forced_nudge_slot(loaded):
+    allow(loaded)
+    clock.set_now(loaded, NIGHT)  # quiet hours: the alert is held back
+    grant, token = share.create_grant(loaded, "Lender A", 30)
+    share.record_view(loaded, share.resolve(loaded, token))
+    result = nudges.run_job(loaded, "nudges")
+    assert result["sent"] == 2  # the alert AND one nudge
+    assert {n.type for n in sent(loaded)} == {"link_viewed", "flagged_line"}

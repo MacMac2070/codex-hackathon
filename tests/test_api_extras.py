@@ -286,7 +286,7 @@ def test_every_message_kind_converts_to_a_line_message(client):
 # --- Regressions from code review -------------------------------------------
 
 
-def test_passport_contents_need_a_live_share_token(client):
+def test_the_signature_check_never_returns_passport_contents(client):
     client.post("/api/dev/seed")
     token = client.post("/api/share", json={"recipient_name": "Lender", "expires_in_days": 30}).json()["token"]
     passport_id = client.get(f"/api/share/{token}").json()["integrity"]["passport_id"]
@@ -294,13 +294,15 @@ def test_passport_contents_need_a_live_share_token(client):
 
     public = client.get(f"/api/verify/{passport_id}").json()
     assert public["valid"] is True and public["payload"] is None and public["payload_included"] is False
+    # Even with the token, the check never hands out the contents: those come only
+    # from /api/share/{token}, which enforces expiry and logs every view.
     with_token = client.get(f"/api/verify/{passport_id}?token={token}").json()
-    assert with_token["payload"]["summary"]["months_covered"] == 3
-    assert client.get(f"/api/verify/{passport_id}?token=wrong").json()["payload"] is None
+    assert with_token["valid"] is True and with_token["payload"] is None
+    assert len(client.get("/api/share").json()["items"][0]["access_log"]) == 1  # only the real view
 
     client.post(f"/api/share/{token}/revoke")
-    revoked = client.get(f"/api/verify/{passport_id}?token={token}").json()
-    assert revoked["valid"] is True and revoked["payload"] is None  # revoking cuts off the data
+    assert client.get(f"/api/share/{token}").status_code == 410  # revoking cuts off the data
+    assert client.get(f"/api/verify/{passport_id}?token={token}").json()["payload"] is None
 
 
 def test_security_headers_are_set(client):

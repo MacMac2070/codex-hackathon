@@ -224,9 +224,17 @@ def test_patch_reruns_matching(client):
     line = client.get("/api/passport").json()["lines"][0]
     assert line["tier"] == "bank_verified"
 
+    # An amount edited away from what the document's items add up to is a
+    # possible issue: it is flagged and not counted, never quietly accepted.
     corrected = client.patch(f"/api/lines/{line['id']}", json={"amount_thb": 5000}).json()
-    assert corrected["tier"] == "platform_reported"
+    assert corrected["tier"] == "flagged"
+    assert corrected["flags"] == ["total_mismatch"]
+    assert corrected["counted"] is False
     assert corrected["verification"] == {"matched_deposit": None, "reason": None}
+
+    # Putting it back to match the document restores the bank match.
+    restored = client.patch(f"/api/lines/{line['id']}", json={"amount_thb": 9800}).json()
+    assert restored["tier"] == "bank_verified" and restored["flags"] == []
 
 
 def test_patch_errors(client):

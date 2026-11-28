@@ -88,7 +88,7 @@ def test_bare_number_is_confirmed_before_recording(agreed):
     chat.handle_text(agreed, "450")
     assert lines(agreed) == []
     replies = bot_messages(agreed)[-1].payload["quick_replies"]
-    assert replies[0]["action"] == "income_confirm:450:2026-11-03"
+    assert replies[0]["action"] == "income_confirm:450:2026-11-03:cash"
     chat.handle_action(agreed, replies[0]["action"])
     assert [line.amount_thb for line in lines(agreed)] == [450]
 
@@ -280,3 +280,15 @@ def test_not_agreeing_is_not_consent(s):
     chat.handle_text(s, "ไม่ตกลง")
     chat.handle_text(s, "I do not agree")
     assert s.get(db.Worker, DEMO_WORKER_ID).consented_at is None
+
+
+def test_confirming_a_transfer_keeps_its_label_and_the_cash_estimate(agreed):
+    chat.handle_action(agreed, "checkin_good")  # a 650 cash estimate for today
+    chat.handle_text(agreed, "โอน 500")  # a source word but no income verb: asks first
+    action = bot_messages(agreed)[-1].payload["quick_replies"][0]["action"]
+    assert action == "income_confirm:500:2026-11-03:transfer"
+    chat.handle_action(agreed, action)
+    recorded = sorted((line.label, line.amount_thb, line.tier) for line in lines(agreed))
+    assert recorded == [("Cash sales", 650, "confirmed_estimate"), ("Transfer sales", 500, "self_declared")]
+    with pytest.raises(chat.ChatError):
+        chat.handle_action(agreed, "income_confirm:500:2026-11-03:bitcoin")

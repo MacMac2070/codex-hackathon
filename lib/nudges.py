@@ -155,7 +155,10 @@ def evaluate_nudges(state: dict, now: datetime) -> list[NudgeSpec]:
         expires = clock.parse_iso(grant["expires_at"])
         if now < expires <= now + timedelta(days=3):
             days_left = max(1, math.ceil((expires - now).total_seconds() / 86400))
-            specs.append(NudgeSpec("link_expiring", grant["id"], {"recipient_name": grant["recipient_name"], "days_left": days_left, "grant_id": grant["id"]}))
+            # The expiry date is part of the reference, so a link that was extended
+            # gets a fresh reminder when its new expiry comes round.
+            item_ref = f"{grant['id']}:{grant['expires_at'][:10]}"
+            specs.append(NudgeSpec("link_expiring", item_ref, {"recipient_name": grant["recipient_name"], "days_left": days_left, "grant_id": grant["id"]}))
 
     complete = [m for m in state.get("months", []) if not m.get("in_progress")]
     if len(complete) >= 2:
@@ -340,10 +343,18 @@ def sync(session: Session, worker_id: str = DEMO_WORKER_ID) -> list[db.Nudge]:
             or (nudge.status == "sent" and nudge.type in RESOLVABLE)
         ):
             nudge.status = "dismissed"
-    existing = {(n.type, n.item_ref) for n in rows}
+    existing = {(n.type, n.item_ref): n for n in rows}
     created = []
     for spec in specs:
-        if (spec.type, spec.item_ref) in existing:
+        current = existing.get((spec.type, spec.item_ref))
+        if current is not None:
+            # Not sent yet: keep its facts and wording current ("2 days left", not "3").
+            if current.status == "pending" and current.sent_at is None:
+                kept = {k: v for k, v in (current.data or {}).items() if k == "snooze_until"}
+                fresh = {**spec.data, **kept}
+                if fresh != current.data:
+                    text = _text_for(spec.type, spec.data)
+                    current.data, current.text_th, current.text_en = fresh, text["th"], text["en"]
             continue
         text = _text_for(spec.type, spec.data)
         nudge = db.Nudge(
@@ -359,7 +370,7 @@ def sync(session: Session, worker_id: str = DEMO_WORKER_ID) -> list[db.Nudge]:
             created_at=clock.iso(now),
         )
         session.add(nudge)
-        existing.add((spec.type, spec.item_ref))
+        existing[(spec.type, spec.item_ref)] = nudge
         created.append(nudge)
     session.flush()
     return created
@@ -490,16 +501,18 @@ def deliver_due(
     session.flush()
     order = ALERTS + ROUTINES + PRIORITY
     pending.sort(key=lambda n: (order.index(n.type) if n.type in order else 99, n.created_at))
-    sent, reason = 0, "nothing_due"
+    sent, nudges_sent, reason = 0, 0, "nothing_due"
     for nudge in pending:
+        capped = nudge.type not in ROUTINES and nudge.type not in ALERTS
         ok, why = allowed(worker, now, nudge.type, _sent_today(session, worker_id, now), force=False)
         if not ok and force:
             ok, why = allowed(worker, now, nudge.type, 0, force=True)
-            if ok and sent >= 1 and nudge.type not in ROUTINES and nudge.type not in ALERTS:
+            if ok and capped and nudges_sent >= 1:
                 ok, why = False, "daily_cap"  # even a forced run sends one nudge at a time
         if ok:
             _deliver(session, nudge)
             sent += 1
+            nudges_sent += 1 if capped else 0  # alerts and routines do not use the nudge slot
             reason = "ok"
         elif sent == 0:
             reason = why
@@ -513,6 +526,24 @@ def tick(session: Session, worker_id: str = DEMO_WORKER_ID) -> int:
     return sent
 
 
+def _mark_routine_sent(session: Session, worker_id: str, nudge_type: str, prefix: str) -> None:
+    """Record that today's routine has gone out, so the scheduler does not send it again."""
+    now = clock.now(session)
+    item_ref = f"{prefix}:{now.astimezone(clock.BANGKOK).date().isoformat()}"
+    nudge = session.query(db.Nudge).filter_by(worker_id=worker_id, type=nudge_type, item_ref=item_ref).first()
+    if nudge is None:
+        text = _fallback_text(nudge_type, {})
+        nudge = db.Nudge(
+            id=db.new_id("ng"), worker_id=worker_id, type=nudge_type, item_ref=item_ref,
+            text_th=text["th"], text_en=text["en"], buttons=BUTTONS.get(nudge_type, []),
+            data={}, created_at=clock.iso(now),
+        )
+        session.add(nudge)
+    nudge.status = "sent"
+    nudge.sent_at = clock.iso(now)
+    session.flush()
+
+
 def run_job(session: Session, job: str, worker_id: str = DEMO_WORKER_ID) -> dict:
     """Demo buttons. They skip quiet hours and the daily cap, never consent or a pause."""
     worker = _worker_state(session.get(db.Worker, worker_id))
@@ -521,9 +552,11 @@ def run_job(session: Session, job: str, worker_id: str = DEMO_WORKER_ID) -> dict
         return {"ok": True, "sent": 0, "reason": reason}
     if job == "evening_checkin":
         capture.evening_prompt(session, worker_id)
+        _mark_routine_sent(session, worker_id, "daily_checkin", "day")
         return {"ok": True, "sent": 1, "reason": "ok"}
     if job == "weekly_brief":
         weekly_card(session, worker_id)
+        _mark_routine_sent(session, worker_id, "weekly_brief", "week")
         return {"ok": True, "sent": 1, "reason": "ok"}
     if job == "morning_brief":
         sync(session, worker_id)
@@ -616,7 +649,13 @@ def act(session: Session, nudge_id: str, action: str, worker_id: str = DEMO_WORK
             worker_id=worker_id,
         )
     elif action == "extend":
-        grant = share.extend(session, data.get("grant_id") or nudge.item_ref, EXTEND_DAYS)
+        try:
+            grant = share.extend(session, data.get("grant_id") or nudge.item_ref, EXTEND_DAYS)
+        except (share.ShareNotFound, share.ShareGone) as exc:
+            # The link was revoked or removed after this message was sent.
+            nudge.status = "dismissed"
+            session.flush()
+            raise NudgeError(410, str(exc)) from exc
         messages.text(
             session,
             f"ขยายเวลาลิงก์ของ {grant.recipient_name} ออกไปอีก {EXTEND_DAYS} วันแล้ว",

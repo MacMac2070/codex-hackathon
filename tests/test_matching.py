@@ -313,3 +313,89 @@ def test_run_verification_rebuilds_everything_and_can_run_repeatedly(session):
     assert line.tier == "platform_reported"
     assert line.matched_credit_id is None
     assert line.match_reason is None
+
+
+# --- Regressions from the cross-model review ----------------------------------
+
+
+def _platform(id, amount, *, period_end="2026-09-30", source="Courier app", created="2026-11-01T00:00:00Z", **extra):
+    from lib.matching import LineInput
+
+    return LineInput(
+        id=id, source_type="platform_screenshot", source_name=source, amount_thb=amount,
+        earned_on=period_end, period_start=period_end[:8] + "01", period_end=period_end,
+        created_at=created, **extra,
+    )
+
+
+def test_a_flagged_file_does_not_block_its_clean_replacement():
+    from lib.matching import verify
+
+    doctored = _platform("a", 6500, created="2026-11-01T00:00:00Z", tamper_score=0.8)
+    original = _platform("b", 6500, created="2026-11-02T00:00:00Z")
+    again = _platform("c", 6500, created="2026-11-03T00:00:00Z")
+    results = verify([doctored, original, again], [])
+    assert results["a"].flags == ("possible_edit",) and results["a"].counted is False
+    assert results["b"].flags == () and results["b"].counted is True  # the clean original counts
+    assert results["c"].flags == ("duplicate",)  # a second clean copy is still a duplicate
+
+
+def test_an_exact_deposit_is_not_taken_by_a_near_match():
+    from lib.matching import CreditInput, verify
+
+    smaller = _platform("small", 10000, source="Delivery app")
+    larger = _platform("large", 10200, source="Ride-hailing app")
+    results = verify([smaller, larger], [CreditInput(id="c1", date="2026-10-02", amount_thb=10200)])
+    assert results["large"].tier == "bank_verified" and results["large"].matched_credit_id == "c1"
+    assert results["small"].tier == "platform_reported"
+
+
+def test_an_edited_amount_must_still_match_the_document():
+    from lib.matching import verify
+
+    items = (("2026-09-07", 3000), ("2026-09-14", 4200))
+    untouched = _platform("u", 7200, stated_total_thb=7200, items=items)
+    inflated = _platform("i", 9000000, source="Delivery app", stated_total_thb=7200, items=items, edited=True)
+    misread = _platform("m", 7200, source="Ride-hailing app", stated_total_thb=7900, items=items, edited=True)
+    results = verify([untouched, inflated, misread], [])
+    assert results["u"].flags == ()
+    assert results["i"].flags == ("total_mismatch",) and results["i"].counted is False
+    assert results["m"].flags == ()  # corrected to what the items add up to
+
+
+def test_the_same_statement_uploaded_twice_cannot_verify_two_payouts(session):
+    from lib import db, matching
+    from lib.types import DEMO_WORKER_ID
+
+    def statement(eid, uploaded, *, score=0.0):
+        session.add(db.Evidence(id=eid, worker_id=DEMO_WORKER_ID, source_type="bank_statement", filename=eid,
+                                status="done", uploaded_at=uploaded, tamper_score=score, tamper_flags=[], tamper_notes=[]))
+        session.flush()
+        session.add(db.Credit(id="cr_" + eid, evidence_id=eid, date="2026-10-02", amount_thb=9400, account_name="Bank acct ****1234"))
+
+    def payout(source):
+        ev = db.Evidence(id=db.new_id("ev"), worker_id=DEMO_WORKER_ID, source_type="platform_screenshot", filename=source,
+                         status="done", uploaded_at="2026-11-01T00:00:00Z", tamper_flags=[], tamper_notes=[])
+        session.add(ev)
+        session.flush()
+        row = db.IncomeLine(id=db.new_id("ln"), worker_id=DEMO_WORKER_ID, evidence_id=ev.id, label=f"{source} payouts",
+                            amount_thb=9400, earned_on="2026-09-30", tier="platform_reported", counted=True, flags=[],
+                            source_type="platform_screenshot", source_name=source, period_start="2026-09-01",
+                            period_end="2026-09-30", created_at="2026-11-01T00:00:00Z")
+        session.add(row)
+        return row
+
+    ride, delivery = payout("Ride-hailing app"), payout("Delivery app")
+    statement("st_pdf", "2026-11-01T00:00:00Z")
+    statement("st_csv", "2026-11-02T00:00:00Z")  # the same statement again, as a CSV
+    session.flush()
+    matching.run_verification(session)
+    tiers = sorted([ride.tier, delivery.tier])
+    assert tiers == ["bank_verified", "platform_reported"]  # one deposit verifies one payout
+
+    # A statement with a possible-edit signal verifies nothing.
+    for evidence in session.query(db.Evidence).filter_by(source_type="bank_statement"):
+        evidence.tamper_score = 0.9
+    session.flush()
+    matching.run_verification(session)
+    assert {ride.tier, delivery.tier} == {"platform_reported"}
