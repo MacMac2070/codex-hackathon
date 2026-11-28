@@ -46,6 +46,11 @@ _EXPENSE_WORDS = [
     "spent", "spend", "paid", "pay", "bought", "buy", "expense", "cost",
 ]
 _BAHT_WORDS = ["บาท", "฿", "baht", "thb", "บ."]
+# Asking for a payment QR ("เก็บเงิน 350", "qr 350"), as opposed to reporting a sale.
+_CHARGE_WORDS = [
+    "เก็บเงิน", "รับชำระ", "ขอคิวอาร์", "สร้างคิวอาร์", "คิวอาร์",
+    "take payment", "take a payment", "charge", "qr",
+]
 
 # Source hints: (keywords, hint, label)
 _SOURCES = [
@@ -65,6 +70,7 @@ _COMMANDS = [
     ("resume", ["กลับมา", "เริ่มใหม่", "resume", "start again"]),
     ("less", ["น้อยลง", "less"]),
     ("more", ["บ่อยขึ้น", "มากขึ้น", "more"]),
+    ("charge", ["เก็บเงิน", "รับชำระ", "ขอคิวอาร์", "สร้างคิวอาร์", "take payment", "take a payment"]),
     ("summary", ["สรุป", "ยอดวันนี้", "ยอดรวม", "summary", "total", "how much"]),
     ("statement", ["ใบสรุป", "ใบแจ้ง", "statement", "pdf"]),
     ("share", ["แชร์", "ส่งให้", "share", "send to"]),
@@ -286,6 +292,11 @@ def parse_message(text: str, today: date) -> ParsedMessage:
     income_at = _first_position(lowered, _INCOME_WORDS)
     expense_at = _first_position(lowered, _EXPENSE_WORDS)
     has_baht = any(_contains(lowered, w) >= 0 for w in _BAHT_WORDS)
+
+    # "เก็บเงิน 350" or "qr 350" asks for a payment QR. With an income or expense
+    # word present ("got 300 by qr") the message is a report, not a request.
+    if income_at < 0 and expense_at < 0 and _first_position(lowered, _CHARGE_WORDS) >= 0:
+        return ParsedMessage(intent="charge", amount_thb=amount, confidence=0.9, raw_text=raw)
 
     if expense_at >= 0 and income_at < 0:
         intent, confidence = "expense", 0.85

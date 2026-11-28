@@ -39,6 +39,12 @@ LLM_POLISH_TEXT = _flag("LLM_POLISH_TEXT", "0")
 LINE_CHANNEL_SECRET = os.getenv("LINE_CHANNEL_SECRET", "")
 LINE_CHANNEL_ACCESS_TOKEN = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "")
 
+# Payment gateway webhook. The shared secret signs each notification; if unset,
+# one is created on first use in instance/keys. GATEWAY_WEBHOOK_URL makes the
+# simulated gateway deliver over real HTTP instead of calling the handler directly.
+GATEWAY_WEBHOOK_SECRET = os.getenv("GATEWAY_WEBHOOK_SECRET", "")
+GATEWAY_WEBHOOK_URL = os.getenv("GATEWAY_WEBHOOK_URL", "")
+
 # Serve fixtures/passport.json from GET /api/passport instead of real data.
 USE_FIXTURE = _flag("USE_FIXTURE", "0")
 # Demo-only endpoints under /api/dev (reset, seed, advance-time, tamper).

@@ -266,7 +266,69 @@
     });
   }, 1000);
 
-  var DRAW = { text: drawText, status: drawStatus, file: drawFile, payment: drawPayment, card: drawCard, approval: drawApproval };
+  // A payment request: the QR the customer scans. The card watches the (simulated)
+  // gateway and turns to "Paid" by itself; the income arrives as its own message.
+  function drawPayRequest(msg) {
+    var p = msg.payload;
+    var statusNode = el('p', { class: 'payreq-status' });
+    var qr = el('img', {
+      class: 'payreq-qr',
+      src: p.qr_url,
+      alt: t('payreq_qr_alt', { amount: TT.baht(p.amount_thb) }),
+      width: '220',
+      height: '220',
+    });
+    var link = el('a', {
+      class: 'btn btn-2 btn-block',
+      href: '/pay/' + encodeURIComponent(p.charge_id),
+      target: '_blank',
+      rel: 'noopener',
+      text: t('payreq_open_customer'),
+    });
+    var card = el('article', { class: 'payreq' }, [
+      el('span', { class: 'eyebrow' }, [TT.icon('coin', 'icon-sm'), t('payreq_eyebrow')]),
+      el('h3', { text: TT.pick(p.title) }),
+      el('p', { class: 'payreq-amount', text: TT.baht(p.amount_thb) }),
+      qr,
+      statusNode,
+      link,
+      p.note ? el('p', { class: 'memo', text: TT.pick(p.note) }) : null,
+    ]);
+
+    function paint(status) {
+      var open = status === 'waiting';
+      card.setAttribute('data-status', status);
+      qr.hidden = !open;
+      link.hidden = !open;
+      var icon = status === 'paid' ? 'check' : 'clock';
+      TT.fill(statusNode, [TT.icon(icon, 'icon-sm'), t('payreq_' + status)]);
+    }
+
+    var status = p.status === 'paid' || p.status === 'expired' ? p.status : 'waiting';
+    paint(status);
+    if (status === 'waiting') {
+      var watch = TT.poll(function () {
+        return TT.get('/api/gateway/charges/' + encodeURIComponent(p.charge_id)).then(function (charge) {
+          var now = charge.status === 'successful' ? 'paid' : charge.status === 'expired' ? 'expired' : 'waiting';
+          if (now !== 'waiting') {
+            paint(now);
+            watch.stop();
+          }
+        });
+      }, 2000);
+    }
+    return wrap(msg, card);
+  }
+
+  var DRAW = {
+    text: drawText,
+    status: drawStatus,
+    file: drawFile,
+    payment: drawPayment,
+    payment_request: drawPayRequest,
+    card: drawCard,
+    approval: drawApproval,
+  };
 
   function draw(msg) {
     var fn = DRAW[msg.kind];
@@ -280,8 +342,26 @@
 
   // ---------- Quick replies ----------
 
+  // Once the owner has agreed, the main actions are always one tap away (like a
+  // LINE rich menu), so the next sale never needs typing.
+  var consented = false;
+  var MENU = [
+    { label: t('menu_take_payment'), action: 'charge_start' },
+    { label: t('menu_summary'), action: 'summary' },
+    { label: t('menu_passport'), action: 'open_passport' },
+    { label: t('menu_share'), action: 'share_start' },
+  ];
+
   function setQuick(msg) {
     var replies = msg && msg.sender === 'bot' && msg.kind === 'text' && msg.payload ? msg.payload.quick_replies : null;
+    if (consented) {
+      if (!replies || !replies.length) {
+        replies = MENU;
+      } else if (!replies.some(function (reply) { return reply.action === 'charge_start' || String(reply.action).indexOf('charge:') === 0; })) {
+        // Whatever the bot last asked, taking the next payment stays one tap away.
+        replies = replies.concat([MENU[0]]);
+      }
+    }
     if (!replies || !replies.length) {
       quick.hidden = true;
       TT.clear(quick);
@@ -296,7 +376,7 @@
           text: TT.pickField(reply, 'label'),
           onclick: function () {
             quick.hidden = true;
-            sendAction(reply.action, msg.id);
+            sendAction(reply.action, msg ? msg.id : null);
           },
         });
       })
@@ -388,7 +468,10 @@
     return TT.get('/api/chat/messages?after=' + lastId)
       .then(function (data) {
         alertBar.hidden = true;
+        var wasConsented = consented;
+        consented = !!(data.worker && data.worker.consented);
         addMessages(data.items || []);
+        if (wasConsented !== consented) setQuick(latest);
         if (!loadedOnce) {
           loadedOnce = true;
           showEmpty();

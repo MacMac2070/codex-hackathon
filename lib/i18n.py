@@ -565,6 +565,41 @@ S: dict[str, tuple[str, str]] = {
 }
 
 
+# --- Taking a payment through the (simulated) payment gateway ---
+S.update(
+    {
+        "menu_take_payment": ("รับเงิน", "Take payment"),
+        "menu_summary": ("สรุปยอด", "Summary"),
+        "menu_passport": ("ดูพาสปอร์ต", "Passport"),
+        "menu_share": ("แชร์ให้ผู้ให้กู้", "Share with a lender"),
+        "payreq_eyebrow": ("คำขอรับเงิน", "Payment request"),
+        "payreq_qr_alt": ("คิวอาร์สำหรับจ่าย {amount}", "QR code to pay {amount}"),
+        "payreq_open_customer": ("เปิดหน้าจอของลูกค้า (จำลอง)", "Open the customer's screen (simulated)"),
+        "payreq_waiting": ("รอลูกค้าจ่าย", "Waiting for the customer to pay"),
+        "payreq_paid": ("จ่ายแล้ว จดรายได้ให้เรียบร้อย", "Paid. The income has been recorded."),
+        "payreq_expired": ("คิวอาร์นี้หมดอายุแล้ว", "This QR code has expired."),
+        "pay_title": ("จ่ายเงิน (จำลอง)", "Pay (simulated)"),
+        "pay_bank_app": ("แอปธนาคารจำลอง", "Simulated banking app"),
+        "pay_to": ("จ่ายให้ {name}", "Pay {name}"),
+        "pay_reference": ("เลขอ้างอิง {id}", "Reference {id}"),
+        "pay_button": ("จ่าย {amount}", "Pay {amount}"),
+        "pay_simulated_note": ("นี่คือการจำลอง ไม่มีการโอนเงินจริง", "This is a simulation. No real money moves."),
+        "pay_done": ("จ่ายเรียบร้อย", "Payment complete"),
+        "pay_done_hint": ("ร้านได้รับแจ้งแล้ว ปิดหน้านี้ได้เลย", "The shop has been told. You can close this page."),
+        "pay_expired": (
+            "คำขอรับเงินนี้หมดอายุแล้ว กรุณาขอคิวอาร์ใหม่จากร้าน",
+            "This payment request has expired. Please ask the shop for a new QR code.",
+        ),
+        "pay_failed": ("จ่ายไม่สำเร็จ ลองอีกครั้ง", "The payment did not go through. Please try again."),
+        "pay_missing_title": ("ไม่พบคำขอรับเงินนี้", "Payment request not found"),
+        "pay_missing_body": (
+            "ลิงก์อาจไม่ถูกต้อง กรุณาขอคิวอาร์ใหม่จากร้าน",
+            "The link may be wrong. Please ask the shop for a new QR code.",
+        ),
+    }
+)
+
+
 def normalise(lang: Any) -> str:
     """Return a supported language code, falling back to Thai."""
     return lang if lang in LANGS else DEFAULT_LANG

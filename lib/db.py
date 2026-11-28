@@ -223,6 +223,26 @@ class PendingAction(Base):
     created_at: Mapped[str] = mapped_column(String)
 
 
+class Charge(Base):
+    """A payment request held by the (simulated) payment gateway.
+
+    This table belongs to the gateway's side of the fence. In a real deployment
+    it would live at the payment provider, and our app would only ever see it
+    through the provider's API and webhook.
+    """
+
+    __tablename__ = "charge"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    worker_id: Mapped[str] = mapped_column(ForeignKey("worker.id"), index=True)
+    amount_thb: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending|successful|expired
+    payer_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[str] = mapped_column(String)
+    paid_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
 class Setting(Base):
     __tablename__ = "setting"
 
@@ -336,6 +356,7 @@ def reset_worker(session: Session, worker_id: str = DEMO_WORKER_ID) -> None:
         ActivityLog,
         PassportSnapshot,
         PendingAction,
+        Charge,
     ):
         session.execute(delete(model).where(model.worker_id == worker_id))
     session.execute(delete(Setting))

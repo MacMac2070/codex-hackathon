@@ -42,8 +42,26 @@ def simulate_payment(
     """A PromptPay QR payment arrives: record it with no input from the owner."""
     if amount_thb is None:
         amount_thb = random.choice([45, 60, 80, 120, 150, 180, 240, 350])
-    payer = (payer or random.choice(_PAYERS)).strip()[:40]
+    return record_payment(session, amount_thb, payer or random.choice(_PAYERS), worker_id=worker_id, announce=announce)
+
+
+def record_payment(
+    session: Session,
+    amount_thb: int,
+    payer: Optional[str] = None,
+    *,
+    worker_id: str = DEMO_WORKER_ID,
+    reference: Optional[str] = None,
+    announce: bool = True,
+) -> db.IncomeLine:
+    """Record one payment that payment data told us about. No owner input.
+
+    `reference` is the payment gateway's charge id when the payment came through
+    the gateway webhook; it is kept on the line as its source reference.
+    """
+    payer = (payer or "customer").strip()[:40]
     now = clock.now_bkk(session)
+    via_gateway = bool(reference)
     line = pipeline.add_income_line(
         session,
         label=PROMPTPAY_LABEL,
@@ -51,9 +69,16 @@ def simulate_payment(
         earned_on=now.date().isoformat(),
         source_type="promptpay",
         source_name=PROMPTPAY_SOURCE,
-        raw_text=f"PromptPay payment from {payer} at {now:%H:%M} (simulated)",
+        raw_text=(
+            f"Paid by QR through the payment gateway (simulated), charge {reference}, payer {payer}, {now:%H:%M}"
+            if via_gateway
+            else f"PromptPay payment from {payer} at {now:%H:%M} (simulated)"
+        ),
         worker_id=worker_id,
     )
+    if via_gateway:
+        line.line_ref = reference
+        session.flush()
     if announce:
         messages.post(
             session,
@@ -61,7 +86,11 @@ def simulate_payment(
             "payment",
             {
                 "amount_thb": line.amount_thb,
-                "source": B("พร้อมเพย์ (จำลอง)", "PromptPay (simulated)"),
+                "source": (
+                    B("พร้อมเพย์ผ่านเกตเวย์ (จำลอง)", "PromptPay via gateway (simulated)")
+                    if via_gateway
+                    else B("พร้อมเพย์ (จำลอง)", "PromptPay (simulated)")
+                ),
                 "time": f"{now:%H:%M}",
                 "line_id": line.id,
                 "tier": line.tier,

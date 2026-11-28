@@ -123,7 +123,7 @@ def test_unknown_text_gets_help_not_an_error(agreed):
     chat.handle_text(agreed, "อากาศร้อนจัง")
     reply = bot_messages(agreed)[-1].payload
     assert "did not understand" in reply["text"]["en"]
-    assert {r["action"] for r in reply["quick_replies"]} == {"summary", "open_passport", "share_start"}
+    assert {r["action"] for r in reply["quick_replies"]} == {"charge_start", "summary", "open_passport", "share_start"}
 
 
 # --- Cards ------------------------------------------------------------------

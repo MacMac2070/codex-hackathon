@@ -63,6 +63,7 @@ def _pct(share_value: float) -> str:
 
 def main_quick_replies() -> list[dict]:
     return [
+        quick("รับเงิน", "Take payment", "charge_start"),
         quick("สรุปยอด", "Summary", "summary"),
         quick("ดูพาสปอร์ต", "Passport", "open_passport"),
         quick("แชร์ให้ผู้ให้กู้", "Share with a lender", "share_start"),
@@ -441,6 +442,52 @@ def _checkin(session: Session, worker_id: str, level: str, day: Optional[date] =
     )
 
 
+# --- Taking a payment (QR through the payment gateway) ----------------------
+
+CHARGE_PRESETS = (40, 60, 80, 120, 200)
+_AWAITING_AMOUNT = "awaiting_charge_amount:"
+AWAITING_AMOUNT_SECONDS = 180
+
+
+def _ask_charge_amount(session: Session, worker_id: str) -> None:
+    """Ask how much, with one-tap amounts. A typed number is taken as the amount."""
+    key = _AWAITING_AMOUNT + worker_id
+    until = clock.iso(clock.now(session) + timedelta(seconds=AWAITING_AMOUNT_SECONDS))
+    row = session.get(db.Setting, key)
+    if row is None:
+        session.add(db.Setting(key=key, value=until))
+    else:
+        row.value = until
+    session.flush()
+    messages.text(
+        session,
+        "รับเงินเท่าไร แตะจำนวนเงิน หรือพิมพ์ตัวเลขได้เลย",
+        "How much is the sale? Tap an amount, or just type the number.",
+        [quick(money(amount), money(amount), f"charge:{amount}") for amount in CHARGE_PRESETS],
+        worker_id,
+    )
+
+
+def _awaiting_charge_amount(session: Session, worker_id: str, clear: bool = True) -> bool:
+    row = session.get(db.Setting, _AWAITING_AMOUNT + worker_id)
+    if row is None:
+        return False
+    waiting = row.value > clock.now_iso(session)
+    if clear:
+        session.delete(row)
+        session.flush()
+    return waiting
+
+
+def _take_payment(session: Session, worker_id: str, amount: int) -> None:
+    from lib import payments  # imported here: payments imports capture and messages
+
+    try:
+        payments.request_payment(session, amount, worker_id)
+    except payments.PaymentError as exc:
+        raise ChatError(exc.status_code, exc.message) from exc
+
+
 # --- Contact preferences ----------------------------------------------------
 
 
@@ -732,7 +779,15 @@ def handle_text(
     if parsed is None or parsed.raw_text != text:
         parsed = parser.parse_message(text, clock.today_bkk(session))
     intent = parsed.intent
-    if intent == "income":
+    # Right after "Take payment", a bare number is the amount to charge, not a sale to record.
+    awaiting = _awaiting_charge_amount(session, worker_id)
+    bare_number = intent == "income" and parsed.confidence < CONFIRM_BELOW and not parsed.source_hint
+    if intent == "charge" or (awaiting and bare_number):
+        if parsed.amount_thb:
+            _take_payment(session, worker_id, parsed.amount_thb)
+        else:
+            _ask_charge_amount(session, worker_id)
+    elif intent == "income":
         _income(session, worker_id, parsed)
     elif intent == "expense":
         messages.text(
@@ -776,6 +831,7 @@ _ACTION_ECHO = {
     "checkin_good": B("ขายดี", "Good"),
     "checkin_okay": B("พอได้", "Okay"),
     "checkin_slow": B("เงียบ", "Slow"),
+    "charge_start": B("รับเงิน", "Take payment"),
     "summary": B("สรุปยอด", "Summary"),
     "open_passport": B("ดูพาสปอร์ต", "Passport"),
     "share_start": B("แชร์ให้ผู้ให้กู้", "Share with a lender"),
@@ -810,6 +866,15 @@ def handle_action(session: Session, action: str, worker_id: str = DEMO_WORKER_ID
         _contact_answer(session, worker_id, action == "contact_yes")
     elif action.startswith("checkin_") and action.removeprefix("checkin_") in capture.CHECKIN_LEVELS:
         _checkin(session, worker_id, action.removeprefix("checkin_"))
+    elif action == "charge_start":
+        _ask_charge_amount(session, worker_id)
+    elif action.startswith("charge:"):
+        try:
+            amount_int = int(action.split(":", 1)[1])
+        except ValueError as exc:
+            raise ChatError(422, "Malformed charge action.") from exc
+        _awaiting_charge_amount(session, worker_id)  # the question has been answered
+        _take_payment(session, worker_id, amount_int)
     elif action == "summary":
         summary_card(session, worker_id)
     elif action == "open_passport":
