@@ -68,8 +68,9 @@ Start the app (see below), open <http://127.0.0.1:8000> on a phone-sized window 
 6. **Share, with consent.** Back in the chat tap **Share with a lender**, then **Yes, share** on the
    approval card. Open the lender view from the card: Passport, signature check, indicative loan
    products and the true-APR calculator.
-7. **A tampered number fails.** On the verification page tap **Tamper demo (simulated)**. One number
-   in the stored copy is edited and verification fails. Tap **Restore**.
+7. **A tampered number fails.** Open **the signature check** from the lender view. Under **Tamper
+   demo (simulated)** tap **Edit one number**. One number in the stored copy is edited and the page
+   turns to "Not valid". Tap **Restore**.
 8. **The owner is told.** Back in the chat: "Your lender opened your Passport."
 
 To show the evidence flow from an empty state instead: tap **Reset**, agree to the consent message,

@@ -13,6 +13,25 @@
   var lastJson = null;
   var lastTamper = null; // { field, old, new } from the most recent demo edit
 
+  // Readable names for the summary numbers the tamper demo can edit.
+  var FIELD_NAMES = {
+    avg_monthly_income_thb: { th: 'รายได้เฉลี่ยต่อเดือน', en: 'the average monthly income' },
+    min_month_thb: { th: 'เดือนที่รายได้ต่ำสุด', en: 'the lowest month' },
+    max_month_thb: { th: 'เดือนที่รายได้สูงสุด', en: 'the highest month' },
+    counted_total_thb: { th: 'รายได้รวมที่นับ', en: 'the counted total' },
+    verified_share: { th: 'สัดส่วนที่ยืนยันแล้ว', en: 'the verified share' },
+    stable_months: { th: 'จำนวนเดือนที่สม่ำเสมอ', en: 'the number of steady months' },
+    months_covered: { th: 'จำนวนเดือนที่มีข้อมูล', en: 'the months of history' },
+    flagged_count: { th: 'จำนวนรายการที่อาจมีปัญหา', en: 'the number of possible issues' },
+    income_streams: { th: 'จำนวนแหล่งรายได้', en: 'the number of income streams' },
+  };
+  function fieldName(field) {
+    return FIELD_NAMES[field] ? TT.pick(FIELD_NAMES[field]) : field;
+  }
+  function plainNumber(value) {
+    return typeof value === 'number' ? value.toLocaleString('en-GB') : value;
+  }
+
   function check(ok, label) {
     return el('li', { class: ok ? 'pass' : 'fail' }, [TT.icon(ok ? 'check' : 'x'), el('span', { text: label + ': ' + (ok ? t('verify_pass') : t('verify_fail')) })]);
   }
@@ -61,7 +80,7 @@
         ? el('div', { class: 'note note-warn' }, [
             TT.icon('alert'),
             el('span', {
-              text: lastTamper && lastTamper.field ? t('verify_tampered_detail', { field: lastTamper.field, old: lastTamper.old, new: lastTamper.new }) : t('verify_tampered'),
+              text: lastTamper && lastTamper.field ? t('verify_tampered_detail', { field: fieldName(lastTamper.field), old: plainNumber(lastTamper.old), new: plainNumber(lastTamper.new) }) : t('verify_tampered'),
             }),
           ])
         : null,

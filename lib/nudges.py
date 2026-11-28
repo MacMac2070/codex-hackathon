@@ -97,14 +97,19 @@ def week_figures(lines: list[dict], today_iso: str) -> dict:
     start = (today - timedelta(days=6)).isoformat()
     by_label: dict[str, int] = {}
     verified = 0
+    statements = 0
     for line in lines:
         if line["counted"] and start <= line["earned_on"] <= today_iso:
+            if line.get("covers_a_period"):
+                statements += line["amount_thb"]  # a monthly statement is not this week's income
+                continue
             by_label[line["label"]] = by_label.get(line["label"], 0) + line["amount_thb"]
             if line["tier"] in ("bank_verified", "payment_verified"):
                 verified += line["amount_thb"]
     total = sum(by_label.values())
     return {
         "week_total_thb": total,
+        "statements_thb": statements,
         "by_source": [{"label": k, "amount_thb": v} for k, v in sorted(by_label.items(), key=lambda kv: -kv[1])],
         "verified_share_pct": round(verified * 100 / total) if total else 0,
     }
@@ -243,6 +248,7 @@ def build_state(session: Session, worker_id: str = DEMO_WORKER_ID) -> dict:
             "period_end": row.period_end,
             "flags": list(row.flags or []),
             "is_cash": capture.is_daily_cash(row),
+            "covers_a_period": capture.is_statement_for_a_period(row),
         }
         for row in rows
     ]
@@ -391,9 +397,12 @@ def weekly_card(session: Session, worker_id: str = DEMO_WORKER_ID) -> db.ChatMes
     rows = [{"label": messages.label_b(item["label"]), "value": money(item["amount_thb"])} for item in week["by_source"][:5]]
     rows.append({"label": B("ยืนยันแล้วในสัปดาห์นี้", "Verified this week"), "value": f"{week['verified_share_pct']}%"})
     notes_th, notes_en = [], []
+    if week["statements_thb"]:
+        notes_th.append(f"ใบสรุปรายเดือนจากแอป {money(week['statements_thb'])} ลงวันที่ในสัปดาห์นี้ นับในยอดรายเดือน ไม่รวมในยอดสัปดาห์นี้")
+        notes_en.append(f"Monthly app statements of {money(week['statements_thb'])} are dated this week. They count in the monthly totals, not in this weekly figure.")
     if previous["week_total_thb"]:
         notes_th.append(f"สัปดาห์ก่อนหน้า {money(previous['week_total_thb'])}")
-        notes_en.append(f"The week before: {money(previous['week_total_thb'])}")
+        notes_en.append(f"The week before: {money(previous['week_total_thb'])}.")
     if state["lines"]:
         tip = state["readiness_tip"]
         notes_th.append(f"บันทึกของคุณครบถ้วน {state['readiness_percent']}% ขั้นต่อไป: {tip['th']}")
@@ -401,7 +410,7 @@ def weekly_card(session: Session, worker_id: str = DEMO_WORKER_ID) -> db.ChatMes
     needs = sum(1 for line in state["lines"] if line["tier"] in ("flagged", "platform_reported"))
     if needs:
         notes_th.append(f"มี {needs} รายการที่ต้องการคุณ")
-        notes_en.append(f"{needs} item{'s' if needs != 1 else ''} need you")
+        notes_en.append(f"{needs} item{'s' if needs != 1 else ''} need{'s' if needs == 1 else ''} you.")
     return messages.card(
         session,
         title=B("สรุปประจำสัปดาห์", "Weekly summary"),

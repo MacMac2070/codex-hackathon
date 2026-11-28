@@ -1590,6 +1590,7 @@ details.month-group > .fold-body {
 .receipt .memo {
   font-size: var(--fs-xs);
   color: var(--muted);
+  white-space: pre-line; /* notes arrive as one sentence per line */
 }
 .receipt .btns,
 .approval .btns {

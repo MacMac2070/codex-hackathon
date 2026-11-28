@@ -170,10 +170,14 @@ def summary_card(session: Session, worker_id: str = DEMO_WORKER_ID) -> db.ChatMe
         .filter(db.IncomeLine.worker_id == worker_id, db.IncomeLine.counted.is_(True))
         .all()
     )
-    today_total = sum(l.amount_thb for l in lines if l.earned_on == today.isoformat())
+    today_total = sum(
+        l.amount_thb for l in lines
+        if l.earned_on == today.isoformat() and not capture.is_statement_for_a_period(l)
+    )
     by_label: dict[str, int] = {}
     for line in lines:
-        if week_start <= line.earned_on <= today.isoformat():
+        # Monthly statements are left out: their whole amount lands on one date.
+        if week_start <= line.earned_on <= today.isoformat() and not capture.is_statement_for_a_period(line):
             by_label[line.label] = by_label.get(line.label, 0) + line.amount_thb
     week_total = sum(by_label.values())
     passport = passport_lib.build_passport(session, worker_id)

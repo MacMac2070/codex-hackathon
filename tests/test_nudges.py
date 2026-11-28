@@ -339,3 +339,16 @@ def test_a_monthly_cash_entry_is_not_mistaken_for_a_usual_day(session):
     pipeline.add_self_declared(session, label="Cash sales", amount_thb=18000, month="2026-10")
     assert capture.usual_daily(session) == capture.DEFAULT_USUAL_THB
     assert all(not line["is_cash"] for line in nudges.build_state(session)["lines"])
+
+
+def test_a_monthly_statement_does_not_inflate_the_weekly_figure():
+    lines = [
+        line("m", "bank_verified", 10200, earned_on="2026-10-31", label="Ride-hailing app payouts", covers_a_period=True),
+        line("d", "payment_verified", 400, earned_on="2026-10-31", label="PromptPay sales"),
+        line("c", "confirmed_estimate", 500, earned_on="2026-11-02", label="Cash sales"),
+    ]
+    week = nudges.week_figures(lines, "2026-11-03")
+    assert week["week_total_thb"] == 900
+    assert week["statements_thb"] == 10200
+    assert week["verified_share_pct"] == 44
+    assert [item["label"] for item in week["by_source"]] == ["Cash sales", "PromptPay sales"]

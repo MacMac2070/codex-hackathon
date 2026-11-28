@@ -90,6 +90,19 @@ def is_daily_cash(line) -> bool:
     )
 
 
+def is_statement_for_a_period(line) -> bool:
+    """A line that sums up more than a week (a monthly app statement, a
+    self-declared month). It belongs in monthly totals, but would distort a
+    daily or weekly view because the whole amount lands on one date."""
+    start, end = getattr(line, "period_start", None), getattr(line, "period_end", None)
+    if not start or not end:
+        return False
+    try:
+        return (date.fromisoformat(end) - date.fromisoformat(start)).days > 7
+    except ValueError:
+        return False
+
+
 def _cash_lines(session: Session, worker_id: str):
     rows = (
         session.query(db.IncomeLine)

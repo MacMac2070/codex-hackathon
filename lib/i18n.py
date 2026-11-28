@@ -230,7 +230,7 @@ S: dict[str, tuple[str, str]] = {
     "lines_n": ("{n} รายการ", "{n} line(s)"),
     "lines_not_counted": ("ไม่นับรวม {n} รายการ (อาจมีปัญหา)", "Not counted: {n} line(s) with a possible issue"),
     "lines_none": ("ไม่มีรายการในกลุ่มนี้", "No lines in this group."),
-    "passport_review_prompt": ("มี {n} รายการที่ควรดูอีกครั้ง", "{n} line(s) are worth a second look."),
+    "passport_review_prompt": ("มี {n} รายการที่ควรดูอีกครั้ง", "Lines worth a second look: {n}."),
     "passport_review_link": ("ตรวจรายการ", "Review"),
     "passport_signature": ("ลายเซ็นดิจิทัล", "Signature"),
     "passport_statements": ("รายงานรายได้รายเดือน (PDF)", "Monthly income statements (PDF)"),
