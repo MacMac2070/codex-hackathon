@@ -1,0 +1,10 @@
+Account,Bank acct ****1234
+Period,2026-11-01,2026-11-30
+date,description,withdrawal,deposit,balance
+2026-11-01,Balance brought forward,,,"22,322.00"
+2026-11-01,Transfer in: delivery payout,,"7,480.00","29,802.00"
+2026-11-02,Transfer in: ride-hailing payout,,"10,200.00","40,002.00"
+2026-11-04,ATM withdrawal,"2,000.00",,"38,002.00"
+2026-11-10,Card payment: fuel,520.00,,"37,482.00"
+2026-11-15,Transfer out: rent,"3,500.00",,"33,982.00"
+2026-11-20,Bill payment: mobile phone,599.00,,"33,383.00"

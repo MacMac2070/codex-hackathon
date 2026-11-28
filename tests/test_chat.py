@@ -1,0 +1,239 @@
+"""The chat front door: consent, recording income, cards and approval-only sharing."""
+from datetime import datetime, timedelta
+
+import pytest
+
+from lib import chat, clock, config, db
+from lib.types import DEMO_WORKER_ID
+
+EVENING = datetime(2026, 11, 3, 18, 30, tzinfo=clock.BANGKOK)
+
+
+@pytest.fixture()
+def s(session):
+    clock.set_now(session, EVENING)
+    return session
+
+
+@pytest.fixture()
+def agreed(s):
+    chat.handle_action(s, "consent_agree")
+    chat.handle_action(s, "contact_yes")
+    return s
+
+
+def bot_messages(session, kind=None):
+    query = session.query(db.ChatMessage).filter_by(sender="bot")
+    if kind:
+        query = query.filter_by(kind=kind)
+    return query.order_by(db.ChatMessage.id).all()
+
+
+def lines(session):
+    return session.query(db.IncomeLine).filter_by(worker_id=DEMO_WORKER_ID).all()
+
+
+# --- Consent ----------------------------------------------------------------
+
+
+def test_nothing_is_recorded_before_consent(s):
+    chat.handle_text(s, "ขายได้ 1,200 วันนี้")
+    assert lines(s) == []
+    last = bot_messages(s)[-1]
+    assert [r["action"] for r in last.payload["quick_replies"]] == ["consent_agree"]
+    assert "consent" in last.payload["text"]["en"].lower()
+
+
+def test_files_are_refused_before_consent(s):
+    with pytest.raises(chat.ChatError) as error:
+        chat.handle_file(s, filename="ridehail_2026-08.png", data=b"\x89PNG\r\n\x1a\n", mime="image/png")
+    assert error.value.status_code == 403
+    assert s.query(db.Evidence).count() == 0
+
+
+def test_consent_then_contact_permission(s):
+    chat.handle_action(s, "consent_agree")
+    worker = s.get(db.Worker, DEMO_WORKER_ID)
+    assert worker.consented_at and not worker.contact_consent_at
+    assert [r["action"] for r in bot_messages(s)[-1].payload["quick_replies"]] == ["contact_yes", "contact_no"]
+    chat.handle_action(s, "contact_yes")
+    assert s.get(db.Worker, DEMO_WORKER_ID).contact_consent_at
+
+
+def test_typing_agree_also_gives_consent(s):
+    chat.handle_text(s, "ตกลง")
+    assert s.get(db.Worker, DEMO_WORKER_ID).consented_at
+
+
+# --- Recording income -------------------------------------------------------
+
+
+def test_thai_sentence_records_a_self_declared_line(agreed):
+    chat.handle_text(agreed, "ขายได้ 1,200 วันนี้")
+    (line,) = lines(agreed)
+    assert (line.amount_thb, line.earned_on, line.tier, line.label) == (1200, "2026-11-03", "self_declared", "Cash sales")
+    assert line.raw_text == "ขายได้ 1,200 วันนี้"
+    reply = bot_messages(agreed)[-1].payload
+    assert "฿1,200" in reply["text"]["en"] and "self-declared" in reply["text"]["en"]
+    assert reply["quick_replies"][0]["action"] == f"undo:{line.id}"
+
+
+def test_english_sentence_with_yesterday(agreed):
+    chat.handle_text(agreed, "sold 800 yesterday")
+    (line,) = lines(agreed)
+    assert (line.amount_thb, line.earned_on) == (800, "2026-11-02")
+
+
+def test_bare_number_is_confirmed_before_recording(agreed):
+    chat.handle_text(agreed, "450")
+    assert lines(agreed) == []
+    replies = bot_messages(agreed)[-1].payload["quick_replies"]
+    assert replies[0]["action"] == "income_confirm:450:2026-11-03"
+    chat.handle_action(agreed, replies[0]["action"])
+    assert [line.amount_thb for line in lines(agreed)] == [450]
+
+
+def test_undo_removes_the_line(agreed):
+    chat.handle_text(agreed, "ขายได้ 900")
+    (line,) = lines(agreed)
+    chat.handle_action(agreed, f"undo:{line.id}")
+    assert lines(agreed) == []
+
+
+def test_expense_is_acknowledged_but_not_recorded(agreed):
+    chat.handle_text(agreed, "จ่ายค่าของ 300")
+    assert lines(agreed) == []
+    assert "income only" in bot_messages(agreed)[-1].payload["text"]["en"]
+
+
+def test_future_dates_are_refused(agreed):
+    chat.handle_text(agreed, "ขายได้ 500 วันที่ 28")
+    assert lines(agreed) == []
+    assert "future" in bot_messages(agreed)[-1].payload["text"]["en"]
+
+
+def test_one_tap_checkin_from_chat(agreed):
+    chat.handle_action(agreed, "checkin_good")
+    (line,) = lines(agreed)
+    assert (line.tier, line.amount_thb) == ("confirmed_estimate", 650)
+    assert "confirmed estimate" in bot_messages(agreed)[-1].payload["text"]["en"]
+
+
+def test_unknown_text_gets_help_not_an_error(agreed):
+    chat.handle_text(agreed, "อากาศร้อนจัง")
+    reply = bot_messages(agreed)[-1].payload
+    assert "did not understand" in reply["text"]["en"]
+    assert {r["action"] for r in reply["quick_replies"]} == {"summary", "open_passport", "share_start"}
+
+
+# --- Cards ------------------------------------------------------------------
+
+
+def test_summary_card(agreed):
+    chat.handle_text(agreed, "ขายได้ 1,200")
+    chat.handle_text(agreed, "สรุป")
+    card = bot_messages(agreed, "card")[-1].payload
+    assert card["title"]["en"] == "Income summary"
+    assert card["rows"][0] == {"label": {"th": "วันนี้", "en": "Today"}, "value": "฿1,200"}
+    assert card["total"]["value"] == "฿1,200"
+    assert any(b.get("url") == "/passport" for b in card["buttons"])
+
+
+def test_readiness_and_passport_cards(agreed):
+    chat.handle_action(agreed, "readiness")
+    assert "complete" in bot_messages(agreed, "card")[-1].payload["title"]["en"]
+    assert "not a credit decision" in bot_messages(agreed, "card")[-1].payload["note"]["en"]
+    chat.handle_action(agreed, "open_passport")
+    assert bot_messages(agreed, "card")[-1].payload["title"]["en"] == "Your Financial Passport"
+
+
+# --- Sharing happens only through the approval button -----------------------
+
+
+def test_share_request_creates_an_approval_not_a_link(agreed):
+    chat.handle_text(agreed, "share with my bank")
+    assert agreed.query(db.ShareGrant).count() == 0
+    approval = bot_messages(agreed, "approval")[-1].payload
+    assert approval["status"] == "pending"
+    assert approval["rows"][0]["value"] == "Bank"
+    assert [b["decision"] for b in approval["buttons"]] == ["yes", "no"]
+
+
+def test_typed_yes_cannot_approve(agreed):
+    chat.handle_action(agreed, "share_start")
+    for text in ("ตกลง", "yes", "I agree", "ยืนยัน แชร์เลย"):
+        chat.handle_text(agreed, text)
+    assert agreed.query(db.ShareGrant).count() == 0
+    assert agreed.query(db.PendingAction).one().status == "pending"
+
+
+def test_tapping_yes_creates_the_link(agreed):
+    action = chat.request_share(agreed, recipient_name="Krung Lender")
+    assert chat.decide(agreed, action.id, "yes") == "approved"
+    grant = agreed.query(db.ShareGrant).one()
+    assert grant.recipient_name == "Krung Lender"
+    card = bot_messages(agreed, "card")[-1].payload
+    assert card["copy_text"].startswith(config.BASE_URL + "/share/")
+    assert bot_messages(agreed, "approval")[-1].payload["status"] == "approved"
+    assert agreed.query(db.ActivityLog).filter_by(kind="share_created").count() == 1
+    with pytest.raises(chat.ChatError) as error:
+        chat.decide(agreed, action.id, "yes")  # cannot be replayed
+    assert error.value.status_code == 409
+    assert agreed.query(db.ShareGrant).count() == 1
+
+
+def test_declining_shares_nothing(agreed):
+    action = chat.request_share(agreed)
+    assert chat.decide(agreed, action.id, "no") == "declined"
+    assert agreed.query(db.ShareGrant).count() == 0
+    assert bot_messages(agreed, "approval")[-1].payload["status"] == "declined"
+
+
+def test_expired_approval_cannot_be_used(agreed):
+    action = chat.request_share(agreed)
+    clock.advance(agreed, hours=1)
+    with pytest.raises(chat.ChatError) as error:
+        chat.decide(agreed, action.id, "yes")
+    assert error.value.status_code == 410
+    assert agreed.query(db.ShareGrant).count() == 0
+
+
+def test_bad_decisions_and_unknown_ids(agreed):
+    action = chat.request_share(agreed)
+    with pytest.raises(chat.ChatError) as error:
+        chat.decide(agreed, action.id, "maybe")
+    assert error.value.status_code == 422
+    with pytest.raises(chat.ChatError) as error:
+        chat.decide(agreed, "act_missing", "yes")
+    assert error.value.status_code == 404
+
+
+# --- Preferences and bad input ----------------------------------------------
+
+
+def test_pause_stop_and_resume(agreed):
+    chat.handle_text(agreed, "pause")
+    worker = agreed.get(db.Worker, DEMO_WORKER_ID)
+    assert clock.parse_iso(worker.paused_until) > clock.now(agreed) + timedelta(days=6)
+    chat.handle_text(agreed, "หยุด")
+    assert agreed.get(db.Worker, DEMO_WORKER_ID).contact_consent_at is None
+    chat.handle_action(agreed, "resume")
+    worker = agreed.get(db.Worker, DEMO_WORKER_ID)
+    assert worker.contact_consent_at and worker.paused_until is None
+
+
+@pytest.mark.parametrize("action", ["", "nope", "income_confirm:abc:2026-11-03", "income_confirm:500:2030-01-01", "nudge:x"])
+def test_malformed_actions_raise_422(agreed, action):
+    with pytest.raises(chat.ChatError) as error:
+        chat.handle_action(agreed, action)
+    assert error.value.status_code == 422
+
+
+def test_empty_text_is_rejected(agreed):
+    with pytest.raises(chat.ChatError):
+        chat.handle_text(agreed, "   ")
+
+
+def test_voice_without_a_key_explains_itself(agreed):
+    chat.handle_audio(agreed, data=b"abc", mime="audio/m4a")
+    assert "optional AI key" in bot_messages(agreed)[-1].payload["text"]["en"]
