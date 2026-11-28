@@ -32,8 +32,9 @@ the unknown, and informal credit fills the gap at a very high cost.
 
 ## Solution
 
-- **It records income with almost no effort.** PromptPay payments are recorded by themselves
-  (simulated). The evening check-in is one tap. A typed message such as "ขายได้ 1,200" works too,
+- **It records income with almost no effort.** The owner taps **Take payment**, the customer scans
+  the QR, and the payment gateway tells the app, which records the income by itself (the gateway is
+  simulated). The evening check-in is one tap. A typed message such as "ขายได้ 1,200" works too,
   with no AI key needed.
 - **It checks what it records.** The owner drops any file into the chat (bank statement, earnings
   screenshot). The app works out what it is, matches platform payouts to bank deposits, and gives
@@ -56,8 +57,11 @@ Start the app (see below), open <http://127.0.0.1:8000> on a phone-sized window 
 
 1. **Load the demo.** In the chat, open **Demo controls (simulated)** and tap **Load demo data**.
    This loads about three months of income for Somchai K., a grilled-pork stall.
-2. **A payment arrives by itself.** Tap **Simulate a PromptPay payment**. A payment bubble appears
-   in the chat. Nothing was typed.
+2. **A payment records itself.** Tap **Take payment**, then **฿120**. A QR appears. Tap **Open the
+   customer's screen (simulated)** and, on that screen, **Pay ฿120**. Back in the chat the card says
+   "Paid" and the income is there, payment-verified. Nothing was typed and no statement was sent.
+   (To scan the QR with a real phone, set `BASE_URL` to an address the phone can reach, such as your
+   ngrok URL.)
 3. **One-tap check-in.** Tap **Evening check-in now**, then **Same as usual**. A confirmed estimate
    for today's cash sales is recorded.
 4. **Sunday summary.** Tap **Run Sunday summary now**. The weekly card shows income by source, how
@@ -144,6 +148,11 @@ Assumptions made while building:
 - **One demo owner, no login.** Owner pages are open to anyone who can reach the server.
 - **Simulated integrations.** PromptPay payments, the bank feed and (without a key) the reading of
   images and PDFs are simulated. Real LINE is optional and untested against a live channel.
+- **The payment gateway is simulated.** `lib/gateway.py` plays the part of a payment provider: it
+  moves no money and is not a payment service, which would need a licence and a sponsoring bank.
+  The real part is our side: `POST /webhook/payment` checks the signature on the raw body, confirms
+  the charge, and records each payment once. In production that webhook would be called by a
+  licensed payment partner, or by a bank's merchant QR service.
 - **Illustrative loan products.** They are modelled on regulated product types with no brand names.
   The 25%, 24% and 33% ceilings come from a Bank of Thailand notice; the 36% pico ceiling was not
   confirmed against a primary source. Eligibility is indicative and is not a credit decision.

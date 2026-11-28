@@ -104,6 +104,34 @@ All of these are simulated integrations and must be labelled "simulated" in the 
 | `GET /api/me` | | `{ worker: { display_name, language, consented_at, contact_consent_at, paused_until, nudge_level }, llm_enabled, line_enabled, clock: { now_bkk } }` |
 | `POST /api/consent` | `{ agree: true }` | `{ consented_at }` |
 
+### Taking a payment (payment gateway)
+
+The hands-free route: the customer pays a QR, the gateway tells our app, and the income is recorded
+as `payment_verified` with no typing and no statement.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `POST /api/payments/request` | `{ amount_thb }` | Charge (below). Also posts a `payment_request` message in the chat |
+| `POST /webhook/payment` | The gateway's event, raw; header `X-Gateway-Signature` (HMAC-SHA256 of the raw body, hex) | `{ ok: true, line_id }`, or `{ ok: true, duplicate: true, line_id }` if already handled. `400` bad signature or body, `404` unknown charge, `409` not paid or amount differs |
+| `GET /api/gateway/charges/{id}` | | Charge. Simulated gateway, demo-only |
+| `GET /api/gateway/charges/{id}/qr.svg` | | QR image of the customer's payment page |
+| `POST /api/gateway/charges/{id}/pay` | `{ payer_name? }` | `{ status: "successful", charge_id }`. The customer pays (simulated); the gateway then calls the webhook. Paying again only resends the notification |
+
+`Charge` is `{ id, amount_thb, currency: "THB", status: "pending" or "successful" or "expired",
+merchant_name, payer_name, created_at, expires_at, paid_at, qr_url, pay_url, simulated: true }`.
+
+The webhook event is `{ id, type: "charge.complete", created_at, data: { charge_id, amount_thb,
+currency, status, paid_at, payer_name } }`. The webhook never trusts it alone: the signature is
+checked, the charge is confirmed with the gateway, the amounts must match, and a charge is recorded
+once however many times the event arrives.
+
+Chat message kind `payment_request`: `{ charge_id, amount_thb, qr_url, pay_url, expires_at,
+status: "waiting" or "paid" or "expired", title: Bilingual, note: Bilingual }`. Chat actions:
+`charge_start` (asks the amount) and `charge:<amount>`. Typing "เก็บเงิน 350" or "qr 350" works too.
+
+The customer's screen is the page `/pay/{charge_id}`. Everything under `/api/gateway` and `/pay` is
+the simulated provider; a real one replaces it and calls the same webhook.
+
 ## 4. Signed Passport
 
 `GET /api/passport` includes
