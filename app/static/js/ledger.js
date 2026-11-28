@@ -32,6 +32,9 @@
         el('div', {}, [el('dt', { text: t('ledger_out') }), el('dd', { class: 'is-out', text: TT.baht(figures.out_thb) })]),
         el('div', { class: 'net' }, [el('dt', { text: t('ledger_net') }), el('dd', { text: TT.baht(figures.net_thb) })]),
       ]),
+      figures.statements_thb
+        ? el('p', { class: 'muted ledger-extra', text: t('ledger_statements_note', { amount: TT.baht(figures.statements_thb) }) })
+        : null,
     ]);
   }
 

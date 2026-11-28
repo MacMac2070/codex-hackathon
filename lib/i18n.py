@@ -575,10 +575,19 @@ S.update(
             "Every movement in and out, kept up to date by itself.",
         ),
         "more_ledger": ("เงินเข้า เงินออก คงเหลือ และประวัติย้อนหลัง", "Money in, money out, net and the full history"),
+        "more_mock_title": ("ไฟล์ข้อมูลตัวอย่าง (mock_data.json)", "Mock data file (mock_data.json)"),
+        "more_mock": (
+            "ข้อมูลสมมติทั้งหมดในไฟล์เดียว พร้อมบอกว่าแอปใช้ส่วนไหน",
+            "All the mock data in one file, and which parts the app uses",
+        ),
         "ledger_in": ("เงินเข้า", "In"),
         "ledger_out": ("เงินออก", "Out"),
         "ledger_net": ("คงเหลือ", "Net"),
         "ledger_today": ("วันนี้", "Today"),
+        "ledger_statements_note": (
+            "และมีใบสรุปรายเดือนจากแอป {amount} ลงวันที่ในช่วงนี้ ซึ่งนับในยอดรายเดือน",
+            "Plus {amount} of monthly app statements dated in this period, counted in the monthly figures.",
+        ),
         "ledger_week": ("7 วันล่าสุด", "Last 7 days"),
         "ledger_month_to_date": ("เดือนนี้", "This month so far"),
         "ledger_net_note": (

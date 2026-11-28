@@ -7,9 +7,7 @@ human lender. It is never a credit decision.
 """
 from __future__ import annotations
 
-import json
-
-from lib import config
+from lib import mockdata
 
 DISCLAIMER = {
     "th": "ผลเบื้องต้นจากข้อมูลตัวอย่าง ผลิตภัณฑ์เป็นตัวอย่างสมมติ ไม่ใช่ข้อเสนอสินเชื่อ และไม่ใช่การตัดสินใจให้สินเชื่อ",
@@ -18,7 +16,8 @@ DISCLAIMER = {
 
 
 def load_products() -> list[dict]:
-    return json.loads(config.LOAN_PRODUCTS.read_text(encoding="utf-8"))
+    """The illustrative products, from the `loan_products` section of mock_data.json."""
+    return mockdata.items("loan_products")
 
 
 def _money(value: int) -> str:

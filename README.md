@@ -144,7 +144,9 @@ tests for signature checking and message conversion but has not been run against
 
 Assumptions made while building:
 
-- **Income only.** Expenses are acknowledged in chat but not recorded.
+- **Expenses are self-declared.** Money out is whatever the owner types ("จ่ายค่าของ 300") or enters
+  on the ledger page. Net is money in minus money out: the owner's working figure, not verified
+  profit. The Passport stays evidence of income only. Bank statement withdrawals are not read.
 - **One demo owner, no login.** Owner pages are open to anyone who can reach the server.
 - **Simulated integrations.** PromptPay payments, the bank feed and (without a key) the reading of
   images and PDFs are simulated. Real LINE is optional and untested against a live channel.
@@ -175,6 +177,45 @@ login, key management, and testing outcomes across age, gender and region before
 ## Team
 
 > **To be completed by the team:** names of the three team members.
+
+## The mock data: one file
+
+All of the demo's mock data is in **`mock_data.json`** at the top of this folder, and **the app
+reads it**. Every section says `used_by_app` (true or false) and how.
+
+| Section | Used by the app? | What it is |
+| --- | --- | --- |
+| `owner`, `demo_clock` | Yes | The demo persona and the moment the demo starts |
+| `evidence_documents` | Yes (10 of 13) | What each sample file contains. With no AI key the app takes a file's contents from here and says "read from sample data (simulated)". The three CSV copies are read by code instead |
+| `self_declared_lines` | Yes | Income entered by hand |
+| `daily_income`, `todays_payments` | Yes | About three months of daily income |
+| `expenses` | Yes | About three months of money out |
+| `loan_products` | Yes | The illustrative products on the lender view |
+| `expected_results` | No | The answer the tests check; the app never reads it |
+
+To show it in a demo: open the file, change a number, tap **Load demo data**, and the app shows the
+change. The app also serves it at `/api/dev/mock-data` (linked from the More page). The image and
+PDF files the evidence refers to are in `data/synthetic/`. Regenerate the file with
+`python scripts/build_mock_data.py`.
+
+## Money in and out, for people and for AI
+
+The **ledger** (`/ledger`, or More, then Money in and out) lists every movement in and out with
+today's, the week's and the month's net, and the full history by month. It is computed from the
+live data on every read, so it is always current.
+
+The same data is available to an AI, current and historical:
+
+| Address | What it is |
+| --- | --- |
+| `/api/ai/context` | One self-explaining JSON document: today, last 7 days, month to date, history by month and week, breakdowns, recent entries, and notes on what each figure means |
+| `/api/ledger.jsonl`, `/api/ledger.csv` | Every entry ever recorded, one per line |
+| `/api/ledger`, `/api/ledger/summary?by=day\|week\|month` | Entries and totals for any date range |
+| `instance/ledger/` | The same files on disk, refreshed every minute, for tools that read files |
+
+With an `OPENAI_API_KEY`, the chat answers free-form questions from that context. The model only
+words the answer: code checks that every number in it appears in the ledger, and drops the answer
+if not. Without a key, common questions ("how much today", "วันนี้ได้เท่าไร") get the summary card.
 
 ## For developers
 

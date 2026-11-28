@@ -2535,3 +2535,8 @@ details.month-group > .fold-body {
   font-weight: 700;
   font-size: var(--fs-xs);
 }
+
+.ledger-extra {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-xs);
+}

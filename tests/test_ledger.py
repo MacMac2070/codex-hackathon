@@ -69,7 +69,7 @@ def test_entries_are_in_and_out_oldest_first(filled):
 def test_net_is_money_in_minus_money_out(filled):
     snap = ledger.snapshot(filled)
     assert snap["as_of"] == "2026-11-03"
-    assert snap["today"] == {"in_thb": 1550, "out_thb": 300, "net_thb": 1250, "verified_in_thb": 350, "entries": 3}
+    assert snap["today"] == {"in_thb": 1550, "out_thb": 300, "net_thb": 1250, "verified_in_thb": 350, "entries": 3, "statements_thb": 0}
     assert (snap["last_7_days"]["in_thb"], snap["last_7_days"]["out_thb"], snap["last_7_days"]["net_thb"]) == (2350, 500, 1850)
     assert snap["month_to_date"]["month"] == "2026-11" and snap["month_to_date"]["net_thb"] == 1850
     assert snap["all_time"]["net_thb"] == 7350 - 3500
@@ -84,6 +84,7 @@ def test_flagged_income_is_never_counted_and_statements_stay_out_of_daily_views(
     s.flush()
     snap = ledger.snapshot(s)
     assert snap["today"]["in_thb"] == 0  # one flagged, one a monthly statement
+    assert snap["today"]["statements_thb"] == 10200  # said, not hidden
     assert snap["month_to_date"]["in_thb"] == 10200  # the statement counts in the month
     assert snap["all_time"]["in_thb"] == 10200
 
@@ -163,7 +164,7 @@ def test_ledger_api(client):
     assert (expense["direction"], expense["label"], expense["amount_thb"]) == ("out", "Ingredients", 300)
 
     body = client.get("/api/ledger").json()
-    assert body["totals"] == {"in_thb": 1200, "out_thb": 300, "net_thb": 900, "verified_in_thb": 0, "entries": 2}
+    assert body["totals"] == {"in_thb": 1200, "out_thb": 300, "net_thb": 900, "verified_in_thb": 0, "entries": 2, "statements_thb": 0}
     assert body["count"] == 2 and body["truncated"] is False and body["snapshot"]["today"]["net_thb"] == 900
     assert client.get("/api/ledger?direction=out").json()["count"] == 1
     assert client.get("/api/ledger?limit=1").json()["truncated"] is True
@@ -192,7 +193,7 @@ def test_the_ledger_is_current_the_moment_something_happens(client):
     client.post("/api/dev/simulate-payment", json={"amount_thb": 350})
     client.post("/api/chat/send", json={"text": "จ่ายค่าของ 100"})
     context = client.get("/api/ai/context").json()
-    assert context["today"] == {"in_thb": 350, "out_thb": 100, "net_thb": 250, "verified_in_thb": 350, "entries": 2}
+    assert context["today"] == {"in_thb": 350, "out_thb": 100, "net_thb": 250, "verified_in_thb": 350, "entries": 2, "statements_thb": 0}
 
 
 def test_demo_data_has_history_in_and_out_and_reset_clears_it(client):

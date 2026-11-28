@@ -197,10 +197,13 @@ def totals(items: list[dict], *, daily_view: bool = False) -> dict:
     `daily_view`, an entry that sums up a longer period (a monthly app statement)
     is left out, because its whole amount lands on one date.
     """
-    money_in = verified = money_out = count = 0
+    money_in = verified = money_out = count = statements = 0
     for item in items:
         if item["direction"] == "in":
-            if not item["counted"] or (daily_view and item["covers_a_period"]):
+            if not item["counted"]:
+                continue
+            if daily_view and item["covers_a_period"]:
+                statements += item["amount_thb"]
                 continue
             money_in += item["amount_thb"]
             if item["tier"] in VERIFIED_TIERS:
@@ -214,6 +217,9 @@ def totals(items: list[dict], *, daily_view: bool = False) -> dict:
         "net_thb": money_in - money_out,
         "verified_in_thb": verified,
         "entries": count,
+        # Income dated in this range that sums up a longer period (monthly app
+        # statements). Left out of in/net here, and counted in the monthly figures.
+        "statements_thb": statements,
     }
 
 

@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.dev import empty_uploads, require_dev
-from lib import capture, chat, clock, db, nudges, seed
+from lib import capture, chat, clock, config, db, mockdata, nudges, seed
 from lib import passport as passport_lib
 from lib.types import DEMO_WORKER_ID
 
@@ -74,8 +74,33 @@ def seed_demo():
     failed = empty_uploads()
     if failed:
         raise HTTPException(500, f"{len(failed)} old uploaded file(s) could not be removed, so the demo data was not loaded.")
-    with db.session_scope() as session:
-        return seed.seed_demo(session, DEMO_WORKER_ID)
+    try:
+        with db.session_scope() as session:
+            return seed.seed_demo(session, DEMO_WORKER_ID)
+    except seed.SeedError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/dev/mock-data")
+def mock_data(full: bool = True):
+    """The one mock data file, with a plain list of which parts the app uses.
+
+    `?full=false` returns only the list, without the data itself.
+    """
+    require_dev()
+    try:
+        used = mockdata.usage()
+        body = {
+            "file": config.MOCK_DATA.name,
+            "used_by_app": True,
+            "summary": "The app reads this file. Sections marked used_by_app are loaded by Load demo data or read while the app runs.",
+            "sections": used,
+        }
+        if full:
+            body["data"] = mockdata.load()
+        return body
+    except mockdata.MockDataError as exc:
+        raise HTTPException(500, str(exc)) from exc
 
 
 @router.post("/dev/advance-time")

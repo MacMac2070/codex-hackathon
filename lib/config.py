@@ -58,7 +58,8 @@ SYNTHETIC_DIR = ROOT / "data" / "synthetic"
 EXPECTED_DIR = SYNTHETIC_DIR / "expected"
 FIXTURE_PASSPORT = ROOT / "fixtures" / "passport.json"
 PROMPTS_DIR = ROOT / "prompts"
-LOAN_PRODUCTS = ROOT / "app" / "data" / "loan_products.json"
+# The one file that holds all of the demo's mock data (see lib/mockdata.py).
+MOCK_DATA = ROOT / "mock_data.json"
 
 
 def llm_enabled() -> bool:
