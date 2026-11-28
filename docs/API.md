@@ -132,6 +132,26 @@ status: "waiting" or "paid" or "expired", title: Bilingual, note: Bilingual }`. 
 The customer's screen is the page `/pay/{charge_id}`. Everything under `/api/gateway` and `/pay` is
 the simulated provider; a real one replaces it and calls the same webhook.
 
+### Money out, the ledger and AI access
+
+| Method and path | Body or query | Response |
+| --- | --- | --- |
+| `POST /api/expenses` | `{ amount_thb, note?, label?, date? }` | The expense as a ledger entry. The category comes from `note` when `label` is not given |
+| `DELETE /api/expenses/{id}` | | `{ ok: true }` |
+| `GET /api/ledger` | `start`, `end`, `direction` (`in` or `out`), `limit` | `{ totals, count, truncated, items: [Entry], snapshot }` |
+| `GET /api/ledger/summary` | `by` = `day`, `week` or `month` | `{ by, items: [{ period, in_thb, out_thb, net_thb, verified_in_thb, entries }] }` |
+| `GET /api/ledger.jsonl`, `GET /api/ledger.csv` | | The whole ledger, one entry per line |
+| `GET /api/ai/context` | | One document for a model: `today`, `last_7_days`, `month_to_date`, `all_time`, `by_month`, `by_week`, `by_day_last_14`, breakdowns, `recent_entries`, `notes`, `full_history` |
+| `GET /api/dev/mock-data` | `full` (default true) | `{ file, used_by_app, summary, sections: [{ section, used_by_app, how, rows }], data }` |
+
+`Entry` is `{ id, date, direction: "in" or "out", amount_thb, label, source, tier, counted,
+covers_a_period, note, recorded_at }`. Totals count only `counted` income; net is in minus out.
+`snapshot` is `{ as_of, today, last_7_days, month_to_date, all_time }`. Entries with
+`covers_a_period` (a monthly app statement) are left out of daily and weekly figures.
+
+Chat: "จ่ายค่าของ 300" or "spent 200 on gas" records an expense; action `undo_expense:<id>` removes it.
+The ledger page is `/ledger`.
+
 ## 4. Signed Passport
 
 `GET /api/passport` includes

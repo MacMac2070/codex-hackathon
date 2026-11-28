@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.api.evidence import MAX_UPLOAD_BYTES, allowed_mime
-from lib import chat, clock, config, db, messages, pipeline
+from lib import chat, clock, config, db, ledger, messages, pipeline
 from lib.types import DEMO_WORKER_ID
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -56,14 +56,22 @@ def list_messages(after: int = 0):
 @router.post("/chat/send")
 def send(body: SendBody):
     parsed = None
+    answer = None
     if config.llm_enabled():
         # Any model call happens here, before the transaction that records the message.
+        text = body.text.strip()[: chat.MAX_TEXT]
         with db.session_scope() as session:
             today = clock.today_bkk(session)
-        parsed = chat.parse_text(body.text.strip()[: chat.MAX_TEXT], today)
+            consented = chat.is_consented(session, DEMO_WORKER_ID)
+        parsed = chat.parse_text(text, today)
+        if consented and parsed.intent == "unknown":
+            # A free-form question: let the model answer from the ledger (numbers are checked).
+            with db.session_scope() as session:
+                context = ledger.ai_context(session, DEMO_WORKER_ID)
+            answer = chat.answer_question(text, context)
     try:
         with db.session_scope() as session:
-            chat.handle_text(session, body.text, DEMO_WORKER_ID, parsed=parsed)
+            chat.handle_text(session, body.text, DEMO_WORKER_ID, parsed=parsed, answer=answer)
     except chat.ChatError as exc:
         _raise(exc)
     return {"ok": True}

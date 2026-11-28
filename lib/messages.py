@@ -22,6 +22,16 @@ LABELS_TH = {
     "Delivery app payouts": "รายได้จากแอปเดลิเวอรี่",
     "Courier app payouts": "รายได้จากแอปส่งพัสดุ",
     "Tutoring": "สอนพิเศษ",
+    # Expense categories
+    "Ingredients": "วัตถุดิบ",
+    "Stall rent": "ค่าเช่าที่",
+    "Fuel": "ค่าน้ำมัน",
+    "Utilities": "ค่าน้ำค่าไฟ",
+    "Wages": "ค่าแรง",
+    "Packaging": "บรรจุภัณฑ์",
+    "Equipment": "อุปกรณ์",
+    "Fees": "ค่าธรรมเนียม",
+    "Other expenses": "รายจ่ายอื่น ๆ",
 }
 
 TIER_LABELS = {

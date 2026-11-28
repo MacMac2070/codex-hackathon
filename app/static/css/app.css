@@ -2893,3 +2893,148 @@ details.month-group > .fold-body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Ledger: money in and out ---------- */
+
+.ledger-stats {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+.ledger-stat h2 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.ledger-stat dl {
+  margin: 0;
+  display: grid;
+  gap: var(--s1);
+}
+.ledger-stat dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-size: var(--fs-sm);
+}
+.ledger-stat dt {
+  color: var(--muted);
+}
+.ledger-stat dd {
+  margin: 0;
+  font-family: var(--font-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-stat .net {
+  margin-top: var(--s1);
+  padding-top: var(--s2);
+  border-top: 1px dashed var(--line);
+  font-size: var(--fs-md);
+}
+.ledger-stat .net dd {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.is-in {
+  color: var(--ok);
+}
+.is-out {
+  color: var(--red);
+}
+.ledger-form h2,
+.ledger-table + h2 {
+  margin: 0;
+}
+.ledger-ranges,
+.ledger-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.ledger-ranges .chip.is-on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.ledger-day h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-family: var(--font-ui);
+  color: var(--muted);
+}
+.ledger-day ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.ledger-row {
+  display: grid;
+  grid-template-columns: 1fr auto 2.75rem;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+}
+.ledger-row:first-child {
+  border-top: 0;
+}
+.ledger-row .what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  justify-items: start;
+}
+.ledger-row .what strong,
+.ledger-row .what .muted {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
+.ledger-row .what .muted {
+  font-size: var(--fs-xs);
+}
+.ledger-row .amt {
+  font-family: var(--font-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ledger-row.is-uncounted .amt {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.ledger-table {
+  display: grid;
+  font-family: var(--font-figure);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-table .tr {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr 1fr;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--line);
+}
+.ledger-table .tr > * {
+  text-align: right;
+}
+.ledger-table .tr > :first-child {
+  text-align: left;
+}
+.ledger-table .th {
+  border-top: 0;
+  font-family: var(--font-ui);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+}
+
+.ledger-extra {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-xs);
+}

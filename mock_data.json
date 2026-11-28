@@ -1,0 +1,707 @@
+{
+  "about": {
+    "what": "All of the mock data behind the TangTua AI demo, in one file.",
+    "synthetic": "Every name, amount and account number here is invented. No real person, bank or platform data.",
+    "is_it_used": "Yes. The app reads this file. Each section below has used_by_app (true or false) and says how.",
+    "try_it": "Change a number here, tap Load demo data in the app, and the app shows the change.",
+    "regenerate": "python scripts/build_mock_data.py"
+  },
+  "owner": {
+    "used_by_app": true,
+    "how": "Load demo data sets the owner's name from here.",
+    "id": "demo-worker-1",
+    "display_name": "Somchai K.",
+    "business": "Grilled-pork stall in Bangkok: cash, PromptPay QR and two delivery apps (invented)."
+  },
+  "demo_clock": {
+    "used_by_app": true,
+    "how": "Load demo data sets the app's clock to this moment, so the demo always starts on the same evening.",
+    "now": "2026-11-03T18:30:00+07:00"
+  },
+  "evidence_documents": {
+    "used_by_app": true,
+    "how": "Load demo data runs the ten files marked used_by_app through the real pipeline. With no AI key the app takes each file's contents from its 'extracted' block here, and says so in the app: 'read from sample data (simulated)'. The image and PDF files are in data/synthetic/. The tamper check reads the real image file.",
+    "items": [
+      {
+        "filename": "ridehail_2026-08.png",
+        "file": "data/synthetic/ridehail_2026-08.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Ride-hailing app",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "stated_total_thb": 9400,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 2300, "date": "2026-08-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.99},
+            {"label": "Week 2", "amount_thb": 2450, "date": "2026-08-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98},
+            {"label": "Week 3", "amount_thb": 2250, "date": "2026-08-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 2400, "date": "2026-08-31", "page_ref": 1, "line_ref": "row 4", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "ridehail_2026-09.png",
+        "file": "data/synthetic/ridehail_2026-09.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Ride-hailing app",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "stated_total_thb": 9800,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 2400, "date": "2026-09-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.99},
+            {"label": "Week 2", "amount_thb": 2500, "date": "2026-09-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98},
+            {"label": "Week 3", "amount_thb": 2350, "date": "2026-09-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 2550, "date": "2026-09-30", "page_ref": 1, "line_ref": "row 4", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "ridehail_2026-10.png",
+        "file": "data/synthetic/ridehail_2026-10.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Ride-hailing app",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "stated_total_thb": 10200,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 2500, "date": "2026-10-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.99},
+            {"label": "Week 2", "amount_thb": 2600, "date": "2026-10-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98},
+            {"label": "Week 3", "amount_thb": 2450, "date": "2026-10-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 2650, "date": "2026-10-31", "page_ref": 1, "line_ref": "row 4", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "delivery_2026-08.png",
+        "file": "data/synthetic/delivery_2026-08.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Delivery app",
+          "period_start": "2026-08-01",
+          "period_end": "2026-08-31",
+          "stated_total_thb": 6900,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 1700, "date": "2026-08-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.96},
+            {"label": "Week 2", "amount_thb": 1750, "date": "2026-08-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.95},
+            {"label": "Week 3", "amount_thb": 1650, "date": "2026-08-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 1800, "date": "2026-08-31", "page_ref": 1, "line_ref": "row 4", "confidence": 0.96}
+          ]
+        }
+      },
+      {
+        "filename": "delivery_2026-09.png",
+        "file": "data/synthetic/delivery_2026-09.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Delivery app",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "stated_total_thb": 7200,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 1800, "date": "2026-09-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.96},
+            {"label": "Week 2", "amount_thb": 1850, "date": "2026-09-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.95},
+            {"label": "Week 3", "amount_thb": 1700, "date": "2026-09-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 1850, "date": "2026-09-30", "page_ref": 1, "line_ref": "row 4", "confidence": 0.96}
+          ]
+        }
+      },
+      {
+        "filename": "delivery_2026-10.png",
+        "file": "data/synthetic/delivery_2026-10.png",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Delivery app",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "stated_total_thb": 7500,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 1850, "date": "2026-10-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.96},
+            {"label": "Week 2", "amount_thb": 1900, "date": "2026-10-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.95},
+            {"label": "Week 3", "amount_thb": 1800, "date": "2026-10-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.97},
+            {"label": "Week 4", "amount_thb": 1950, "date": "2026-10-31", "page_ref": 1, "line_ref": "row 4", "confidence": 0.96}
+          ]
+        }
+      },
+      {
+        "filename": "courier_2026-09_doctored.png",
+        "file": "data/synthetic/courier_2026-09_doctored.png",
+        "used_by_app": true,
+        "note": "The doctored one: the printed total says 6,500 but the items add up to 5,600, and the image was re-saved by an editor. The app flags it and does not count it.",
+        "extracted": {
+          "document_kind": "platform_earnings",
+          "source_name": "Courier app",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "stated_total_thb": 6500,
+          "lines": [
+            {"label": "Week 1", "amount_thb": 2150, "date": "2026-09-07", "page_ref": 1, "line_ref": "row 1", "confidence": 0.93},
+            {"label": "Week 2", "amount_thb": 1800, "date": "2026-09-14", "page_ref": 1, "line_ref": "row 2", "confidence": 0.9},
+            {"label": "Week 3", "amount_thb": 1650, "date": "2026-09-21", "page_ref": 1, "line_ref": "row 3", "confidence": 0.92}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-09.pdf",
+        "file": "data/synthetic/bank_statement_2026-09.pdf",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "Transfer in: ride-hailing payout", "amount_thb": 9400, "date": "2026-09-02", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "Transfer in: delivery payout", "amount_thb": 6900, "date": "2026-09-03", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98},
+            {"label": "Transfer in: family", "amount_thb": 1200, "date": "2026-09-10", "page_ref": 1, "line_ref": "row 3", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-09.csv",
+        "file": "data/synthetic/bank_statement_2026-09.csv",
+        "used_by_app": false,
+        "note": "The same statement as a CSV, for uploading by hand. The app reads a CSV with plain code, so it reads the file itself, not this block.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-09-01",
+          "period_end": "2026-09-30",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "Transfer in: ride-hailing payout", "amount_thb": 9400, "date": "2026-09-02", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "Transfer in: delivery payout", "amount_thb": 6900, "date": "2026-09-03", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98},
+            {"label": "Transfer in: family", "amount_thb": 1200, "date": "2026-09-10", "page_ref": 1, "line_ref": "row 3", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-10.pdf",
+        "file": "data/synthetic/bank_statement_2026-10.pdf",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "เงินโอนเข้า: ride-hailing payout", "amount_thb": 9800, "date": "2026-10-02", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "เงินโอนเข้า: อื่น ๆ", "amount_thb": 7900, "date": "2026-10-03", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-10.csv",
+        "file": "data/synthetic/bank_statement_2026-10.csv",
+        "used_by_app": false,
+        "note": "The same statement as a CSV, for uploading by hand. The app reads a CSV with plain code, so it reads the file itself, not this block.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "เงินโอนเข้า: ride-hailing payout", "amount_thb": 9800, "date": "2026-10-02", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "เงินโอนเข้า: อื่น ๆ", "amount_thb": 7900, "date": "2026-10-03", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-11.pdf",
+        "file": "data/synthetic/bank_statement_2026-11.pdf",
+        "used_by_app": true,
+        "note": "Loaded by Load demo data.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-11-01",
+          "period_end": "2026-11-30",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "Transfer in: delivery payout", "amount_thb": 7480, "date": "2026-11-01", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "Transfer in: ride-hailing payout", "amount_thb": 10200, "date": "2026-11-02", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98}
+          ]
+        }
+      },
+      {
+        "filename": "bank_statement_2026-11.csv",
+        "file": "data/synthetic/bank_statement_2026-11.csv",
+        "used_by_app": false,
+        "note": "The same statement as a CSV, for uploading by hand. The app reads a CSV with plain code, so it reads the file itself, not this block.",
+        "extracted": {
+          "document_kind": "bank_statement",
+          "source_name": "Bank acct ****1234",
+          "period_start": "2026-11-01",
+          "period_end": "2026-11-30",
+          "stated_total_thb": null,
+          "lines": [
+            {"label": "Transfer in: delivery payout", "amount_thb": 7480, "date": "2026-11-01", "page_ref": 1, "line_ref": "row 1", "confidence": 0.98},
+            {"label": "Transfer in: ride-hailing payout", "amount_thb": 10200, "date": "2026-11-02", "page_ref": 1, "line_ref": "row 2", "confidence": 0.98}
+          ]
+        }
+      }
+    ]
+  },
+  "self_declared_lines": {
+    "used_by_app": true,
+    "how": "Load demo data adds these as income the owner entered by hand.",
+    "items": [
+      {"label": "Tutoring", "amount_thb": 3000, "month": "2026-09"}
+    ]
+  },
+  "daily_income": {
+    "used_by_app": true,
+    "how": "Load demo data records each row as one income line. source_type decides the tier: promptpay is payment-verified, checkin is a confirmed estimate, self_declared is self-declared. A few days have no cash row on purpose (the owner forgot), and the last week of October is slow.",
+    "items": [
+      {"date": "2026-08-01", "label": "PromptPay sales", "amount_thb": 440, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-08-01", "label": "Cash sales", "amount_thb": 680, "source_type": "self_declared", "note": "ขายได้ 680"},
+      {"date": "2026-08-02", "label": "PromptPay sales", "amount_thb": 555, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-02", "label": "Cash sales", "amount_thb": 630, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-03", "label": "PromptPay sales", "amount_thb": 425, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-03", "label": "Cash sales", "amount_thb": 570, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-04", "label": "PromptPay sales", "amount_thb": 400, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-08-04", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-05", "label": "PromptPay sales", "amount_thb": 380, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-05", "label": "Cash sales", "amount_thb": 490, "source_type": "self_declared", "note": "ขายได้ 490"},
+      {"date": "2026-08-06", "label": "PromptPay sales", "amount_thb": 430, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-06", "label": "Cash sales", "amount_thb": 520, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-07", "label": "PromptPay sales", "amount_thb": 315, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-07", "label": "Cash sales", "amount_thb": 480, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-08", "label": "PromptPay sales", "amount_thb": 515, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-08", "label": "Cash sales", "amount_thb": 540, "source_type": "self_declared", "note": "ขายได้ 540"},
+      {"date": "2026-08-09", "label": "PromptPay sales", "amount_thb": 465, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-09", "label": "Cash sales", "amount_thb": 740, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-10", "label": "PromptPay sales", "amount_thb": 370, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-08-10", "label": "Cash sales", "amount_thb": 590, "source_type": "self_declared", "note": "ขายได้ 590"},
+      {"date": "2026-08-11", "label": "PromptPay sales", "amount_thb": 445, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-08-11", "label": "Cash sales", "amount_thb": 510, "source_type": "self_declared", "note": "ขายได้ 510"},
+      {"date": "2026-08-12", "label": "PromptPay sales", "amount_thb": 380, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-08-12", "label": "Cash sales", "amount_thb": 570, "source_type": "self_declared", "note": "ขายได้ 570"},
+      {"date": "2026-08-13", "label": "PromptPay sales", "amount_thb": 385, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-13", "label": "Cash sales", "amount_thb": 560, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-14", "label": "PromptPay sales", "amount_thb": 375, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-14", "label": "Cash sales", "amount_thb": 590, "source_type": "self_declared", "note": "ขายได้ 590"},
+      {"date": "2026-08-15", "label": "PromptPay sales", "amount_thb": 510, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-08-15", "label": "Cash sales", "amount_thb": 750, "source_type": "self_declared", "note": "ขายได้ 750"},
+      {"date": "2026-08-16", "label": "PromptPay sales", "amount_thb": 485, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-16", "label": "Cash sales", "amount_thb": 610, "source_type": "self_declared", "note": "ขายได้ 610"},
+      {"date": "2026-08-17", "label": "PromptPay sales", "amount_thb": 410, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-08-18", "label": "PromptPay sales", "amount_thb": 370, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-08-18", "label": "Cash sales", "amount_thb": 480, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-19", "label": "PromptPay sales", "amount_thb": 440, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-19", "label": "Cash sales", "amount_thb": 600, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-20", "label": "PromptPay sales", "amount_thb": 340, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-20", "label": "Cash sales", "amount_thb": 520, "source_type": "self_declared", "note": "ขายได้ 520"},
+      {"date": "2026-08-21", "label": "PromptPay sales", "amount_thb": 390, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-08-21", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-22", "label": "PromptPay sales", "amount_thb": 465, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-08-22", "label": "Cash sales", "amount_thb": 750, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-23", "label": "PromptPay sales", "amount_thb": 570, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-23", "label": "Cash sales", "amount_thb": 650, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-24", "label": "PromptPay sales", "amount_thb": 445, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-24", "label": "Cash sales", "amount_thb": 470, "source_type": "self_declared", "note": "ขายได้ 470"},
+      {"date": "2026-08-25", "label": "PromptPay sales", "amount_thb": 370, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-25", "label": "Cash sales", "amount_thb": 430, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-26", "label": "PromptPay sales", "amount_thb": 400, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-08-26", "label": "Cash sales", "amount_thb": 440, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-27", "label": "PromptPay sales", "amount_thb": 405, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-08-27", "label": "Cash sales", "amount_thb": 460, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-28", "label": "PromptPay sales", "amount_thb": 390, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-08-28", "label": "Cash sales", "amount_thb": 580, "source_type": "self_declared", "note": "ขายได้ 580"},
+      {"date": "2026-08-29", "label": "PromptPay sales", "amount_thb": 485, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-08-29", "label": "Cash sales", "amount_thb": 570, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-08-30", "label": "PromptPay sales", "amount_thb": 475, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-08-30", "label": "Cash sales", "amount_thb": 690, "source_type": "self_declared", "note": "ขายได้ 690"},
+      {"date": "2026-08-31", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-08-31", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-01", "label": "PromptPay sales", "amount_thb": 360, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-09-01", "label": "Cash sales", "amount_thb": 500, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-02", "label": "PromptPay sales", "amount_thb": 405, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-02", "label": "Cash sales", "amount_thb": 430, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-03", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-09-03", "label": "Cash sales", "amount_thb": 450, "source_type": "self_declared", "note": "ขายได้ 450"},
+      {"date": "2026-09-04", "label": "PromptPay sales", "amount_thb": 400, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-09-04", "label": "Cash sales", "amount_thb": 540, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-05", "label": "PromptPay sales", "amount_thb": 440, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-09-05", "label": "Cash sales", "amount_thb": 690, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-06", "label": "PromptPay sales", "amount_thb": 380, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-09-06", "label": "Cash sales", "amount_thb": 580, "source_type": "self_declared", "note": "ขายได้ 580"},
+      {"date": "2026-09-07", "label": "PromptPay sales", "amount_thb": 370, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-07", "label": "Cash sales", "amount_thb": 460, "source_type": "self_declared", "note": "ขายได้ 460"},
+      {"date": "2026-09-08", "label": "PromptPay sales", "amount_thb": 320, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-09", "label": "PromptPay sales", "amount_thb": 445, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-09-09", "label": "Cash sales", "amount_thb": 460, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-10", "label": "PromptPay sales", "amount_thb": 365, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-09-10", "label": "Cash sales", "amount_thb": 480, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-11", "label": "PromptPay sales", "amount_thb": 375, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-11", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-12", "label": "PromptPay sales", "amount_thb": 440, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-09-12", "label": "Cash sales", "amount_thb": 560, "source_type": "self_declared", "note": "ขายได้ 560"},
+      {"date": "2026-09-13", "label": "PromptPay sales", "amount_thb": 540, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-13", "label": "Cash sales", "amount_thb": 590, "source_type": "self_declared", "note": "ขายได้ 590"},
+      {"date": "2026-09-14", "label": "PromptPay sales", "amount_thb": 405, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-09-14", "label": "Cash sales", "amount_thb": 570, "source_type": "self_declared", "note": "ขายได้ 570"},
+      {"date": "2026-09-15", "label": "PromptPay sales", "amount_thb": 330, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-09-15", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-16", "label": "PromptPay sales", "amount_thb": 390, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-09-16", "label": "Cash sales", "amount_thb": 560, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-17", "label": "PromptPay sales", "amount_thb": 415, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-09-17", "label": "Cash sales", "amount_thb": 530, "source_type": "self_declared", "note": "ขายได้ 530"},
+      {"date": "2026-09-18", "label": "PromptPay sales", "amount_thb": 315, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-09-18", "label": "Cash sales", "amount_thb": 600, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-19", "label": "PromptPay sales", "amount_thb": 385, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-09-19", "label": "Cash sales", "amount_thb": 720, "source_type": "self_declared", "note": "ขายได้ 720"},
+      {"date": "2026-09-20", "label": "PromptPay sales", "amount_thb": 475, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-20", "label": "Cash sales", "amount_thb": 730, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-21", "label": "PromptPay sales", "amount_thb": 325, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-22", "label": "PromptPay sales", "amount_thb": 365, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-22", "label": "Cash sales", "amount_thb": 570, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-23", "label": "PromptPay sales", "amount_thb": 310, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-23", "label": "Cash sales", "amount_thb": 450, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-24", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-24", "label": "Cash sales", "amount_thb": 540, "source_type": "self_declared", "note": "ขายได้ 540"},
+      {"date": "2026-09-25", "label": "PromptPay sales", "amount_thb": 450, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-25", "label": "Cash sales", "amount_thb": 470, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-26", "label": "PromptPay sales", "amount_thb": 550, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-09-26", "label": "Cash sales", "amount_thb": 730, "source_type": "self_declared", "note": "ขายได้ 730"},
+      {"date": "2026-09-27", "label": "PromptPay sales", "amount_thb": 455, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-27", "label": "Cash sales", "amount_thb": 620, "source_type": "self_declared", "note": "ขายได้ 620"},
+      {"date": "2026-09-28", "label": "PromptPay sales", "amount_thb": 440, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-09-28", "label": "Cash sales", "amount_thb": 490, "source_type": "self_declared", "note": "ขายได้ 490"},
+      {"date": "2026-09-29", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-09-29", "label": "Cash sales", "amount_thb": 540, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-09-30", "label": "PromptPay sales", "amount_thb": 330, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-09-30", "label": "Cash sales", "amount_thb": 460, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-01", "label": "PromptPay sales", "amount_thb": 320, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-01", "label": "Cash sales", "amount_thb": 550, "source_type": "self_declared", "note": "ขายได้ 550"},
+      {"date": "2026-10-02", "label": "PromptPay sales", "amount_thb": 370, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-02", "label": "Cash sales", "amount_thb": 500, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-03", "label": "PromptPay sales", "amount_thb": 510, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-03", "label": "Cash sales", "amount_thb": 580, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-04", "label": "PromptPay sales", "amount_thb": 560, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-04", "label": "Cash sales", "amount_thb": 630, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-05", "label": "PromptPay sales", "amount_thb": 335, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-10-05", "label": "Cash sales", "amount_thb": 530, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-06", "label": "PromptPay sales", "amount_thb": 320, "source_type": "promptpay", "note": "5 PromptPay payments (simulated)"},
+      {"date": "2026-10-06", "label": "Cash sales", "amount_thb": 450, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-07", "label": "PromptPay sales", "amount_thb": 405, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-07", "label": "Cash sales", "amount_thb": 480, "source_type": "self_declared", "note": "ขายได้ 480"},
+      {"date": "2026-10-08", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-08", "label": "Cash sales", "amount_thb": 430, "source_type": "self_declared", "note": "ขายได้ 430"},
+      {"date": "2026-10-09", "label": "PromptPay sales", "amount_thb": 310, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-09", "label": "Cash sales", "amount_thb": 520, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-10", "label": "PromptPay sales", "amount_thb": 555, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-10", "label": "Cash sales", "amount_thb": 760, "source_type": "self_declared", "note": "ขายได้ 760"},
+      {"date": "2026-10-11", "label": "PromptPay sales", "amount_thb": 485, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-10-11", "label": "Cash sales", "amount_thb": 730, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-12", "label": "PromptPay sales", "amount_thb": 400, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-12", "label": "Cash sales", "amount_thb": 520, "source_type": "self_declared", "note": "ขายได้ 520"},
+      {"date": "2026-10-13", "label": "PromptPay sales", "amount_thb": 350, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-10-14", "label": "PromptPay sales", "amount_thb": 325, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-14", "label": "Cash sales", "amount_thb": 580, "source_type": "self_declared", "note": "ขายได้ 580"},
+      {"date": "2026-10-15", "label": "PromptPay sales", "amount_thb": 365, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-15", "label": "Cash sales", "amount_thb": 460, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-16", "label": "PromptPay sales", "amount_thb": 415, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-10-16", "label": "Cash sales", "amount_thb": 560, "source_type": "self_declared", "note": "ขายได้ 560"},
+      {"date": "2026-10-17", "label": "PromptPay sales", "amount_thb": 480, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-17", "label": "Cash sales", "amount_thb": 690, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-18", "label": "PromptPay sales", "amount_thb": 565, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-18", "label": "Cash sales", "amount_thb": 750, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-19", "label": "PromptPay sales", "amount_thb": 405, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-19", "label": "Cash sales", "amount_thb": 450, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-20", "label": "PromptPay sales", "amount_thb": 355, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-20", "label": "Cash sales", "amount_thb": 440, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-21", "label": "PromptPay sales", "amount_thb": 325, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-10-21", "label": "Cash sales", "amount_thb": 490, "source_type": "self_declared", "note": "ขายได้ 490"},
+      {"date": "2026-10-22", "label": "PromptPay sales", "amount_thb": 455, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-10-22", "label": "Cash sales", "amount_thb": 580, "source_type": "self_declared", "note": "ขายได้ 580"},
+      {"date": "2026-10-23", "label": "PromptPay sales", "amount_thb": 355, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-23", "label": "Cash sales", "amount_thb": 570, "source_type": "self_declared", "note": "ขายได้ 570"},
+      {"date": "2026-10-24", "label": "PromptPay sales", "amount_thb": 205, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-10-24", "label": "Cash sales", "amount_thb": 290, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-25", "label": "PromptPay sales", "amount_thb": 190, "source_type": "promptpay", "note": "4 PromptPay payments (simulated)"},
+      {"date": "2026-10-25", "label": "Cash sales", "amount_thb": 340, "source_type": "self_declared", "note": "ขายได้ 340"},
+      {"date": "2026-10-26", "label": "PromptPay sales", "amount_thb": 215, "source_type": "promptpay", "note": "3 PromptPay payments (simulated)"},
+      {"date": "2026-10-26", "label": "Cash sales", "amount_thb": 240, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-27", "label": "PromptPay sales", "amount_thb": 200, "source_type": "promptpay", "note": "7 PromptPay payments (simulated)"},
+      {"date": "2026-10-27", "label": "Cash sales", "amount_thb": 300, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-28", "label": "PromptPay sales", "amount_thb": 155, "source_type": "promptpay", "note": "8 PromptPay payments (simulated)"},
+      {"date": "2026-10-28", "label": "Cash sales", "amount_thb": 230, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-10-29", "label": "PromptPay sales", "amount_thb": 160, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-29", "label": "Cash sales", "amount_thb": 290, "source_type": "self_declared", "note": "ขายได้ 290"},
+      {"date": "2026-10-30", "label": "PromptPay sales", "amount_thb": 225, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-30", "label": "Cash sales", "amount_thb": 220, "source_type": "self_declared", "note": "ขายได้ 220"},
+      {"date": "2026-10-31", "label": "PromptPay sales", "amount_thb": 530, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-10-31", "label": "Cash sales", "amount_thb": 690, "source_type": "checkin", "note": "check-in: same"},
+      {"date": "2026-11-01", "label": "PromptPay sales", "amount_thb": 475, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"},
+      {"date": "2026-11-01", "label": "Cash sales", "amount_thb": 740, "source_type": "self_declared", "note": "ขายได้ 740"},
+      {"date": "2026-11-02", "label": "PromptPay sales", "amount_thb": 365, "source_type": "promptpay", "note": "6 PromptPay payments (simulated)"}
+    ]
+  },
+  "todays_payments": {
+    "used_by_app": true,
+    "how": "Load demo data records these as today's PromptPay payments, so the evening check-in has something to mention.",
+    "items": [
+      {"date": "2026-11-03", "label": "PromptPay sales", "amount_thb": 120, "source_type": "promptpay", "note": "PromptPay payment at 11:42 (simulated)"},
+      {"date": "2026-11-03", "label": "PromptPay sales", "amount_thb": 85, "source_type": "promptpay", "note": "PromptPay payment at 13:05 (simulated)"}
+    ]
+  },
+  "expenses": {
+    "used_by_app": true,
+    "how": "Load demo data records each row as money out. Expenses are self-declared and feed the net figures and the ledger, not the Passport.",
+    "items": [
+      {"date": "2026-08-01", "label": "Ingredients", "amount_thb": 440, "note": "จ่ายค่าของ 440"},
+      {"date": "2026-08-02", "label": "Ingredients", "amount_thb": 400, "note": "จ่ายค่าของ 400"},
+      {"date": "2026-08-03", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-08-03", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-08-04", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-08-05", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-08-05", "label": "Fuel", "amount_thb": 310, "note": "เติมน้ำมัน 310"},
+      {"date": "2026-08-06", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-08-07", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-08-08", "label": "Ingredients", "amount_thb": 400, "note": "จ่ายค่าของ 400"},
+      {"date": "2026-08-09", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-08-10", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-08-10", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-08-11", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-08-12", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-08-12", "label": "Fuel", "amount_thb": 330, "note": "เติมน้ำมัน 330"},
+      {"date": "2026-08-13", "label": "Ingredients", "amount_thb": 330, "note": "จ่ายค่าของ 330"},
+      {"date": "2026-08-14", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-08-15", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-08-16", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-08-17", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-08-17", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-08-18", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-08-19", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-08-19", "label": "Fuel", "amount_thb": 340, "note": "เติมน้ำมัน 340"},
+      {"date": "2026-08-20", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-08-21", "label": "Ingredients", "amount_thb": 350, "note": "จ่ายค่าของ 350"},
+      {"date": "2026-08-22", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-08-23", "label": "Ingredients", "amount_thb": 430, "note": "จ่ายค่าของ 430"},
+      {"date": "2026-08-24", "label": "Ingredients", "amount_thb": 300, "note": "จ่ายค่าของ 300"},
+      {"date": "2026-08-24", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-08-25", "label": "Ingredients", "amount_thb": 260, "note": "จ่ายค่าของ 260"},
+      {"date": "2026-08-26", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-08-26", "label": "Fuel", "amount_thb": 290, "note": "เติมน้ำมัน 290"},
+      {"date": "2026-08-27", "label": "Ingredients", "amount_thb": 320, "note": "จ่ายค่าของ 320"},
+      {"date": "2026-08-28", "label": "Ingredients", "amount_thb": 350, "note": "จ่ายค่าของ 350"},
+      {"date": "2026-08-29", "label": "Ingredients", "amount_thb": 380, "note": "จ่ายค่าของ 380"},
+      {"date": "2026-08-30", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-08-31", "label": "Ingredients", "amount_thb": 300, "note": "จ่ายค่าของ 300"},
+      {"date": "2026-08-31", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-09-01", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-09-02", "label": "Ingredients", "amount_thb": 350, "note": "จ่ายค่าของ 350"},
+      {"date": "2026-09-02", "label": "Fuel", "amount_thb": 360, "note": "เติมน้ำมัน 360"},
+      {"date": "2026-09-03", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-09-04", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-09-05", "label": "Ingredients", "amount_thb": 400, "note": "จ่ายค่าของ 400"},
+      {"date": "2026-09-06", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-09-07", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-09-07", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-09-08", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-09-09", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-09-09", "label": "Fuel", "amount_thb": 330, "note": "เติมน้ำมัน 330"},
+      {"date": "2026-09-10", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-09-11", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-09-12", "label": "Ingredients", "amount_thb": 390, "note": "จ่ายค่าของ 390"},
+      {"date": "2026-09-13", "label": "Ingredients", "amount_thb": 430, "note": "จ่ายค่าของ 430"},
+      {"date": "2026-09-14", "label": "Ingredients", "amount_thb": 300, "note": "จ่ายค่าของ 300"},
+      {"date": "2026-09-14", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-09-15", "label": "Ingredients", "amount_thb": 260, "note": "จ่ายค่าของ 260"},
+      {"date": "2026-09-16", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-09-16", "label": "Fuel", "amount_thb": 290, "note": "เติมน้ำมัน 290"},
+      {"date": "2026-09-17", "label": "Ingredients", "amount_thb": 320, "note": "จ่ายค่าของ 320"},
+      {"date": "2026-09-18", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-09-19", "label": "Ingredients", "amount_thb": 370, "note": "จ่ายค่าของ 370"},
+      {"date": "2026-09-20", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-09-21", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-09-21", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-09-22", "label": "Ingredients", "amount_thb": 350, "note": "จ่ายค่าของ 350"},
+      {"date": "2026-09-23", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-09-23", "label": "Fuel", "amount_thb": 300, "note": "เติมน้ำมัน 300"},
+      {"date": "2026-09-24", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-09-25", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-09-26", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-09-27", "label": "Ingredients", "amount_thb": 440, "note": "จ่ายค่าของ 440"},
+      {"date": "2026-09-28", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-09-28", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-09-29", "label": "Ingredients", "amount_thb": 300, "note": "จ่ายค่าของ 300"},
+      {"date": "2026-09-30", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-09-30", "label": "Fuel", "amount_thb": 360, "note": "เติมน้ำมัน 360"},
+      {"date": "2026-10-01", "label": "Ingredients", "amount_thb": 300, "note": "จ่ายค่าของ 300"},
+      {"date": "2026-10-02", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-10-03", "label": "Ingredients", "amount_thb": 420, "note": "จ่ายค่าของ 420"},
+      {"date": "2026-10-04", "label": "Ingredients", "amount_thb": 410, "note": "จ่ายค่าของ 410"},
+      {"date": "2026-10-05", "label": "Ingredients", "amount_thb": 260, "note": "จ่ายค่าของ 260"},
+      {"date": "2026-10-05", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-10-06", "label": "Ingredients", "amount_thb": 320, "note": "จ่ายค่าของ 320"},
+      {"date": "2026-10-07", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-10-07", "label": "Fuel", "amount_thb": 320, "note": "เติมน้ำมัน 320"},
+      {"date": "2026-10-08", "label": "Ingredients", "amount_thb": 330, "note": "จ่ายค่าของ 330"},
+      {"date": "2026-10-09", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-10-10", "label": "Ingredients", "amount_thb": 370, "note": "จ่ายค่าของ 370"},
+      {"date": "2026-10-11", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-10-12", "label": "Ingredients", "amount_thb": 310, "note": "จ่ายค่าของ 310"},
+      {"date": "2026-10-12", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-10-13", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-10-14", "label": "Ingredients", "amount_thb": 350, "note": "จ่ายค่าของ 350"},
+      {"date": "2026-10-14", "label": "Fuel", "amount_thb": 360, "note": "เติมน้ำมัน 360"},
+      {"date": "2026-10-15", "label": "Ingredients", "amount_thb": 260, "note": "จ่ายค่าของ 260"},
+      {"date": "2026-10-16", "label": "Ingredients", "amount_thb": 270, "note": "จ่ายค่าของ 270"},
+      {"date": "2026-10-17", "label": "Ingredients", "amount_thb": 430, "note": "จ่ายค่าของ 430"},
+      {"date": "2026-10-18", "label": "Ingredients", "amount_thb": 370, "note": "จ่ายค่าของ 370"},
+      {"date": "2026-10-19", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-10-19", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-10-20", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-10-21", "label": "Ingredients", "amount_thb": 290, "note": "จ่ายค่าของ 290"},
+      {"date": "2026-10-21", "label": "Fuel", "amount_thb": 320, "note": "เติมน้ำมัน 320"},
+      {"date": "2026-10-22", "label": "Ingredients", "amount_thb": 320, "note": "จ่ายค่าของ 320"},
+      {"date": "2026-10-23", "label": "Ingredients", "amount_thb": 340, "note": "จ่ายค่าของ 340"},
+      {"date": "2026-10-24", "label": "Ingredients", "amount_thb": 190, "note": "จ่ายค่าของ 190"},
+      {"date": "2026-10-25", "label": "Ingredients", "amount_thb": 170, "note": "จ่ายค่าของ 170"},
+      {"date": "2026-10-26", "label": "Ingredients", "amount_thb": 130, "note": "จ่ายค่าของ 130"},
+      {"date": "2026-10-26", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"},
+      {"date": "2026-10-27", "label": "Ingredients", "amount_thb": 140, "note": "จ่ายค่าของ 140"},
+      {"date": "2026-10-28", "label": "Ingredients", "amount_thb": 140, "note": "จ่ายค่าของ 140"},
+      {"date": "2026-10-28", "label": "Fuel", "amount_thb": 300, "note": "เติมน้ำมัน 300"},
+      {"date": "2026-10-29", "label": "Ingredients", "amount_thb": 160, "note": "จ่ายค่าของ 160"},
+      {"date": "2026-10-30", "label": "Ingredients", "amount_thb": 150, "note": "จ่ายค่าของ 150"},
+      {"date": "2026-10-31", "label": "Ingredients", "amount_thb": 360, "note": "จ่ายค่าของ 360"},
+      {"date": "2026-11-01", "label": "Ingredients", "amount_thb": 370, "note": "จ่ายค่าของ 370"},
+      {"date": "2026-11-02", "label": "Ingredients", "amount_thb": 280, "note": "จ่ายค่าของ 280"},
+      {"date": "2026-11-02", "label": "Stall rent", "amount_thb": 700, "note": "จ่ายค่าเช่าแผงรายสัปดาห์ 700"}
+    ]
+  },
+  "loan_products": {
+    "used_by_app": true,
+    "how": "The lender view matches the Passport against these. They are illustrative product types with no brand names, not real offers.",
+    "items": [
+      {
+        "id": "nano_business",
+        "kind": "nano_finance",
+        "name": {
+          "th": "สินเชื่อนาโนเพื่อประกอบอาชีพ (ตัวอย่าง)",
+          "en": "Nano business loan (example)"
+        },
+        "min_amount_thb": 5000,
+        "max_amount_thb": 100000,
+        "rate_ceiling_pct": 33,
+        "term_months": 24,
+        "requirements": {
+          "th": "บัตรประชาชน และหลักฐานรายได้ย้อนหลัง 3 ถึง 6 เดือน ใช้ข้อมูลทางเลือกได้ ไม่ต้องมีสลิปเงินเดือน",
+          "en": "ID card and 3 to 6 months of income evidence. Alternative data is accepted; no payslip needed."
+        },
+        "rules": {
+          "min_months_history": 3,
+          "min_avg_monthly_income_thb": 8000,
+          "min_verified_share": 0.3,
+          "min_stable_ratio": 0.66,
+          "income_multiple": 3
+        }
+      },
+      {
+        "id": "digital_personal",
+        "kind": "digital_personal_loan",
+        "name": {
+          "th": "สินเชื่อส่วนบุคคลดิจิทัล (ตัวอย่าง)",
+          "en": "Digital personal loan (example)"
+        },
+        "min_amount_thb": 1000,
+        "max_amount_thb": 20000,
+        "rate_ceiling_pct": 25,
+        "term_months": 6,
+        "requirements": {
+          "th": "สมัครผ่านแอป ใช้ประวัติรายได้จากแพลตฟอร์มและรายการเดินบัญชี 3 เดือนขึ้นไป",
+          "en": "Applied for in an app, using platform earnings history and 3 or more months of statements."
+        },
+        "rules": {
+          "min_months_history": 3,
+          "min_avg_monthly_income_thb": 5000,
+          "min_verified_share": 0.3,
+          "min_stable_ratio": 0.5,
+          "income_multiple": 1
+        }
+      },
+      {
+        "id": "motorcycle_title",
+        "kind": "vehicle_title_loan",
+        "name": {
+          "th": "สินเชื่อจำนำทะเบียนรถจักรยานยนต์ (ตัวอย่าง)",
+          "en": "Motorcycle title loan (example)"
+        },
+        "min_amount_thb": 3000,
+        "max_amount_thb": 50000,
+        "rate_ceiling_pct": 24,
+        "term_months": 24,
+        "requirements": {
+          "th": "ใช้เล่มทะเบียนรถเป็นหลักประกัน วงเงินจริงขึ้นกับมูลค่ารถ บันทึกรายได้ช่วยประกอบการพิจารณา",
+          "en": "The registration book is the security. The real amount depends on the vehicle's value; an income record supports the application."
+        },
+        "rules": {
+          "min_months_history": 2,
+          "min_avg_monthly_income_thb": 6000,
+          "min_verified_share": 0.0,
+          "min_stable_ratio": 0.5,
+          "income_multiple": 2
+        }
+      },
+      {
+        "id": "pico_local",
+        "kind": "pico_finance",
+        "name": {
+          "th": "สินเชื่อพิโกไฟแนนซ์ในจังหวัด (ตัวอย่าง)",
+          "en": "Local pico loan (example)"
+        },
+        "min_amount_thb": 1000,
+        "max_amount_thb": 50000,
+        "rate_ceiling_pct": 36,
+        "term_months": 12,
+        "requirements": {
+          "th": "ผู้กู้ต้องอยู่อาศัยหรือทำงานในจังหวัดเดียวกับผู้ให้กู้ ใช้ประวัติรายได้ระยะสั้นได้",
+          "en": "The borrower must live or work in the lender's province. A short income history is accepted."
+        },
+        "rules": {
+          "min_months_history": 1,
+          "min_avg_monthly_income_thb": 4000,
+          "min_verified_share": 0.0,
+          "min_stable_ratio": 0.0,
+          "income_multiple": 2
+        }
+      }
+    ]
+  },
+  "expected_results": {
+    "used_by_app": false,
+    "how": "Not read by the app. This is the answer the ten evidence files plus the Tutoring line must produce on their own (without the daily rows), and the automated tests check it.",
+    "summary": {
+      "avg_monthly_income_thb": 18000,
+      "min_month_thb": 16300,
+      "max_month_thb": 20000,
+      "stable_months": 3,
+      "months_covered": 3,
+      "verified_share": 0.81,
+      "counted_total_thb": 54000,
+      "flagged_count": 1,
+      "income_streams": 3
+    }
+  }
+}

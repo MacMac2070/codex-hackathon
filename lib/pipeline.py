@@ -236,6 +236,16 @@ def _load_fallback(filename: str) -> Optional[ExtractedDocument]:
     """
     if not config.ALLOW_DEV_ENDPOINTS:
         return None
+    # The sample files' contents live in mock_data.json, the one mock data file.
+    from lib import mockdata
+
+    stored = mockdata.extracted_for(display_filename(filename))
+    if stored is not None:
+        try:
+            return ExtractedDocument.model_validate(stored)
+        except ValueError as exc:
+            logger.error("The mock data for %s could not be used: %s", filename, exc)
+            return None
     root = config.EXPECTED_DIR.resolve()
     path = (root / f"{display_filename(filename)}.json").resolve()
     if not path.is_relative_to(root) or not path.is_file():
@@ -535,8 +545,23 @@ def load_synthetic_set(
     ingested with empty bytes, so it relies on the fixture fallback. Listeners are
     only called when `notify` is true. Returns counts.
     """
+    # Which files to load, and which hand-entered lines to add, come from
+    # mock_data.json. The built-in lists are only a fallback if it is missing.
+    from lib import mockdata
+
+    files: tuple[str, ...] = SYNTHETIC_FILES
+    self_declared: list[dict] = [SYNTHETIC_SELF_DECLARED]
+    try:
+        files = tuple(mockdata.demo_files()) or SYNTHETIC_FILES
+        self_declared = [
+            {"label": row["label"], "amount_thb": row["amount_thb"], "month": row["month"]}
+            for row in mockdata.items("self_declared_lines")
+        ] or self_declared
+    except (mockdata.MockDataError, KeyError) as exc:
+        logger.warning("Using the built-in sample list because the mock data file could not be used: %s", exc)
+
     ingested: list[db.Evidence] = []
-    for name in SYNTHETIC_FILES:
+    for name in files:
         path = config.SYNTHETIC_DIR / name
         data = path.read_bytes() if path.is_file() else b""
         if not data:
@@ -565,7 +590,8 @@ def load_synthetic_set(
         session.flush()
         ingested.append(evidence)
 
-    add_self_declared(session, worker_id=worker_id, rerun=False, **SYNTHETIC_SELF_DECLARED)
+    for row in self_declared:
+        add_self_declared(session, worker_id=worker_id, rerun=False, **row)
     matching.run_verification(session, worker_id)
 
     if notify:
